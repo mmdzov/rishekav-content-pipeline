@@ -1,0 +1,82 @@
+name: Publish approved Rishekav carousel
+
+on:
+  workflow_dispatch:
+    inputs:
+      page_id:
+        description: "Approved Notion content page ID"
+        type: string
+        required: true
+        default: "42e5db9b-2d46-8167-bfc1-fe27bbb3a49a"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-instagram-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Fetch approved content from Notion
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ inputs.page_id }}
+        run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
+
+      - name: Cache Playwright browser
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-1.57.0-chromium-v2
+
+      - name: Install Chromium system dependencies
+        run: npx playwright install-deps chromium
+
+      - name: Install Chromium browser
+        run: npx playwright install chromium
+
+      - name: Render approved Notion payload
+        run: npm run render -- --input /tmp/rishekav-notion-post.json --out dist
+
+      - name: Include exact approved payload in private artifact
+        run: cp /tmp/rishekav-notion-post.json dist/post-payload.json
+
+      - name: Validate output
+        run: npm run validate -- --dir dist
+
+      - name: Publish to Instagram with Notion lock
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ inputs.page_id }}
+          WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
+          WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: node src/publish-instagram.mjs
+
+      - name: Upload publication evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rishekav-publication-evidence-${{ github.run_id }}
+          path: |
+            dist/render-report.json
+            dist/qa-report.json
+            dist/post-payload.json
+          if-no-files-found: ignore
+          retention-days: 30
