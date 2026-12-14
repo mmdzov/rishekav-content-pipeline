@@ -1,0 +1,37 @@
+name: Metrics queue validation
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "test/**"
+      - ".github/workflows/metrics-queue.yml"
+      - ".github/workflows/metrics-queue-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "test/**"
+      - ".github/workflows/metrics-queue.yml"
+      - ".github/workflows/metrics-queue-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/publish-instagram.mjs
+          node --check src/windsor-response.mjs
+          node --check src/snapshot-metrics.mjs
+          node --check src/windsor-snapshot.mjs
+          node --check src/metrics-queue-worker.mjs
+      - name: Unit tests
+        run: node --test test/*.test.mjs
