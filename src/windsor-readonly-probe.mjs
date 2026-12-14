@@ -56,7 +56,6 @@ const notes = [
   payload.metadata?.note,
   ...rows.map(row => row.note)
 ].filter(value => typeof value === "string" && value.trim());
-const noteText = notes.join(" | ");
 const cacheAge = payload.cache_age ?? payload.metadata?.cache_age ?? null;
 const metadata = payload.metadata ?? payload.meta ?? null;
 const metadataText = JSON.stringify({ metadata, cacheAge, notes: notes.length ? notes : undefined }).toLowerCase();
