@@ -1,7 +1,6 @@
 name: Rishekav daily OpenRouter content line
 on:
-  schedule:
-    - cron: "15 6,8,10,12,14,16,18,20 * * *"
+  # Scheduled publishing is temporarily paused until the dry-run passes end-to-end.
   workflow_dispatch:
     inputs:
       publish:
