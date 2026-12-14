@@ -1,6 +1,6 @@
 # ریشه‌کاو | Content Pipeline
 
-Current pipeline release: **0.3.0**.
+Current pipeline release: **0.3.0**.\n\nCI verifies the free-only content generator before activation.
 
 An automated Persian carousel production and publishing pipeline for Rishekav.
 
