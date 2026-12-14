@@ -25,7 +25,7 @@ test("accepts a close Crossref title match and a DOI-matched OpenAlex abstract",
  };
  try{
   const result=await resolveAcademicAbstract({title,claims_supported:["C1"]});
-  assert.equal(calls,2);
+  assert.equal(calls,3);
   assert.equal(result.evidence_type,"academic_abstract");
   assert.equal(result.evidence_origin,"Crossref DOI + exact-title-checked OpenAlex abstract");
   assert.equal(result.url,"https://doi.org/10.1234/example");
