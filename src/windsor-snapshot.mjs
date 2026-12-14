@@ -26,9 +26,9 @@ const idRows=rows.filter(r=>String(getField(r,"media_id")??"")===String(mediaId)
 const matches=findExactMediaRows(rows,mediaId,permalink);
 const notes=collectNotes(payload,rows), meta=payload.metadata??payload.meta??null, cache=payload.cache_age??meta?.cache_age??null;
 const fresh=freshResponse(cache,meta,notes), placeholder=rows.some(isPlanPlaceholder), row=matches.length===1?matches[0]:null;
-const captured=new Date(), published=row?(getField(row,"timestamp")??getField(row,"date")??publishedDate):publishedDate;
+const captured=new Date(), publishedTimestamp=row?getField(row,"timestamp"):null, published=publishedTimestamp??(row?getField(row,"date"):null)??publishedDate;
 const metrics=row&&fresh&&!placeholder?mapMetrics(row):null;
-const age=ageHours(published,captured);
+const age=ageHours(publishedTimestamp,captured);
 const checkpointValid=checkpointAgeValid(label,age);
 const status=classify({matches:matches.length,placeholder,fresh,metrics:metrics??{}});
 const title=snapshotTitle(contentId,label,publishedDate);
