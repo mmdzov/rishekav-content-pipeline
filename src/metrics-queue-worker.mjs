@@ -86,25 +86,13 @@ async function reconcilePublishedPosts() {
     const result = await notion("POST", "/data_sources/" + contentDataSourceId + "/query", body);
     for (const page of result.results ?? []) {
       scanned++;
-      const post = extractPublishedPost(page);
+      // The data-source query response can contain only the title property.
+      // Fetch the page resource to obtain the complete property set before extracting publication identity.
+      const fullPage = await notion("GET", "/pages/" + page.id);
+      const post = extractPublishedPost(fullPage);
       if (!post) {
-        const props = page.properties ?? {};
-        const describe = (name) => {
-          const value = props[name];
-          return value && typeof value === "object"
-            ? { type: value.type ?? null, keys: Object.keys(value), valueKeys: value[value.type] && typeof value[value.type] === "object" ? Object.keys(value[value.type]) : [] }
-            : { type: typeof value, keys: [] };
-        };
-        console.log("Reconciliation candidate rejected; response diagnostics=" + JSON.stringify({
-          pageKeys: Object.keys(page ?? {}),
-          propertiesPresent: Object.prototype.hasOwnProperty.call(page ?? {}, "properties"),
-          propertiesKeys: Object.keys(props),
-          nestedKeys: Object.fromEntries(Object.entries(page ?? {}).filter(([, value]) => value && typeof value === "object" && !Array.isArray(value)).map(([key, value]) => [key, Object.keys(value).slice(0, 20)])),
-          contentId: describe("شناسه"),
-          mediaId: describe("شناسه رسانه"),
-          publishedAt: describe("تاریخ انتشار واقعی"),
-          permalink: describe("لینک انتشار")
-        }));
+        const props = fullPage.properties ?? {};
+        console.log("Published post skipped: full page properties=" + Object.keys(props).join(", "));
         continue;
       }
       eligible++;
