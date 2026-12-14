@@ -5,7 +5,6 @@ import { createRequire } from "node:module";
 import { chromium } from "playwright";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(__dirname, "..");
 const require = createRequire(import.meta.url);
 
 function arg(name, fallback) {
@@ -31,8 +30,10 @@ await fs.mkdir(outDir, { recursive: true });
 
 const htmlPath = path.join(__dirname, "template.html");
 const cssPath = path.join(__dirname, "styles.css");
-const fontCssPath = require.resolve("@fontsource/vazirmatn/400.css");
-const fontBoldCssPath = require.resolve("@fontsource/vazirmatn/700.css");
+const fontCssPaths = [
+  require.resolve("@fontsource/vazirmatn/400.css"),
+  require.resolve("@fontsource/vazirmatn/700.css")
+];
 
 const browser = await chromium.launch({ headless: true });
 try {
@@ -42,8 +43,19 @@ try {
   });
   await page.goto(pathToFileURL(htmlPath).href);
   await page.addStyleTag({ path: cssPath });
-  await page.addStyleTag({ path: fontCssPath });
-  await page.addStyleTag({ path: fontBoldCssPath });
+
+  for (const fontCssPath of fontCssPaths) {
+    await page.evaluate((href) => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = href;
+      document.head.appendChild(link);
+    }, pathToFileURL(fontCssPath).href);
+  }
+
+  await page.evaluate(() => document.fonts.ready);
+  const fontLoaded = await page.evaluate(() => document.fonts.check('700 68px "Vazirmatn"'));
+  if (!fontLoaded) throw new Error("Vazirmatn font did not load; refusing to render with a fallback font.");
 
   for (let i = 0; i < post.slides.length; i++) {
     const slide = post.slides[i];
@@ -57,28 +69,40 @@ try {
     }, { slide, index: i, total: post.slides.length });
 
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(100);
-    const overflow = await page.evaluate(() => {
+    const layout = await page.evaluate(() => {
       const canvas = document.querySelector("#canvas");
+      const content = document.querySelector(".content");
       const title = document.querySelector("#title");
       const body = document.querySelector("#body");
+      const c = content.getBoundingClientRect();
+      const t = title.getBoundingClientRect();
+      const b = body.getBoundingClientRect();
       return {
-        canvas: canvas.scrollHeight > canvas.clientHeight || canvas.scrollWidth > canvas.clientWidth,
-        title: title.scrollHeight > title.clientHeight + 2,
-        body: body.scrollHeight > body.clientHeight + 2
+        canvasWidth: canvas.clientWidth,
+        canvasHeight: canvas.clientHeight,
+        contentOverflow: content.scrollHeight > content.clientHeight + 3,
+        horizontalOverflow: title.scrollWidth > title.clientWidth + 3 || body.scrollWidth > body.clientWidth + 3,
+        belowContent: b.bottom > c.bottom + 2,
+        titleOutside: t.top < c.top - 2 || t.bottom > c.bottom + 2,
+        bodyOutside: b.top < c.top - 2
       };
     });
-    if (overflow.canvas || overflow.title || overflow.body) {
-      throw new Error(`Text overflow on slide ${i + 1}: ${JSON.stringify(overflow)}`);
+    if (layout.canvasWidth !== 1080 || layout.canvasHeight !== 1350 ||
+        layout.contentOverflow || layout.horizontalOverflow ||
+        layout.belowContent || layout.titleOutside || layout.bodyOutside) {
+      throw new Error(`Layout QA failed on slide ${i + 1}: ${JSON.stringify(layout)}`);
     }
 
     const filename = `slide-${String(i + 1).padStart(2, "0")}.jpg`;
-    await page.locator("#canvas").screenshot({
+    const buffer = await page.locator("#canvas").screenshot({
       path: path.join(outDir, filename),
       type: "jpeg",
       quality: 92,
       animations: "disabled"
     });
+    if (buffer.length > 8 * 1024 * 1024) {
+      throw new Error(`${filename} exceeds the 8 MB per-image limit.`);
+    }
   }
 
   const report = {
@@ -88,6 +112,7 @@ try {
     width: 1080,
     height: 1350,
     format: "jpeg",
+    font: "Vazirmatn",
     renderedAt: new Date().toISOString(),
     files: (await fs.readdir(outDir)).filter((name) => name.endsWith(".jpg")).sort()
   };
