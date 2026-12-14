@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import {parseJson,validate,validFreeModel,normalizeVisuals,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
-import {resolveAcademicAbstract} from "./source-evidence.mjs";
+import {resolveAcademicAbstract,shouldTryAcademicFallback} from "./source-evidence.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
@@ -58,7 +58,7 @@ async function infer(messages,max_tokens){
 }
 const q=await notion("POST",`/data_sources/${DB}/query`,{page_size:50,sorts:[{timestamp:"created_time",direction:"descending"}]});
 const recent=(q.results||[]).map(p=>Object.values(p.properties||{}).find(x=>x.type==="title")?.title?.map(t=>t.plain_text||"").join("")||"").filter(Boolean);
-const system=`You are Rishekav's Persian research editor. Create deep, original, non-generic educational carousel content. Never invent statistics, quotations, authors, studies, citations or URLs. Distinguish evidence from interpretation; include competing explanations and limitations. Avoid medical diagnosis/treatment and political persuasion. Output ONLY JSON: title,category,goal,caption,slides,research. category one of ${categories.join("|")}; goal one of ${goals.join("|")}. slides 6–8; first {type:"cover",title,body,eyebrow?}, others {type:"content",title,body,eyebrow?,visual?}. Only use optional visual types flow,metric,grid,network,numbered. If uncertain, omit visual entirely. Never invent visual types or fields. flow/metric/grid: items is 1–6 objects with optional value,title,label,detail strings. network: items is 1–6 such objects and result is a string. numbered: items is 1–6 strings. Do not output chart, timeline, quote, image, comparison, or any other type. caption <=2200 chars with CTA. research: claims:[{id,claim,importance}],sources:[{title,url,claims_supported:["C1"]}],counterpoints:[...],limitations:[...],confidence:"high|medium|low",research_summary. Supply 3–6 genuine, directly relevant HTTPS sources from academic, university, government or professional sources. No fabricated URLs or unsupported numbers.`;
+const system=`You are Rishekav's Persian research editor. Create deep, original, non-generic educational carousel content. Never invent statistics, quotations, authors, studies, citations or URLs. Distinguish evidence from interpretation; include competing explanations and limitations. Avoid medical diagnosis/treatment and political persuasion. Output ONLY JSON: title,category,goal,caption,slides,research. category one of ${categories.join("|")}; goal one of ${goals.join("|")}. slides 6–8; first {type:"cover",title,body,eyebrow?}, others {type:"content",title,body,eyebrow?,visual?}. Only use optional visual types flow,metric,grid,network,numbered. If uncertain, omit visual entirely. Never invent visual types or fields. flow/metric/grid: items is 1–6 objects with optional value,title,label,detail strings. network: items is 1–6 such objects and result is a string. numbered: items is 1–6 strings. Do not output chart, timeline, quote, image, comparison, or any other type. caption <=2200 chars with CTA. research: claims:[{id,claim,importance}],sources:[{title,url,claims_supported:["C1"]}],counterpoints:[...],limitations:[...],confidence:"high|medium|low",research_summary. Supply 5–6 genuine, directly relevant HTTPS sources from academic, university, government or professional sources; at least three must be academic, university, government or professional primary sources. Each source title must be the exact published article/report title, never a generic topic label such as “Habits and Behavior”. Prefer stable DOI links, official institution pages, or article records with machine-readable metadata. Do not cite generic landing pages when a specific publication exists. No fabricated URLs or unsupported numbers.`;
 const topic=arg("--topic");
 console.log(JSON.stringify({event:"stage_start",stage:"content_generation"}));
 const g=await infer([{role:"system",content:system},{role:"user",content:JSON.stringify({task:"Create one original evidence-led Rishekav carousel.",topic:topic||null,recent_titles:recent,audience:"Persian-speaking adults",voice:"analytical, decisive, bold, deep, non-cliché"})}],7500);
@@ -98,7 +98,7 @@ for(const s of p.research.sources){
    console.log(JSON.stringify({event:"stage_complete",stage:"source_fetch",source:s.title}));
    ok=true;
   }catch(e){
-   if(e.status===403||e.status===404){
+   if(shouldTryAcademicFallback(e)){
     console.warn(JSON.stringify({event:"source_direct_fetch_blocked",source:s.title,status:e.status,action:"crossref_openalex_abstract_fallback"}));
     try{
      const fallback=await resolveAcademicAbstract(s);
