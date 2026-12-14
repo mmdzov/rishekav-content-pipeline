@@ -1,6 +1,7 @@
 name: Rishekav daily OpenRouter content line
 on:
-  # Scheduled publishing is temporarily paused until the dry-run passes end-to-end.
+  schedule:
+    - cron: "15 6,8,10,12,14,16,18,20 * * *"
   workflow_dispatch:
     inputs:
       publish:
@@ -30,6 +31,7 @@ jobs:
       - name: Syntax checks
         run: |
           node --check src/generate-post.mjs
+          node --check src/source-evidence.mjs
           node --check src/content-guards.mjs
           node --check src/mark-ready.mjs
           node --check src/render.mjs
@@ -99,6 +101,7 @@ jobs:
             dist/render-report.json
             dist/qa-report.json
             dist/post-payload.json
+            dist/*.jpg
             /tmp/rishekav-generated-post.json
           if-no-files-found: ignore
           retention-days: 7
