@@ -95,7 +95,11 @@ async function reconcilePublishedPosts() {
             ? { type: value.type ?? null, keys: Object.keys(value), valueKeys: value[value.type] && typeof value[value.type] === "object" ? Object.keys(value[value.type]) : [] }
             : { type: typeof value, keys: [] };
         };
-        console.log("Reconciliation candidate rejected; property diagnostics=" + JSON.stringify({
+        console.log("Reconciliation candidate rejected; response diagnostics=" + JSON.stringify({
+          pageKeys: Object.keys(page ?? {}),
+          propertiesPresent: Object.prototype.hasOwnProperty.call(page ?? {}, "properties"),
+          propertiesKeys: Object.keys(props),
+          nestedKeys: Object.fromEntries(Object.entries(page ?? {}).filter(([, value]) => value && typeof value === "object" && !Array.isArray(value)).map(([key, value]) => [key, Object.keys(value).slice(0, 20)])),
           contentId: describe("شناسه"),
           mediaId: describe("شناسه رسانه"),
           publishedAt: describe("تاریخ انتشار واقعی"),
