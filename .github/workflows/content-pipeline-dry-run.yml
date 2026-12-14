@@ -104,6 +104,7 @@ jobs:
             dist/render-report.json
             dist/qa-report.json
             dist/post-payload.json
+            dist/*.jpg
             /tmp/rishekav-generated-post.json
           if-no-files-found: ignore
           retention-days: 7
