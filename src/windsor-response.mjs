@@ -14,7 +14,7 @@ export function getFieldKey(row, fieldId) {
 }
 
 export function normalizePermalink(value) {
-  return String(value ?? "").trim().replace(/\/+$/, "").split("?")[0];
+  return String(value ?? "").trim().split("?")[0].replace(/\/+$/, "");
 }
 
 export function findExactMediaRows(rows, mediaId, expectedPermalink) {
