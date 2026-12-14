@@ -13,8 +13,15 @@ export function getFieldKey(row, fieldId) {
   return Object.keys(row).find(key => normalizeKey(key) === target) ?? null;
 }
 
-export function findExactMediaRows(rows, mediaId) {
-  return rows.filter(row => String(getField(row, "media_id") ?? "") === String(mediaId));
+export function normalizePermalink(value) {
+  return String(value ?? "").trim().replace(/\/+$/, "").split("?")[0];
+}
+
+export function findExactMediaRows(rows, mediaId, expectedPermalink) {
+  return rows.filter(row =>
+    String(getField(row, "media_id") ?? "") === String(mediaId) &&
+    normalizePermalink(getField(row, "media_permalink")) === normalizePermalink(expectedPermalink)
+  );
 }
 
 export function isPlanPlaceholder(row) {
