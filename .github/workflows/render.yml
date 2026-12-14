@@ -46,6 +46,9 @@ jobs:
       - name: Check Notion fetcher syntax
         run: node --check src/fetch-notion.mjs
 
+      - name: Check Instagram publisher syntax
+        run: node --check src/publish-instagram.mjs
+
       - name: Fetch approved content from Notion
         if: github.event_name == 'workflow_dispatch' && inputs.source == 'notion'
         env:
