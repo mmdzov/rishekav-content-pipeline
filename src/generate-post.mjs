@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import {parseJson,validate,validFreeModel,normalizeVisuals,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
+import {resolveAcademicAbstract} from "./source-evidence.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
@@ -77,7 +78,7 @@ async function evidence(s){
    u=new URL(location,u);
    continue;
   }
-  if(!r.ok)throw Error("HTTP "+r.status);
+  if(!r.ok){const e=Error("HTTP "+r.status);e.status=r.status;throw e;}
   const ct=r.headers.get("content-type")||"";
   if(!/text\/html|text\/plain/i.test(ct))throw Error("Unsupported source type "+ct);
   const h=(await r.text()).slice(0,300000);
@@ -97,6 +98,21 @@ for(const s of p.research.sources){
    console.log(JSON.stringify({event:"stage_complete",stage:"source_fetch",source:s.title}));
    ok=true;
   }catch(e){
+   if(e.status===403||e.status===404){
+    console.warn(JSON.stringify({event:"source_direct_fetch_blocked",source:s.title,status:e.status,action:"crossref_openalex_abstract_fallback"}));
+    try{
+     const fallback=await resolveAcademicAbstract(s);
+     if(fallback){
+      ev.push(fallback);
+      s.verified_url=fallback.url;
+      console.log(JSON.stringify({event:"stage_complete",stage:"source_fetch",source:s.title,evidence_type:"academic_abstract",canonical_url:fallback.url}));
+      ok=true;
+      break;
+     }
+    }catch(fallbackError){
+     console.warn(JSON.stringify({event:"academic_fallback_failure",source:s.title,error_name:fallbackError.name||null,message:String(fallbackError.message||"").slice(0,180)}));
+    }
+   }
    const transient=e.name==="TimeoutError"||[408,429,500,502,503,504].includes(e.status);
    console.warn(JSON.stringify({event:"source_fetch_failure",source:s.title,attempt:attempt+1,error_name:e.name||null,status:e.status||null,message:String(e.message||"").slice(0,200),retryable:transient}));
    if(!transient||attempt===1){
@@ -135,8 +151,8 @@ const blocks=[
  block("paragraph","تولید خودکار با مدل رایگان OpenRouter؛ ارزیابی ماشینی است و جایگزین راستی‌آزمایی انسانی تخصصی برای ادعاهای حساس نیست."),
  block("heading_2","خلاصه پژوهش"),block("paragraph",p.research.research_summary||""),
  block("heading_2","ادعاهای کلیدی"),...p.research.claims.map(c=>block("bulleted_list_item",c.id+": "+c.claim)),
- block("heading_2","منابع"),...p.research.sources.map((s,i)=>block("paragraph",(i+1)+". "+s.title+" — "+s.url+" | "+s.claims_supported.join(", "))),
- block("heading_2","شواهد بازیابی‌شده"),...ev.map((s,i)=>block("paragraph",(i+1)+". HTTP "+s.status+" "+s.url+"\n"+s.excerpt.slice(0,900))),
+ block("heading_2","منابع"),...p.research.sources.map((s,i)=>block("paragraph",(i+1)+". "+s.title+" — "+(s.verified_url||s.url)+" | "+s.claims_supported.join(", "))),
+ block("heading_2","شواهد بازیابی‌شده"),...ev.map((s,i)=>block("paragraph",(i+1)+". "+(s.evidence_type==="academic_abstract"?"چکیدهٔ مقاله از Crossref/OpenAlex (API HTTP "+s.status+")":"متن صفحه (HTTP "+s.status+")")+" — "+s.url+"\n"+s.excerpt.slice(0,900))),
  block("heading_2","توضیح‌های رقیب و محدودیت‌ها"),...[...(p.research.counterpoints||[]),...(p.research.limitations||[])].map(x=>block("bulleted_list_item",x)),
  block("heading_2","بازبینی مستقل"),block("paragraph",v.decision+": "+(v.summary||"")+"\n"+(v.issues||[]).map(x=>"["+x.severity+"] "+x.description).join("\n")),
  {object:"block",type:"code",code:{language:"json",rich_text:rich(JSON.stringify(payload,null,2))}}
