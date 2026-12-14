@@ -87,7 +87,22 @@ async function reconcilePublishedPosts() {
     for (const page of result.results ?? []) {
       scanned++;
       const post = extractPublishedPost(page);
-      if (!post) continue;
+      if (!post) {
+        const props = page.properties ?? {};
+        const describe = (name) => {
+          const value = props[name];
+          return value && typeof value === "object"
+            ? { type: value.type ?? null, keys: Object.keys(value), valueKeys: value[value.type] && typeof value[value.type] === "object" ? Object.keys(value[value.type]) : [] }
+            : { type: typeof value, keys: [] };
+        };
+        console.log("Reconciliation candidate rejected; property diagnostics=" + JSON.stringify({
+          contentId: describe("شناسه"),
+          mediaId: describe("شناسه رسانه"),
+          publishedAt: describe("تاریخ انتشار واقعی"),
+          permalink: describe("لینک انتشار")
+        }));
+        continue;
+      }
       eligible++;
       for (const checkpoint of checkpointSchedule) {
         const queueTitle = post.contentId + " | " + checkpoint.label;
