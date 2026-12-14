@@ -1,0 +1,80 @@
+name: Rishekav daily OpenRouter content line
+on:
+  schedule:
+    - cron: "15 6,8,10,12,14,16,18,20 * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish after automated gates pass"
+        type: boolean
+        required: true
+        default: false
+      topic:
+        description: "Optional topic direction"
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: rishekav-daily-content-line
+  cancel-in-progress: false
+jobs:
+  generate-review-render-publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - name: Syntax checks
+        run: |
+          node --check src/generate-post.mjs
+          node --check src/content-guards.mjs
+          node --check src/render.mjs
+          node --check src/validate.mjs
+      - name: Generate, verify sources and save to Notion
+        id: generate
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          TOPIC: ${{ inputs.topic }}
+        run: node src/generate-post.mjs --out /tmp/rishekav-generated-post.json --topic "$TOPIC"
+      - name: Install Chromium dependencies
+        if: steps.generate.outputs.ready == 'true'
+        run: npx playwright install-deps chromium
+      - name: Install Chromium
+        if: steps.generate.outputs.ready == 'true'
+        run: npx playwright install chromium
+      - name: Render
+        if: steps.generate.outputs.ready == 'true'
+        run: npm run render -- --input /tmp/rishekav-generated-post.json --out dist
+      - name: Validate
+        if: steps.generate.outputs.ready == 'true'
+        run: npm run validate -- --dir dist
+      - name: Include payload
+        if: steps.generate.outputs.ready == 'true'
+        run: cp /tmp/rishekav-generated-post.json dist/post-payload.json
+      - name: Publish on schedule or explicit manual opt-in
+        if: steps.generate.outputs.ready == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ steps.generate.outputs.page_id }}
+          WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
+          WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: node src/publish-instagram.mjs
+      - name: Upload audit artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rishekav-daily-content-evidence-${{ github.run_id }}
+          path: |
+            dist/render-report.json
+            dist/qa-report.json
+            dist/post-payload.json
+            /tmp/rishekav-generated-post.json
+          if-no-files-found: ignore
+          retention-days: 7
