@@ -52,21 +52,16 @@ async function queryDue() {
   const stale = new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString();
   const response = await notion("POST", "/data_sources/" + queueId + "/query", {
     page_size: 100,
-    filter: {
-      and: [
-        { property: "Due At", date: { on_or_before: now.toISOString() } },
-        { or: [
-          { property: "Status", select: { equals: "Pending" } },
-          { property: "Status", select: { equals: "Retry" } },
-          { and: [
-            { property: "Status", select: { equals: "Processing" } },
-            { property: "Last Attempt At", date: { on_or_before: stale } }
-          ] }
-        ] }
-      ]
-    }
+    filter: { property: "Due At", date: { on_or_before: now.toISOString() } }
   });
-  return response.results ?? [];
+  return (response.results ?? []).filter(page => {
+    const properties = page.properties ?? {};
+    const status = select(properties.Status);
+    if (status === "Pending" || status === "Retry") return true;
+    if (status !== "Processing") return false;
+    const lastAttempt = date(properties["Last Attempt At"]);
+    return Boolean(lastAttempt && Date.parse(lastAttempt) <= Date.parse(stale));
+  });
 }
 
 
