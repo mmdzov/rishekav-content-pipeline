@@ -66,7 +66,6 @@ jobs:
           NOTION_PAGE_ID: ${{ inputs.page_id }}
           WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
           WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
-          EXPECTED_POST_ID: "RSK-C-2"
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: node src/publish-instagram.mjs
 
