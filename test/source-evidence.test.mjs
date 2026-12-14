@@ -39,6 +39,7 @@ test("rejects an OpenAlex record whose DOI differs from the Crossref DOI",async(
  globalThis.fetch=async(url)=>{
   calls++;
   if(String(url).includes("api.crossref.org"))return response({message:{items:[{DOI:"10.1234/example",title:[title]}]}});
+  if(new URL(String(url)).searchParams.has("search"))return response({results:[]});
   return response({results:[{doi:"https://doi.org/10.9999/different",title,abstract_inverted_index:invertedIndex(abstractText)}]});
  };
  try{assert.equal(await resolveAcademicAbstract({title,claims_supported:["C1"]}),null);assert.equal(calls,2);}
