@@ -29,6 +29,9 @@ jobs:
       - name: Syntax checks
         run: |
           node --check src/publish-instagram.mjs
+          node --check src/generate-post.mjs
+          node --check src/content-guards.mjs
+          node --check src/mark-ready.mjs
           node --check src/windsor-response.mjs
           node --check src/snapshot-metrics.mjs
           node --check src/windsor-snapshot.mjs
