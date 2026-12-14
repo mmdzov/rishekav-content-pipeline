@@ -1,0 +1,14 @@
+{
+  "name": "rishekav-content-pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node src/render.mjs",
+    "validate": "node src/validate.mjs"
+  },
+  "dependencies": {
+    "@fontsource/vazirmatn": "^5.2.6",
+    "playwright": "^1.57.0"
+  }
+}
