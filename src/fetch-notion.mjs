@@ -33,20 +33,21 @@ async function notionGet(endpoint) {
   try {
     data = JSON.parse(raw);
   } catch {
-    throw new Error(`Notion returned a non-JSON response (HTTP ${response.status}).`);
+    throw new Error(`Notion returned a non-JSON response (HTTP ${response.status}) for ${endpoint}.`);
   }
 
   if (!response.ok) {
+    const detail = `HTTP ${response.status}, code=${data.code || "unknown_error"}, message=${data.message || "No message"}`;
     if (response.status === 401) {
-      throw new Error("Notion authentication failed (401). Check the NOTION_API_KEY secret.");
+      throw new Error(`Notion authentication failed: ${detail}. The NOTION_API_KEY secret is missing, invalid, or revoked.`);
     }
     if (response.status === 403) {
-      throw new Error("Notion denied access (403). Check that the PAT has the Notion API capability and that its creator can access this page.");
+      throw new Error(`Notion access denied: ${detail}. Check the integration capabilities and page/data-source sharing.`);
     }
     if (response.status === 404) {
-      throw new Error("Notion page not found (404), or the PAT creator does not have permission to access it.");
+      throw new Error(`Notion resource not found or not shared with this integration: ${detail}. Endpoint: ${endpoint}. Verify the page ID and share the parent data source with the integration that owns NOTION_API_KEY.`);
     }
-    throw new Error(`Notion API request failed: HTTP ${response.status}, ${data.code || "unknown_error"} — ${data.message || "No message"}`);
+    throw new Error(`Notion API request failed for ${endpoint}: ${detail}`);
   }
 
   return data;
@@ -109,6 +110,11 @@ function validatePayload(post) {
     }
   }
 }
+
+// Verify the GitHub secret before requesting the content page. Never print the token.
+const identity = await notionGet("/users/me");
+const identityName = identity.name || identity.bot?.owner?.workspace?.name || "unnamed integration";
+console.log(`Authenticated Notion identity: type=${identity.type || "unknown"}, id=${identity.id || "unknown"}, name=${identityName}.`);
 
 const page = await notionGet(`/pages/${pageId}`);
 const statusProperty = page.properties?.["وضعیت"];
