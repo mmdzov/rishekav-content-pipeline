@@ -1,13 +1,14 @@
 import { writeFile } from "node:fs/promises";
-import { collectNotes, findExactMediaRows, getField, getFieldKey, isPlanPlaceholder } from "./windsor-response.mjs";
+import { collectNotes, findExactMediaRows, getField, getFieldKey, isPlanPlaceholder, normalizePermalink } from "./windsor-response.mjs";
 
 const apiKey = process.env.WINDSOR_API_KEY?.trim();
 const account = process.env.WINDSOR_INSTAGRAM_ACCOUNT?.trim();
 const mediaId = process.env.WINDSOR_MEDIA_ID?.trim();
+const expectedPermalink = process.env.WINDSOR_EXPECTED_PERMALINK?.trim();
 const dateFrom = process.env.WINDSOR_DATE_FROM?.trim();
 const dateTo = process.env.WINDSOR_DATE_TO?.trim();
 
-for (const [name, value] of Object.entries({ WINDSOR_API_KEY: apiKey, WINDSOR_INSTAGRAM_ACCOUNT: account, WINDSOR_MEDIA_ID: mediaId, WINDSOR_DATE_FROM: dateFrom, WINDSOR_DATE_TO: dateTo })) {
+for (const [name, value] of Object.entries({ WINDSOR_API_KEY: apiKey, WINDSOR_INSTAGRAM_ACCOUNT: account, WINDSOR_MEDIA_ID: mediaId, WINDSOR_EXPECTED_PERMALINK: expectedPermalink, WINDSOR_DATE_FROM: dateFrom, WINDSOR_DATE_TO: dateTo })) {
   if (!value) throw new Error(`${name} is missing.`);
 }
 if (!/^\d{4}-\d{2}-\d{2}$/.test(dateFrom) || !/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
@@ -55,7 +56,8 @@ if (!response.ok || payload.error || (payload.code && Number(payload.code) >= 40
 }
 
 const rows = Array.isArray(payload.data) ? payload.data : Array.isArray(payload) ? payload : [];
-const matched = findExactMediaRows(rows, mediaId);
+const idMatched = rows.filter(row => String(getField(row, "media_id") ?? "") === String(mediaId));
+const matched = findExactMediaRows(rows, mediaId, expectedPermalink);
 const notes = collectNotes(payload, rows);
 const metadata = payload.metadata ?? payload.meta ?? null;
 const cacheAge = payload.cache_age ?? metadata?.cache_age ?? null;
@@ -79,7 +81,9 @@ const refreshRecent = Number.isFinite(refreshTime) && Date.now() - refreshTime >
 const freshnessCandidate = Boolean(cacheExplicitlyMissed && !placeholder && !explicitCache);
 const status = placeholder
   ? "Plan-placeholder"
-  : matched.length === 0
+  : matched.length === 0 && idMatched.length > 0
+    ? "Identity-mismatch"
+    : matched.length === 0
     ? "Unavailable"
     : explicitCache
       ? "Cached"
@@ -97,9 +101,11 @@ const report = {
   date_to: dateTo,
   http_status: response.status,
   returned_rows: rows.length,
+  media_id_matches: idMatched.length,
   exact_media_matches: matched.length,
   media_id_key_detected: matchedRow ? getFieldKey(matchedRow, "media_id") : null,
-  matched_permalink: matchedRow ? getField(matchedRow, "media_permalink") ?? null : null,
+  matched_permalink: matchedRow ? getField(matchedRow, "media_permalink") ?? null : idMatched[0] ? getField(idMatched[0], "media_permalink") ?? null : null,
+  expected_permalink_matches: matched.length > 0,
   matched_media_type: matchedRow ? getField(matchedRow, "media_type") ?? null : null,
   status,
   cache_age_metadata_present: cacheAge !== null,
@@ -111,7 +117,9 @@ const report = {
   metrics_written: false,
   reason: placeholder
     ? "Windsor returned a plan/quota placeholder row; do not use its metrics."
-    : matched.length === 0
+    : matched.length === 0 && idMatched.length > 0
+      ? "The media ID matched but the permalink did not; refusing to treat it as the requested post."
+      : matched.length === 0
       ? "No exact media_id match was returned."
       : explicitCache
         ? "The response indicates cached data; metric values intentionally omitted."
