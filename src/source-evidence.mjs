@@ -1,4 +1,8 @@
 const headers={"User-Agent":"RishekavResearchBot/1.0 (academic source verification)"};
+export function shouldTryAcademicFallback(error){
+ const message=String(error?.message||"");
+ return [403,404].includes(error?.status)||message==="Too little source text"||message.startsWith("Unsupported source type");
+}
 const stopWords=new Set(["the","and","for","with","from","that","this","into","its","are","was","were","has","have","had","how","why","when","what","who","their","your","our","not"]);
 function tokens(value){return new Set(String(value||"").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu," ").split(/\s+/).filter(x=>x.length>2&&!stopWords.has(x)));}
 function similarity(a,b){const x=tokens(a),y=tokens(b);if(!x.size||!y.size)return 0;let n=0;for(const t of x)if(y.has(t))n++;return n/(x.size+y.size-n);}
