@@ -1,0 +1,198 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
+const token = process.env.NOTION_API_KEY?.trim();
+const windsorKey = process.env.WINDSOR_API_KEY?.trim();
+const pageId = process.env.NOTION_PAGE_ID?.trim();
+const account = process.env.WINDSOR_INSTAGRAM_ACCOUNT?.trim();
+const runId = process.env.GITHUB_RUN_ID?.trim() || "local";
+const dist = path.resolve(process.env.DIST_DIR || "dist");
+const notionVersion = "2026-12-01";
+
+for (const [name, value] of Object.entries({
+  NOTION_API_KEY: token,
+  WINDSOR_API_KEY: windsorKey,
+  NOTION_PAGE_ID: pageId,
+  WINDSOR_INSTAGRAM_ACCOUNT: account
+})) {
+  if (!value) throw new Error(`${name} is missing; refusing to publish.`);
+}
+
+async function notionRequest(method, endpoint, body) {
+  const response = await fetch(`https://api.notion.com/v1${endpoint}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Notion-Version": notionVersion,
+      "Content-Type": "application/json"
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(30000)
+  });
+  const raw = await response.text();
+  let data;
+  try { data = JSON.parse(raw); } catch {
+    throw new Error(`Notion returned non-JSON (HTTP ${response.status}) for ${endpoint}.`);
+  }
+  if (!response.ok) {
+    throw new Error(`Notion API failed (HTTP ${response.status}, ${data.code || "unknown"}): ${data.message || "no message"}`);
+  }
+  return data;
+}
+
+async function updateNotion(status, extras = {}) {
+  const properties = {
+    "وضعیت انتشار": { select: { name: status } },
+    ...extras
+  };
+  return notionRequest("PATCH", `/pages/${pageId}`, { properties });
+}
+
+function collectUrls(value, out = []) {
+  if (typeof value === "string") {
+    if (/^https:\/\//i.test(value) && /\.(?:jpe?g)(?:[?#]|$)/i.test(value)) out.push(value);
+    return out;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectUrls(item, out);
+  } else if (value && typeof value === "object") {
+    for (const [key, item] of Object.entries(value)) {
+      if (/url|image|file|link/i.test(key) || typeof item === "object") collectUrls(item, out);
+    }
+  }
+  return out;
+}
+
+function findMediaId(value) {
+  if (!value || typeof value !== "object") return null;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findMediaId(item);
+      if (found) return found;
+    }
+    return null;
+  }
+  for (const [key, item] of Object.entries(value)) {
+    if (/^(media_id|mediaId|post_id|postId)$/i.test(key) && (typeof item === "string" || typeof item === "number")) {
+      return String(item);
+    }
+  }
+  for (const item of Object.values(value)) {
+    const found = findMediaId(item);
+    if (found) return found;
+  }
+  return null;
+}
+
+async function windsorRequest(url, init) {
+  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(60000) });
+  const raw = await response.text();
+  let data;
+  try { data = JSON.parse(raw); } catch {
+    throw new Error(`Windsor returned non-JSON (HTTP ${response.status}); response body omitted for safety.`);
+  }
+  if (!response.ok || data.error) {
+    const message = String(data.error || `HTTP ${response.status}`).slice(0, 500);
+    throw new Error(`Windsor action failed: ${message}`);
+  }
+  return data;
+}
+
+let locked = false;
+try {
+  const page = await notionRequest("GET", `/pages/${pageId}`);
+  const editorialStatus = page.properties?.["وضعیت"]?.select?.name
+    ?? page.properties?.["وضعیت"]?.status?.name
+    ?? null;
+  const publishStatus = page.properties?.["وضعیت انتشار"]?.select?.name ?? null;
+  const postId = page.properties?.["شناسه"]?.rich_text?.map(x => x.plain_text).join("") ?? null;
+
+  if (editorialStatus !== "آماده انتشار") {
+    throw new Error(`Editorial status is not approved: ${editorialStatus || "missing"}.`);
+  }
+  if (publishStatus !== "آماده") {
+    throw new Error(`Publish lock rejected: expected "آماده", found "${publishStatus || "missing"}". Never reset this automatically.`);
+  }
+  if (postId !== "RSK-C-2") {
+    throw new Error(`Unexpected post identifier: ${postId || "missing"}.`);
+  }
+
+  const payloadPath = path.join(dist, "post-payload.json");
+  const payload = JSON.parse(await fs.readFile(payloadPath, "utf8"));
+  if (payload.postId !== postId || !Array.isArray(payload.slides) || payload.slides.length !== 8) {
+    throw new Error("Rendered payload identity or slide count does not match the approved Notion record.");
+  }
+  if (typeof payload.caption !== "string" || payload.caption.length > 2200) {
+    throw new Error("Caption is missing or exceeds Instagram's 2200-character limit.");
+  }
+
+  const qa = JSON.parse(await fs.readFile(path.join(dist, "qa-report.json"), "utf8"));
+  const render = JSON.parse(await fs.readFile(path.join(dist, "render-report.json"), "utf8"));
+  if (qa.passed !== true || qa.slideCount !== 8 || render.postId !== postId || render.slideCount !== 8) {
+    throw new Error("Render/QA reports do not pass the publication gate.");
+  }
+
+  await updateNotion("در حال انتشار", {
+    "شناسه اجرای انتشار": { rich_text: [{ text: { content: runId } }] }
+  });
+  locked = true;
+  console.log(`Notion publication lock acquired for ${postId}; workflow run ${runId}.`);
+
+  const form = new FormData();
+  form.append("account", account);
+  form.append("action", "upload_image");
+  form.append("params", "{}");
+  for (let i = 1; i <= 8; i++) {
+    const filename = `slide-${String(i).padStart(2, "0")}.jpg`;
+    const bytes = await fs.readFile(path.join(dist, filename));
+    form.append("file", new Blob([bytes], { type: "image/jpeg" }), filename);
+  }
+
+  const uploadUrl = `https://connectors.windsor.ai/instagram/actions?api_key=${encodeURIComponent(windsorKey)}`;
+  const uploadResult = await windsorRequest(uploadUrl, { method: "POST", body: form });
+  const imageUrls = [...new Set(collectUrls(uploadResult.data ?? uploadResult))];
+  if (imageUrls.length !== 8) {
+    throw new Error(`Windsor image upload returned ${imageUrls.length} JPEG URLs; expected exactly 8. No carousel was published.`);
+  }
+  console.log("Windsor accepted all 8 images; temporary URLs are ready.");
+
+  const publishUrl = `https://connectors.windsor.ai/instagram/actions?api_key=${encodeURIComponent(windsorKey)}`;
+  const publishResult = await windsorRequest(publishUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      account,
+      action: "create_carousel_post",
+      params: { image_urls: imageUrls, caption: payload.caption }
+    })
+  });
+
+  const mediaId = findMediaId(publishResult.data) || "";
+  const resultText = String(publishResult.result || "Published; Windsor returned no textual result.").slice(0, 1800);
+  const extras = {
+    "شناسه اجرای انتشار": { rich_text: [{ text: { content: runId } }] }
+  };
+  if (mediaId) extras["شناسه رسانه"] = { rich_text: [{ text: { content: mediaId } }] };
+  extras["تاریخ انتشار واقعی"] = { date: { start: new Date().toISOString() } };
+  await updateNotion("منتشرشده", extras);
+
+  console.log(JSON.stringify({
+    status: "published",
+    postId,
+    mediaId: mediaId || null,
+    workflowRunId: runId,
+    result: resultText
+  }, null, 2));
+} catch (error) {
+  if (locked) {
+    try {
+      await updateNotion("نیازمند بررسی", {
+        "شناسه اجرای انتشار": { rich_text: [{ text: { content: runId } }] }
+      });
+      console.error("Notion status moved to needs-review. Check Instagram manually before retrying.");
+    } catch (notionError) {
+      console.error(`CRITICAL: Could not mark Notion as needs-review: ${notionError.message}`);
+    }
+  }
+  throw error;
+}
