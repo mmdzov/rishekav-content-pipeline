@@ -2,6 +2,12 @@ export const categories=["کسب‌وکار و مدیریت","اقتصاد و ث
 export const goals=["آموزش","تحلیل","اصلاح باور","چارچوب کاربردی","مطالعه موردی"];
 export function parseJson(s){s=String(s).trim();const m=s.match(/```(?:json)?\s*([\s\S]*?)```/i);s=m?m[1]:s;return JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1));}
 export function validFreeModel(id,set){return typeof id==="string"&&set instanceof Set&&set.has(id);}
+export function extractAssistantText(response){
+ const content=response?.choices?.[0]?.message?.content;
+ if(typeof content==="string")return content.trim();
+ if(Array.isArray(content))return content.map(part=>typeof part==="string"?part:typeof part?.text==="string"?part.text:"").join("").trim();
+ return "";
+}
 export function normalizeVisuals(p, onDrop=()=>{}) {
  if(!p||!Array.isArray(p.slides)) return p;
  const supported=new Set(["flow","metric","grid","network","numbered"]);
