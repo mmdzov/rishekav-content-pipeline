@@ -56,7 +56,7 @@ const props={
  "قالب":{select:{name:"اسلایدی"}},
  "هدف محتوا":{select:{name:p.goal}},
  "اولویت":{select:{name:"بالا"}},
- "یادداشت کوتاه":{rich_text:rich("OpenRouter="+g.model+"; reviewer="+rv.model+"; decision="+v.decision+". "+String(v.summary||"").slice(0,350)}}
+ "یادداشت کوتاه":{rich_text:rich("OpenRouter="+g.model+"; reviewer="+rv.model+"; decision="+v.decision+". "+String(v.summary||"").slice(0,350))}}
 };
 const page=await notion("POST","/pages",{parent:{type:"data_source_id",data_source_id:DB},properties:props});
 const block=(type,text)=>({object:"block",type,[type]:{rich_text:rich(text)}});
