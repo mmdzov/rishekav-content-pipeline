@@ -17,7 +17,7 @@ const qs=new URLSearchParams({api_key:apiKey,fields:fields.join(","),select_acco
 async function request(url,init={}) {
   const r=await fetch(url,{...init,signal:AbortSignal.timeout(60000)}); const raw=await r.text(); let data;
   try{data=JSON.parse(raw)}catch{throw new Error("API returned non-JSON (HTTP "+r.status+").")}
-  if(!r.ok||data.error||(data.code&&Number(data.code)>=400)) throw new Error("API request failed (HTTP "+r.status+", "+(data.code||"unknown")+"): "+String(data.message||data.error||"no message").replaceAll(apiKey||"","[REDACTED]").replaceAll(notionToken||"","[REDACTED]").slice(0,300));
+  if(!r.ok||data.error||(data.code&&Number(data.code)>=400)) throw new Error("API request failed (HTTP "+r.status+", "+(data.code||"unknown")+"): "+String(data.message||data.error||"no message").replaceAll(apiKey,"[REDACTED]").slice(0,300));
   return data;
 }
 const payload=await request("https://connectors.windsor.ai/instagram?"+qs.toString(),{headers:{"User-Agent":"RishekavMetricsSnapshot/1.0"}});
