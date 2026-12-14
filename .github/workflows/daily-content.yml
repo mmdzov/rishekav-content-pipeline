@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: rishekav-daily-content-line
+  group: rishekav-instagram-publication
   cancel-in-progress: false
 jobs:
   generate-review-render-publish:
@@ -55,11 +55,18 @@ jobs:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           TOPIC: ${{ inputs.topic }}
         run: node src/generate-post.mjs --out /tmp/rishekav-generated-post.json --topic "$TOPIC"
-      - name: Install Chromium dependencies
+      - name: Cache Playwright browser
+        if: steps.config.outputs.configured == 'true' && steps.generate.outputs.ready == 'true'
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-1.57.0-chromium-v2
+      - name: Install Chromium system dependencies
         if: steps.config.outputs.configured == 'true' && steps.generate.outputs.ready == 'true'
         run: npx playwright install-deps chromium
-      - name: Install Chromium
-        if: steps.generate.outputs.ready == 'true'
+      - name: Install Chromium browser
+        if: steps.config.outputs.configured == 'true' && steps.generate.outputs.ready == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install chromium
       - name: Render
         if: steps.generate.outputs.ready == 'true'
