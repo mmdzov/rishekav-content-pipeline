@@ -46,20 +46,28 @@ try {
   await page.goto(pathToFileURL(htmlPath).href);
   await page.addStyleTag({ path: cssPath });
 
-  for (const fontCssPath of fontCssPaths) {
-    await page.evaluate((href) => {
+  await page.evaluate(async (hrefs) => {
+    await Promise.all(hrefs.map((href) => new Promise((resolve, reject) => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = href;
+      link.onload = resolve;
+      link.onerror = () => reject(new Error(`Failed to load font stylesheet: ${href}`));
       document.head.appendChild(link);
-    }, pathToFileURL(fontCssPath).href);
-  }
+    })));
+  }, fontCssPaths.map((fontCssPath) => pathToFileURL(fontCssPath).href));
 
-  await page.evaluate(() => document.fonts.ready);
-  const fontsLoaded = await page.evaluate(() =>
-    document.fonts.check('700 68px "Estedad Variable"') &&
-    document.fonts.check('400 32px "Vazirmatn"')
-  );
+  const fontsLoaded = await page.evaluate(async () => {
+    const [estedadFaces, vazirmatnFaces] = await Promise.all([
+      document.fonts.load('700 68px "Estedad Variable"', "ریشه‌کاو"),
+      document.fonts.load('400 32px "Vazirmatn"', "متن فارسی")
+    ]);
+    await document.fonts.ready;
+    return estedadFaces.length > 0 &&
+      vazirmatnFaces.length > 0 &&
+      document.fonts.check('700 68px "Estedad Variable"') &&
+      document.fonts.check('400 32px "Vazirmatn"');
+  });
   if (!fontsLoaded) {
     throw new Error("Estedad or Vazirmatn did not load; refusing to render with a fallback font.");
   }
