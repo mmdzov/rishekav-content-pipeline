@@ -103,7 +103,7 @@ const report = {
   returned_rows: rows.length,
   media_id_matches: idMatched.length,
   exact_media_matches: matched.length,
-  media_id_key_detected: matchedRow ? getFieldKey(matchedRow, "media_id") : null,
+  media_id_key_detected: matchedRow ? getFieldKey(matchedRow, "media_id") : idMatched[0] ? getFieldKey(idMatched[0], "media_id") : null,
   matched_permalink: matchedRow ? getField(matchedRow, "media_permalink") ?? null : idMatched[0] ? getField(idMatched[0], "media_permalink") ?? null : null,
   expected_permalink_matches: matched.length > 0,
   matched_media_type: matchedRow ? getField(matchedRow, "media_type") ?? null : null,
