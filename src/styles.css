@@ -135,6 +135,19 @@ footer {
   align-items: stretch;
   gap: 14px;
 }
+.visual-flow-vertical {
+  flex-direction: column;
+  align-items: stretch;
+}
+.visual-flow-vertical .visual-card {
+  flex: none;
+  width: 100%;
+  min-height: 124px;
+}
+.visual-flow-vertical .visual-arrow {
+  font-size: 30px;
+  line-height: 1;
+}
 .visual-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

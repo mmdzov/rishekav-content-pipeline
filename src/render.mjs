@@ -97,10 +97,12 @@ try {
 
       if (visual.type === "flow") {
         root.classList.add("visual-flow");
+        const vertical = visual.direction === "vertical";
+        if (vertical) root.classList.add("visual-flow-vertical");
         (visual.items || []).forEach((item, itemIndex) => {
           root.appendChild(makeCard(item));
           if (itemIndex < visual.items.length - 1) {
-            root.appendChild(makeText("span", "visual-arrow", "←"));
+            root.appendChild(makeText("span", "visual-arrow", vertical ? "↓" : "←"));
           }
         });
       } else if (visual.type === "metric") {
