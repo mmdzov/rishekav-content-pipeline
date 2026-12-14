@@ -42,7 +42,7 @@ if(write){
     "Snapshot":{title:[{text:{content:title}}]},"Content ID":{rich_text:[{text:{content:contentId}}]},
     "Platform":{select:{name:"Instagram"}},"Media ID":{rich_text:[{text:{content:mediaId}}]},
     "Permalink":{url:permalink},"Format":{select:{name:String(getField(row,"media_type")).toUpperCase()==="CAROUSEL_ALBUM"?"Carousel":"Other"}},
-    "Published At":{date:{start:typeof published==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(published)?published:publishedDate}},
+    "Published At":{date:{start:publishedForNotion}},
     "Captured At":{date:{start:captured.toISOString()}},"Data Status":{select:{name:status}},
     "Data Source":{select:{name:"Windsor.ai"}},"Notes":{rich_text:[{text:{content:reason}}]}
   };
