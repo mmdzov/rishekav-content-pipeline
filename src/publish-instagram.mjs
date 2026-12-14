@@ -5,7 +5,6 @@ const token = process.env.NOTION_API_KEY?.trim();
 const windsorKey = process.env.WINDSOR_API_KEY?.trim();
 const pageId = process.env.NOTION_PAGE_ID?.trim();
 const account = process.env.WINDSOR_INSTAGRAM_ACCOUNT?.trim();
-const expectedPostId = process.env.EXPECTED_POST_ID?.trim();
 const runId = process.env.GITHUB_RUN_ID?.trim() || "local";
 const dist = path.resolve(process.env.DIST_DIR || "dist");
 const notionVersion = "2026-12-01";
@@ -15,8 +14,7 @@ for (const [name, value] of Object.entries({
   NOTION_API_KEY: token,
   WINDSOR_API_KEY: windsorKey,
   NOTION_PAGE_ID: pageId,
-  WINDSOR_INSTAGRAM_ACCOUNT: account,
-  EXPECTED_POST_ID: expectedPostId
+  WINDSOR_INSTAGRAM_ACCOUNT: account
 })) {
   if (!value) throw new Error(`${name} is missing; refusing to publish.`);
 }
@@ -144,36 +142,33 @@ async function windsorRequest(url, init) {
 
 let locked = false;
 let publicationConfirmed = false;
+let notionPublishedStatusSaved = false;
 try {
   const page = await notionRequest("GET", `/pages/${pageId}`);
   const editorialStatus = page.properties?.["وضعیت"]?.select?.name
     ?? page.properties?.["وضعیت"]?.status?.name
     ?? null;
   const publishStatus = page.properties?.["وضعیت انتشار"]?.select?.name ?? null;
-  const postId = expectedPostId;
-
   if (editorialStatus !== "آماده انتشار") {
     throw new Error(`Editorial status is not approved: ${editorialStatus || "missing"}.`);
   }
   if (publishStatus !== "آماده") {
     throw new Error(`Publish lock rejected: expected "آماده", found "${publishStatus || "missing"}". Never reset this automatically.`);
   }
-  if (postId !== "RSK-C-2") {
-    throw new Error(`Unexpected post identifier: ${postId || "missing"}.`);
-  }
-
   const payloadPath = path.join(dist, "post-payload.json");
   const payload = JSON.parse(await fs.readFile(payloadPath, "utf8"));
-  if (payload.postId !== postId || !Array.isArray(payload.slides) || payload.slides.length !== 8) {
-    throw new Error("Rendered payload identity or slide count does not match the approved Notion record.");
+  const postId = typeof payload.postId === "string" ? payload.postId.trim() : "";
+  if (!postId || !Array.isArray(payload.slides) || payload.slides.length < 2 || payload.slides.length > 10) {
+    throw new Error("Rendered payload must have a content ID and between 2 and 10 carousel slides.");
   }
+  const slideCount = payload.slides.length;
   if (typeof payload.caption !== "string" || payload.caption.length > 2200) {
     throw new Error("Caption is missing or exceeds Instagram's 2200-character limit.");
   }
 
   const qa = JSON.parse(await fs.readFile(path.join(dist, "qa-report.json"), "utf8"));
   const render = JSON.parse(await fs.readFile(path.join(dist, "render-report.json"), "utf8"));
-  if (qa.passed !== true || qa.slideCount !== 8 || render.postId !== postId || render.slideCount !== 8) {
+  if (qa.passed !== true || qa.slideCount !== slideCount || render.postId !== postId || render.slideCount !== slideCount) {
     throw new Error("Render/QA reports do not pass the publication gate.");
   }
 
@@ -187,7 +182,7 @@ try {
   form.append("account", account);
   form.append("action", "upload_image");
   form.append("params", "{}");
-  for (let i = 1; i <= 8; i++) {
+  for (let i = 1; i <= slideCount; i++) {
     const filename = `slide-${String(i).padStart(2, "0")}.jpg`;
     const bytes = await fs.readFile(path.join(dist, filename));
     form.append("file", new Blob([bytes], { type: "image/jpeg" }), filename);
@@ -196,10 +191,10 @@ try {
   const uploadUrl = `https://connectors.windsor.ai/instagram/actions?api_key=${encodeURIComponent(windsorKey)}`;
   const uploadResult = await windsorRequest(uploadUrl, { method: "POST", body: form });
   const imageUrls = [...new Set(collectUrls(uploadResult.data ?? uploadResult))];
-  if (imageUrls.length !== 8) {
-    throw new Error(`Windsor image upload returned ${imageUrls.length} JPEG URLs; expected exactly 8. No carousel was published.`);
+  if (imageUrls.length !== slideCount) {
+    throw new Error(`Windsor image upload returned ${imageUrls.length} JPEG URLs; expected ${slideCount}. No carousel was published.`);
   }
-  console.log("Windsor accepted all 8 images; temporary URLs are ready.");
+  console.log(`Windsor accepted all ${slideCount} images; temporary URLs are ready.`);
 
   const publishUrl = `https://connectors.windsor.ai/instagram/actions?api_key=${encodeURIComponent(windsorKey)}`;
   const publishResult = await windsorRequest(publishUrl, {
@@ -212,14 +207,20 @@ try {
     })
   });
 
-  const mediaId = findMediaId(publishResult.data) || "";
+  const mediaId = findMediaId(publishResult.data ?? publishResult) || "";
+  const publishedAt = new Date().toISOString();
+  const permalink = findInstagramPermalink(publishResult.data ?? publishResult);
+  publicationConfirmed = true;
   const resultText = String(publishResult.result || "Published; Windsor returned no textual result.").slice(0, 1800);
   const extras = {
-    "شناسه اجرای انتشار": { rich_text: [{ text: { content: runId } }] }
+    "شناسه اجرای انتشار": { rich_text: [{ text: { content: runId } }] },
+    "تاریخ انتشار واقعی": { date: { start: publishedAt } }
   };
   if (mediaId) extras["شناسه رسانه"] = { rich_text: [{ text: { content: mediaId } }] };
-  extras["تاریخ انتشار واقعی"] = { date: { start: new Date().toISOString() } };
+  if (permalink) extras["لینک انتشار"] = { url: permalink };
   await updateNotion("منتشرشده", extras);
+  notionPublishedStatusSaved = true;
+  await registerMetricsQueue({ postId, mediaId, permalink, publishedAt });
 
   console.log(JSON.stringify({
     status: "published",
@@ -229,12 +230,12 @@ try {
     result: resultText
   }, null, 2));
 } catch (error) {
-  if (locked && !publicationConfirmed) {
+  if (locked && !notionPublishedStatusSaved) {
     try {
-      await updateNotion("نیازمند بررسی", {
+      await updateNotion(publicationConfirmed ? "منتشرشده" : "نیازمند بررسی", {
         "شناسه اجرای انتشار": { rich_text: [{ text: { content: runId } }] }
       });
-      console.error("Notion status moved to needs-review. Check Instagram manually before retrying.");
+      console.error(publicationConfirmed ? "Instagram publication is confirmed; metrics queue registration needs recovery." : "Notion status moved to needs-review. Check Instagram manually before retrying.");
     } catch (notionError) {
       console.error(`CRITICAL: Could not mark Notion as needs-review: ${notionError.message}`);
     }
