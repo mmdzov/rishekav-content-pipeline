@@ -52,3 +52,16 @@ test("every published post receives the three expected checkpoints", () => {
     { label: "7d", hours: 168 }
   ]);
 });
+
+test("published-post reconciliation supports Notion unique_id properties", () => {
+  const post = extractPublishedPost({
+    properties: {
+      "شناسه": { unique_id: { prefix: "RSK-C", number: 2 } },
+      "شناسه رسانه": { rich_text: [{ plain_text: "18121627835111534" }] },
+      "تاریخ انتشار واقعی": { date: { start: "2026-12-14T19:55:00.000Z" } },
+      "لینک انتشار": { url: "https://www.instagram.com/p/Dg8QOs4lvqh/" }
+    }
+  });
+  assert.equal(post.contentId, "RSK-C-2");
+  assert.equal(post.mediaId, "18121627835111534");
+});
