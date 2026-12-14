@@ -34,6 +34,8 @@ const publishedForNotion=typeof published==="number"?new Date(published<1e12?pub
 const reason=placeholder?"Plan/quota placeholder returned; metrics rejected.":matches.length===0&&idRows.length?"Media ID matched but permalink did not.":matches.length===0?"No exact media ID and permalink match.":matches.length>1?"Multiple exact matches; ambiguous.":!fresh?"Exact media matched but cache freshness was not proven.":status==="Partial"?"Fresh exact media matched; some metric fields are unavailable.":"Fresh exact media and all metrics validated.";
 const report={checked_at:captured.toISOString(),snapshot_title:title,content_id:contentId,account_id:account,media_id:mediaId,expected_permalink:normalizePermalink(permalink),returned_rows:rows.length,media_id_matches:idRows.length,exact_identity_matches:matches.length,media_id_key:row?getFieldKey(row,"media_id"):idRows[0]?getFieldKey(idRows[0],"media_id"):null,returned_permalink:row?normalizePermalink(getField(row,"media_permalink")):idRows[0]?normalizePermalink(getField(idRows[0],"media_permalink")):null,media_type:row?getField(row,"media_type")??null:null,cache_age:cache,freshness_proven:fresh,status,published_at:published,age_hours:ageHours(published,captured),metrics:fresh&&row&&!placeholder?metrics:null,notes:[...notes,reason].map(n=>String(n).replaceAll(apiKey,"[REDACTED]").slice(0,400)),notion_write_requested:write,notion_write_completed:false};
 
+await writeFile("windsor-snapshot-report.json",JSON.stringify(report,null,2));
+
 if(write){
   if(!fresh||matches.length!==1||placeholder||!metrics||!["Valid","Partial"].includes(status)) throw new Error("Refusing Notion write: exact identity, fresh data and valid metric structure are mandatory.");
   const props={
