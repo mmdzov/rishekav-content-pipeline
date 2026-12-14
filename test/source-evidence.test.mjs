@@ -4,7 +4,7 @@ import {resolveAcademicAbstract} from "../src/source-evidence.mjs";
 
 const title="Motivated closing of the mind: Seizing and freezing";
 const abstractText="Researchers often seek certainty when making judgments under uncertainty. This study examines psychological mechanisms behind that process in detail across several experimental conditions. The findings indicate that people may rapidly commit to an initial interpretation and subsequently resist information that challenges it. The authors discuss implications for decision making, motivated reasoning, information processing, and individual differences across social and cognitive contexts. These results should be interpreted within the limits of the study design and its sampled populations.";
-function invertedIndex(text){const out={};text.split(/\\s+/).forEach((word,index)=>(out[word]??=[]).push(index));return out;}
+function invertedIndex(text){const out={};text.split(/\s+/).forEach((word,index)=>(out[word]??=[]).push(index));return out;}
 function response(body,status=200){return new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});}
 
 test("rejects unrelated Crossref title matches",async()=>{
