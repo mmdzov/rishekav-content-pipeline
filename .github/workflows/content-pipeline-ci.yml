@@ -1,0 +1,47 @@
+name: Content pipeline validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/generate-post.mjs"
+      - "src/source-evidence.mjs"
+      - "src/content-guards.mjs"
+      - "test/**"
+      - ".github/workflows/content-pipeline-ci.yml"
+      - "package.json"
+  push:
+    branches: [main]
+    paths:
+      - "src/generate-post.mjs"
+      - "src/source-evidence.mjs"
+      - "src/content-guards.mjs"
+      - "test/**"
+      - ".github/workflows/content-pipeline-ci.yml"
+      - "package.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-pipeline-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Syntax checks
+        run: |
+          node --check src/generate-post.mjs
+          node --check src/source-evidence.mjs
+          node --check src/content-guards.mjs
+      - name: Unit tests
+        run: npm test
