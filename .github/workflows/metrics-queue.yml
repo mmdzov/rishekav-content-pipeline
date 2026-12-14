@@ -1,0 +1,45 @@
+name: Rishekav automated Instagram metrics queue
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-automated-metrics-queue
+  cancel-in-progress: false
+
+jobs:
+  process-due-snapshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/windsor-response.mjs
+          node --check src/snapshot-metrics.mjs
+          node --check src/windsor-snapshot.mjs
+          node --check src/metrics-queue-worker.mjs
+      - name: Unit tests
+        run: node --test test/windsor-readonly-probe.test.mjs test/windsor-snapshot.test.mjs test/metrics-queue.test.mjs
+      - name: Process due checkpoints
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
+          WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
+        run: node src/metrics-queue-worker.mjs
+      - name: Upload diagnostics
+        if: always() && hashFiles('windsor-snapshot-report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: rishekav-automated-metrics-${{ github.run_id }}
+          path: windsor-snapshot-report.json
+          if-no-files-found: ignore
+          retention-days: 30
