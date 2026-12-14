@@ -1,0 +1,16 @@
+export const categories=["کسب‌وکار و مدیریت","اقتصاد و ثروت","روان‌شناسی و رفتار","فلسفه و تفکر نقادانه","جامعه و قدرت","علم و فناوری"];
+export const goals=["آموزش","تحلیل","اصلاح باور","چارچوب کاربردی","مطالعه موردی"];
+export function parseJson(s){s=String(s).trim();const m=s.match(/```(?:json)?\s*([\s\S]*?)```/i);s=m?m[1]:s;return JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1));}
+export function validFreeModel(id,set){return typeof id==="string"&&set instanceof Set&&set.has(id);}
+export function validate(p){
+ if(!p||typeof p.title!=="string"||p.title.trim().length<8)throw Error("Invalid title");
+ if(typeof p.caption!=="string"||p.caption.length<30||p.caption.length>2200)throw Error("Invalid caption");
+ if(!Array.isArray(p.slides)||p.slides.length<6||p.slides.length>8||p.slides[0]?.type!=="cover")throw Error("Need 6–8 slides and a cover");
+ const types=["flow","metric","grid","network","numbered"];
+ p.slides.forEach((s,i)=>{if(!s.title|| (i>0&&s.type!=="content"))throw Error("Invalid slide "+(i+1));if(s.visual&&!types.includes(s.visual.type))throw Error("Unsupported visual");});
+ if(!p.research||!Array.isArray(p.research.claims)||p.research.claims.length<2||!Array.isArray(p.research.sources)||p.research.sources.length<3||p.research.sources.length>6)throw Error("Insufficient research");
+ const ids=new Set(p.research.claims.map(x=>x.id));
+ p.research.sources.forEach(s=>{if(!s.title||!/^https:\/\//.test(s.url)||!Array.isArray(s.claims_supported)||!s.claims_supported.length||s.claims_supported.some(x=>!ids.has(x)))throw Error("Invalid source mapping");});
+ if(!categories.includes(p.category)||!goals.includes(p.goal))throw Error("Invalid category/goal");
+ return p;
+}
