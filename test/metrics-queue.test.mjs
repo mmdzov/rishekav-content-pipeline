@@ -16,3 +16,39 @@ test("checkpoint due times are based on actual publication timestamp", () => {
   assert.equal(new Date(published.getTime() + 72 * 3600000).toISOString(), "2026-12-17T19:55:00.000Z");
   assert.equal(new Date(published.getTime() + 7 * 24 * 3600000).toISOString(), "2026-12-21T19:55:00.000Z");
 });
+
+import { checkpointSchedule, extractPublishedPost } from "../src/metrics-queue-reconcile.mjs";
+
+test("published-post reconciliation extracts the confirmed publication identity", () => {
+  const post = extractPublishedPost({
+    properties: {
+      "شناسه": { rich_text: [{ plain_text: "RSK-C-3" }] },
+      "شناسه رسانه": { rich_text: [{ plain_text: "123456789" }] },
+      "تاریخ انتشار واقعی": { date: { start: "2026-12-15T10:00:00.000Z" } },
+      "لینک انتشار": { url: "https://www.instagram.com/p/example/" }
+    }
+  });
+  assert.deepEqual(post, {
+    contentId: "RSK-C-3",
+    mediaId: "123456789",
+    publishedAt: "2026-12-15T10:00:00.000Z",
+    permalink: "https://www.instagram.com/p/example/"
+  });
+});
+
+test("reconciliation ignores incomplete or invalid publication records", () => {
+  assert.equal(extractPublishedPost({ properties: {} }), null);
+  assert.equal(extractPublishedPost({ properties: {
+    "شناسه": { rich_text: [{ plain_text: "RSK-C-3" }] },
+    "شناسه رسانه": { rich_text: [{ plain_text: "123456789" }] },
+    "تاریخ انتشار واقعی": { date: { start: "not-a-date" } }
+  }}), null);
+});
+
+test("every published post receives the three expected checkpoints", () => {
+  assert.deepEqual(checkpointSchedule, [
+    { label: "24h", hours: 24 },
+    { label: "72h", hours: 72 },
+    { label: "7d", hours: 168 }
+  ]);
+});
