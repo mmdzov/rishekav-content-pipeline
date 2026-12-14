@@ -1,11 +1,13 @@
 import { readFile, rm } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
+import { extractPublishedPost, checkpointSchedule } from "./metrics-queue-reconcile.mjs";
 
 const e = process.env;
 const token = e.NOTION_API_KEY?.trim();
 const windsorKey = e.WINDSOR_API_KEY?.trim();
 const account = e.WINDSOR_INSTAGRAM_ACCOUNT?.trim();
 const queueId = "4365db9b-2d46-81a7-8849-000bdab91826";
+const contentDataSourceId = "42d5db9b-2d46-811a-9b6f-000bcab45cd1";
 const snapshotsId = "4365db9b-2d46-81a2-b776-000bad10c36b";
 const notionVersion = "2026-12-01";
 const now = new Date();
@@ -67,6 +69,72 @@ async function queryDue() {
   return response.results ?? [];
 }
 
+
+async function reconcilePublishedPosts() {
+  let cursor;
+  let scanned = 0;
+  let eligible = 0;
+  let created = 0;
+  let repaired = 0;
+  do {
+    const body = {
+      page_size: 100,
+      filter: {
+        and: [
+          { property: "وضعیت انتشار", select: { equals: "منتشرشده" } },
+          { property: "شناسه رسانه", rich_text: { is_not_empty: true } },
+          { property: "تاریخ انتشار واقعی", date: { is_not_empty: true } }
+        ]
+      },
+      ...(cursor ? { start_cursor: cursor } : {})
+    };
+    const result = await notion("POST", "/data_sources/" + contentDataSourceId + "/query", body);
+    for (const page of result.results ?? []) {
+      scanned++;
+      const post = extractPublishedPost(page);
+      if (!post) continue;
+      eligible++;
+      for (const checkpoint of checkpointSchedule) {
+        const queueTitle = post.contentId + " | " + checkpoint.label;
+        const existing = await notion("POST", "/data_sources/" + queueId + "/query", {
+          filter: { property: "Queue Item", title: { equals: queueTitle } },
+          page_size: 10
+        });
+        if ((existing.results ?? []).length > 1) {
+          throw new Error("Duplicate metrics queue entries exist for " + queueTitle + ".");
+        }
+        if ((existing.results ?? []).length === 1) {
+          const row = existing.results[0];
+          const currentPermalink = row.properties?.Permalink?.url ?? null;
+          if (!currentPermalink && post.permalink) {
+            await updateQueue(row.id, { permalink: post.permalink, lastResult: "Permalink repaired by published-post reconciliation." });
+            repaired++;
+          }
+          continue;
+        }
+        const dueAt = new Date(Date.parse(post.publishedAt) + checkpoint.hours * 3600000).toISOString();
+        await notion("POST", "/pages", {
+          parent: { type: "data_source_id", data_source_id: queueId },
+          properties: {
+            "Queue Item": { title: [{ text: { content: queueTitle } }] },
+            "Content ID": { rich_text: [{ text: { content: post.contentId } }] },
+            "Media ID": { rich_text: [{ text: { content: post.mediaId } }] },
+            "Permalink": { url: post.permalink },
+            "Published At": { date: { start: post.publishedAt } },
+            "Checkpoint": { select: { name: checkpoint.label } },
+            "Due At": { date: { start: dueAt } },
+            "Status": { select: { name: "Pending" } },
+            "Attempts": { number: 0 }
+          }
+        });
+        created++;
+      }
+    }
+    cursor = result.has_more ? result.next_cursor : undefined;
+  } while (cursor);
+  console.log("Published-post reconciliation: scanned=" + scanned + ", eligible=" + eligible + ", queue_items_created=" + created + ", permalinks_repaired=" + repaired);
+}
+
 async function windsorRows(mediaId, publishedAt) {
   const params = new URLSearchParams({
     api_key: windsorKey,
@@ -102,6 +170,7 @@ function checkpointMaxHours(label) {
   return ({ "24h": 30, "72h": 84, "7d": 192 })[label] ?? 0;
 }
 
+await reconcilePublishedPosts();
 const pages = await queryDue();
 console.log("Due metrics queue items: " + pages.length);
 for (const page of pages.slice(0, 20)) {
