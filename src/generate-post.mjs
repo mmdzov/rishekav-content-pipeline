@@ -20,7 +20,7 @@ const p=validate(parseJson(g.content));
 async function evidence(s){
  let u=new URL(s.url);
  if(u.protocol!=="https:"||u.hostname==="localhost"||u.hostname.endsWith(".local")||/^(127\.|10\.|192\.168\.|169\.254\.)/.test(u.hostname))throw Error("Unsafe or non-HTTPS source");
- let r=await fetch(u,{redirect:"follow", signal:AbortSignal.timeout(15000),headers:{"User-Agent":"RishekavResearchBot/1.0"}});if(!r.ok)throw Error("HTTP "+r.status);let ct=r.headers.get("content-type")||"";if(!/text\\/html|text\\/plain/i.test(ct))throw Error("Unsupported source type "+ct);let h=(await r.text()).slice(0,300000);let text=h.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+ let r=await fetch(u,{redirect:"follow", signal:AbortSignal.timeout(15000),headers:{"User-Agent":"RishekavResearchBot/1.0"}});if(!r.ok)throw Error("HTTP "+r.status);let ct=r.headers.get("content-type")||"";if(!/text\/html|text\/plain/i.test(ct))throw Error("Unsupported source type "+ct);let h=(await r.text()).slice(0,300000);let text=h.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
  if(text.length<250)throw Error("Too little source text");
   return {title:s.title,url:r.url,status:r.status,excerpt:text.slice(0,1800),claims_supported:s.claims_supported};
 }
@@ -35,7 +35,7 @@ const out=arg("--out")||"/tmp/rishekav-generated-post.json";await fs.writeFile(o
 const rich=s=>String(s).match(/[\s\S]{1,1800}/g)?.map(content=>({type:"text",text:{content}}))||[{type:"text",text:{content:""}}];
 const props={
  "عنوان محتوا":{title:[{text:{content:("["+postId+"] "+p.title).slice(0,180)}}]},
- "وضعیت":{status:{name:passed?"آماده انتشار":"نیازمند بازنگری"}},
+ "وضعیت":{status:{name:passed?"در حال تولید":"نیازمند بازنگری"}},
  "وضعیت انتشار":{select:{name:passed?"آماده":"نیازمند بررسی"}},
  "ستون محتوایی":{select:{name:p.category}},
  "قالب":{select:{name:"اسلایدی"}},
@@ -50,7 +50,7 @@ const blocks=[
  block("heading_2","خلاصه پژوهش"),block("paragraph",p.research.research_summary||""),
  block("heading_2","ادعاهای کلیدی"),...p.research.claims.map(c=>block("bulleted_list_item",c.id+": "+c.claim)),
  block("heading_2","منابع"),...p.research.sources.map((s,i)=>block("paragraph",(i+1)+". "+s.title+" — "+s.url+" | "+s.claims_supported.join(", "))),
- block("heading_2","شفاهد بازیابی‌شده"),...ev.map((s,i)=>block("paragraph",(i+1)+". HTTP "+s.status+" "+s.url+"\n"+s.excerpt.slice(0,900))),
+ block("heading_2","شواهد بازیابی‌شده"),...ev.map((s,i)=>block("paragraph",(i+1)+". HTTP "+s.status+" "+s.url+"\n"+s.excerpt.slice(0,900))),
  block("heading_2","توضیح‌های رقیب و محدودیت‌ها"),...[...(p.research.counterpoints||[]),...(p.research.limitations||[])].map(x=>block("bulleted_list_item",x)),
  block("heading_2","بازبینی مستقل"),block("paragraph",v.decision+": "+(v.summary||"")+"\n"+(v.issues||[]).map(x=>"["+x.severity+"] "+x.description).join("\n")),
  {object:"block",type:"code",code:{language:"json",rich_text:rich(JSON.stringify(payload,null,2))}}
