@@ -19,7 +19,7 @@ const g=await infer([{role:"system",content:system},{role:"user",content:JSON.st
 const p=validate(parseJson(g.content));
 async function evidence(s){
  let u=new URL(s.url);
- const safe=url=>url.protocol==="https:"&&url.hostname!=="localhost"&&!url.hostname.endsWith(".local")&&!url.hostname.endsWith(".internal")&&!/^[\\d.]+$/.test(url.hostname)&&!url.hostname.includes(":");
+ const safe=url=>url.protocol==="https:"&&url.hostname!=="localhost"&&!url.hostname.endsWith(".local")&&!url.hostname.endsWith(".internal")&&!/^[\d.]$/.test(url.hostname)&&!url.hostname.includes(":");
  for(let hop=0;hop<5;hop++){
   if(!safe(u))throw Error("Unsafe or non-HTTPS source redirect");
   const r=await fetch(u,{redirect:"manual",signal:AbortSignal.timeout(15000),headers:{"User-Agent":"RishekavResearchBot/1.0"}});
@@ -31,9 +31,9 @@ async function evidence(s){
   }
   if(!r.ok)throw Error("HTTP "+r.status);
   const ct=r.headers.get("content-type")||"";
-  if(!/text\\/html|text\\/plain/i.test(ct))throw Error("Unsupported source type "+ct);
+  if(!/text\/html|text\/plain/i.test(ct))throw Error("Unsupported source type "+ct);
   const h=(await r.text()).slice(0,300000);
-  const text=h.replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\\s+/g," ").trim();
+  const text=h.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
   if(text.length<250)throw Error("Too little source text");
   return {title:s.title,url:r.url,status:r.status,excerpt:text.slice(0,1800),claims_supported:s.claims_supported};
  }
