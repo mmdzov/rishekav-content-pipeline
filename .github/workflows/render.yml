@@ -1,0 +1,46 @@
+name: Render Rishekav carousel
+
+on:
+  workflow_dispatch:
+    inputs:
+      fixture:
+        description: "JSON content fixture"
+        required: true
+        default: "fixtures/post-01.json"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Render slides
+        run: npm run render -- --input "${{ inputs.fixture }}" --out dist
+
+      - name: Validate output
+        run: npm run validate -- --dir dist
+
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rishekav-carousel-preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
