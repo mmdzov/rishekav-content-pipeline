@@ -36,7 +36,19 @@ jobs:
           node --check src/mark-ready.mjs
           node --check src/render.mjs
           node --check src/validate.mjs
+      - name: Check whether the OpenRouter secret is configured
+        id: config
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "OpenRouter secret is not configured yet; safely skipping this scheduled run."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Generate, verify sources and save to Notion
+        if: steps.config.outputs.configured == 'true'
         id: generate
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -44,7 +56,7 @@ jobs:
           TOPIC: ${{ inputs.topic }}
         run: node src/generate-post.mjs --out /tmp/rishekav-generated-post.json --topic "$TOPIC"
       - name: Install Chromium dependencies
-        if: steps.generate.outputs.ready == 'true'
+        if: steps.config.outputs.configured == 'true' && steps.generate.outputs.ready == 'true'
         run: npx playwright install-deps chromium
       - name: Install Chromium
         if: steps.generate.outputs.ready == 'true'
