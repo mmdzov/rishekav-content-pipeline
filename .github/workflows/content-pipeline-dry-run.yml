@@ -1,0 +1,99 @@
+name: Rishekav content pipeline dry run
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Optional topic direction"
+        type: string
+        required: false
+  push:
+    branches:
+      - "ops/content-pipeline-dry-run"
+    paths:
+      - "ops/run-content-dry-run.txt"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-content-dry-run
+  cancel-in-progress: false
+
+jobs:
+  generate-review-render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Syntax checks
+        run: |
+          node --check src/generate-post.mjs
+          node --check src/source-evidence.mjs
+          node --check src/content-guards.mjs
+          node --check src/mark-ready.mjs
+          node --check src/render.mjs
+          node --check src/validate.mjs
+      - name: Check whether OpenRouter is configured
+        id: config
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "OpenRouter secret is missing; safely skipping dry run."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Generate, verify sources and save to Notion
+        if: steps.config.outputs.configured == 'true'
+        id: generate
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          TOPIC: ${{ inputs.topic }}
+        run: node src/generate-post.mjs --out /tmp/rishekav-generated-post.json --topic "$TOPIC"
+      - name: Cache Playwright browser
+        if: steps.config.outputs.configured == 'true' && steps.generate.outputs.ready == 'true'
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-1.57.0-chromium-v2
+      - name: Install Chromium system dependencies
+        if: steps.config.outputs.configured == 'true' && steps.generate.outputs.ready == 'true'
+        run: npx playwright install-deps chromium
+      - name: Install Chromium browser
+        if: steps.config.outputs.configured == 'true' && steps.generate.outputs.ready == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+      - name: Render
+        if: steps.generate.outputs.ready == 'true'
+        run: npm run render -- --input /tmp/rishekav-generated-post.json --out dist
+      - name: Validate
+        if: steps.generate.outputs.ready == 'true'
+        run: npm run validate -- --dir dist
+      - name: Include payload
+        if: steps.generate.outputs.ready == 'true'
+        run: cp /tmp/rishekav-generated-post.json dist/post-payload.json
+      - name: Mark content ready only after renderer QA
+        if: steps.generate.outputs.ready == 'true'
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ steps.generate.outputs.page_id }}
+        run: node src/mark-ready.mjs
+      - name: Upload audit artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rishekav-content-dry-run-${{ github.run_id }}
+          path: |
+            dist/render-report.json
+            dist/qa-report.json
+            dist/post-payload.json
+            /tmp/rishekav-generated-post.json
+          if-no-files-found: ignore
+          retention-days: 7
