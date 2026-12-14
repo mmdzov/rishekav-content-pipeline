@@ -31,3 +31,10 @@ export function ageHours(published, captured = new Date()) {
   return Number.isFinite(p) && Number.isFinite(c) && p <= c ? Math.round((c-p)/36000)/100 : null;
 }
 export const snapshotTitle = (contentId, label, date) => `${contentId} | ${label} | ${date}`;
+
+export function checkpointAgeValid(label, hours) {
+  if (!Number.isFinite(hours)) return false;
+  const windows = { "24h": [18, 30], "72h": [60, 84], "7d": [156, 192] };
+  const window = windows[label];
+  return Boolean(window && hours >= window[0] && hours <= window[1]);
+}

@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { collectNotes, findExactMediaRows, getField, getFieldKey, isPlanPlaceholder, normalizePermalink } from "./windsor-response.mjs";
-import { ageHours, classify, freshResponse, mapMetrics, snapshotTitle } from "./snapshot-metrics.mjs";
+import { ageHours, checkpointAgeValid, classify, freshResponse, mapMetrics, snapshotTitle } from "./snapshot-metrics.mjs";
 
 const e = process.env;
 const apiKey=e.WINDSOR_API_KEY?.trim(), notionToken=e.NOTION_API_KEY?.trim(), account=e.WINDSOR_INSTAGRAM_ACCOUNT?.trim();
@@ -26,18 +26,20 @@ const idRows=rows.filter(r=>String(getField(r,"media_id")??"")===String(mediaId)
 const matches=findExactMediaRows(rows,mediaId,permalink);
 const notes=collectNotes(payload,rows), meta=payload.metadata??payload.meta??null, cache=payload.cache_age??meta?.cache_age??null;
 const fresh=freshResponse(cache,meta,notes), placeholder=rows.some(isPlanPlaceholder), row=matches.length===1?matches[0]:null;
-const captured=new Date(), published=row?(getField(row,"timestamp")??getField(row,"date")??publishedDate):publishedDate;
+const captured=new Date(), publishedTimestamp=row?getField(row,"timestamp"):null, published=publishedTimestamp??(row?getField(row,"date"):null)??publishedDate;
 const metrics=row&&fresh&&!placeholder?mapMetrics(row):null;
+const age=ageHours(publishedTimestamp,captured);
+const checkpointValid=checkpointAgeValid(label,age);
 const status=classify({matches:matches.length,placeholder,fresh,metrics:metrics??{}});
 const title=snapshotTitle(contentId,label,publishedDate);
 const publishedForNotion=typeof published==="number"?new Date(published<1e12?published*1000:published).toISOString():typeof published==="string"&&Number.isFinite(Date.parse(published))?published:publishedDate;
-const reason=placeholder?"Plan/quota placeholder returned; metrics rejected.":matches.length===0&&idRows.length?"Media ID matched but permalink did not.":matches.length===0?"No exact media ID and permalink match.":matches.length>1?"Multiple exact matches; ambiguous.":!fresh?"Exact media matched but cache freshness was not proven.":status==="Partial"?"Fresh exact media matched; some metric fields are unavailable.":"Fresh exact media and all metrics validated.";
-const report={checked_at:captured.toISOString(),snapshot_title:title,content_id:contentId,account_id:account,media_id:mediaId,expected_permalink:normalizePermalink(permalink),returned_rows:rows.length,media_id_matches:idRows.length,exact_identity_matches:matches.length,media_id_key:row?getFieldKey(row,"media_id"):idRows[0]?getFieldKey(idRows[0],"media_id"):null,returned_permalink:row?normalizePermalink(getField(row,"media_permalink")):idRows[0]?normalizePermalink(getField(idRows[0],"media_permalink")):null,media_type:row?getField(row,"media_type")??null:null,cache_age:cache,freshness_proven:fresh,status,published_at:published,age_hours:ageHours(published,captured),metrics:fresh&&row&&!placeholder?metrics:null,notes:[...notes,reason].map(n=>String(n).replaceAll(apiKey,"[REDACTED]").slice(0,400)),notion_write_requested:write,notion_write_completed:false};
+const reason=placeholder?"Plan/quota placeholder returned; metrics rejected.":matches.length===0&&idRows.length?"Media ID matched but permalink did not.":matches.length===0?"No exact media ID and permalink match.":matches.length>1?"Multiple exact matches; ambiguous.":!fresh?"Exact media matched but cache freshness was not proven.":!checkpointValid?"Media age is outside the expected window for the selected checkpoint.":status==="Partial"?"Fresh exact media matched; some metric fields are unavailable.":"Fresh exact media and all metrics validated.";
+const report={checked_at:captured.toISOString(),snapshot_title:title,content_id:contentId,account_id:account,media_id:mediaId,expected_permalink:normalizePermalink(permalink),returned_rows:rows.length,media_id_matches:idRows.length,exact_identity_matches:matches.length,media_id_key:row?getFieldKey(row,"media_id"):idRows[0]?getFieldKey(idRows[0],"media_id"):null,returned_permalink:row?normalizePermalink(getField(row,"media_permalink")):idRows[0]?normalizePermalink(getField(idRows[0],"media_permalink")):null,media_type:row?getField(row,"media_type")??null:null,cache_age:cache,freshness_proven:fresh,checkpoint_age_valid:checkpointValid,status,published_at:published,age_hours:age,metrics:fresh&&row&&!placeholder?metrics:null,notes:[...notes,reason].map(n=>String(n).replaceAll(apiKey,"[REDACTED]").slice(0,400)),notion_write_requested:write,notion_write_completed:false};
 
 await writeFile("windsor-snapshot-report.json",JSON.stringify(report,null,2));
 
 if(write){
-  if(!fresh||matches.length!==1||placeholder||!metrics||!["Valid","Partial"].includes(status)) throw new Error("Refusing Notion write: exact identity, fresh data and valid metric structure are mandatory.");
+  if(!fresh||matches.length!==1||placeholder||!metrics||!checkpointValid||!["Valid","Partial"].includes(status)) throw new Error("Refusing Notion write: exact identity, fresh data and valid metric structure are mandatory.");
   const props={
     "Snapshot":{title:[{text:{content:title}}]},"Content ID":{rich_text:[{text:{content:contentId}}]},
     "Platform":{select:{name:"Instagram"}},"Media ID":{rich_text:[{text:{content:mediaId}}]},
@@ -46,7 +48,7 @@ if(write){
     "Captured At":{date:{start:captured.toISOString()}},"Data Status":{select:{name:status}},
     "Data Source":{select:{name:"Windsor.ai"}},"Notes":{rich_text:[{text:{content:reason}}]}
   };
-  const age=ageHours(published,captured); if(age!==null) props["Age Hours"]={number:age};
+  if(age!==null) props["Age Hours"]={number:age};
   for(const [k,v] of Object.entries(metrics)) if(v!==null) props[k]={number:v};
   const query=await request("https://api.notion.com/v1/data_sources/"+dataSourceId+"/query",{method:"POST",headers:{Authorization:"Bearer "+notionToken,"Notion-Version":notionVersion,"Content-Type":"application/json"},body:JSON.stringify({filter:{property:"Snapshot",title:{equals:title}},page_size:10})});
   if((query.results??[]).length>1) throw new Error("Multiple Notion rows share this snapshot title; refusing ambiguous update.");
