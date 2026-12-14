@@ -7,7 +7,7 @@ const dateTo = process.env.WINDSOR_DATE_TO?.trim();
 for (const [name, value] of Object.entries({ WINDSOR_API_KEY: apiKey, WINDSOR_INSTAGRAM_ACCOUNT: account, WINDSOR_MEDIA_ID: mediaId, WINDSOR_DATE_FROM: dateFrom, WINDSOR_DATE_TO: dateTo })) {
   if (!value) throw new Error(`${name} is missing.`);
 }
-if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateFrom) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(dateTo)) {
+if (!/^\d{4}-\d{2}-\d{2}$/.test(dateFrom) || !/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
   throw new Error("Dates must use YYYY-MM-DD.");
 }
 
