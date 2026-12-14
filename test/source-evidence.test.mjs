@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {resolveAcademicAbstract} from "../src/source-evidence.mjs";
+import {resolveAcademicAbstract,shouldTryAcademicFallback} from "../src/source-evidence.mjs";
 
 const title="Motivated closing of the mind: Seizing and freezing";
 const abstractText="Researchers often seek certainty when making judgments under uncertainty. This study examines psychological mechanisms behind that process in detail across several experimental conditions. The findings indicate that people may rapidly commit to an initial interpretation and subsequently resist information that challenges it. The authors discuss implications for decision making, motivated reasoning, information processing, and individual differences across social and cognitive contexts. These results should be interpreted within the limits of the study design and its sampled populations.";
@@ -43,4 +43,17 @@ test("rejects an OpenAlex record whose DOI differs from the Crossref DOI",async(
  };
  try{assert.equal(await resolveAcademicAbstract({title,claims_supported:["C1"]}),null);assert.equal(calls,2);}
  finally{globalThis.fetch=original;}
+});
+
+test("uses academic fallback for blocked, thin, and unsupported publisher responses",()=>{
+ assert.equal(shouldTryAcademicFallback(Object.assign(new Error("HTTP 403"),{status:403})),true);
+ assert.equal(shouldTryAcademicFallback(Object.assign(new Error("HTTP 404"),{status:404})),true);
+ assert.equal(shouldTryAcademicFallback(new Error("Too little source text")),true);
+ assert.equal(shouldTryAcademicFallback(new Error("Unsupported source type application/pdf")),true);
+});
+
+test("does not divert transient server errors into academic fallback",()=>{
+ assert.equal(shouldTryAcademicFallback(Object.assign(new Error("HTTP 429"),{status:429})),false);
+ assert.equal(shouldTryAcademicFallback(Object.assign(new Error("HTTP 503"),{status:503})),false);
+ assert.equal(shouldTryAcademicFallback(new Error("Network socket disconnected")),false);
 });
