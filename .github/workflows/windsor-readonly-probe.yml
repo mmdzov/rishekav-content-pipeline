@@ -40,7 +40,12 @@ jobs:
           node-version: 22
 
       - name: Syntax check
-        run: node --check src/windsor-readonly-probe.mjs
+        run: |
+          node --check src/windsor-response.mjs
+          node --check src/windsor-readonly-probe.mjs
+
+      - name: Unit tests for response normalization and ID matching
+        run: node --test test/windsor-readonly-probe.test.mjs
 
       - name: Query Windsor without publishing or writing to Notion
         env:
