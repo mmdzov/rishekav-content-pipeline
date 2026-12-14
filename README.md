@@ -1,8 +1,8 @@
 # ریشه‌کاو | Content Pipeline
 
-Current renderer release: **0.2.5**.
+Current pipeline release: **0.3.0**.
 
-A deliberately small first version of the Rishekav publishing pipeline.
+An automated Persian carousel production and publishing pipeline for Rishekav.
 
 ## Current scope
 - Render an 8-slide (or 2–10 slide) Instagram carousel from JSON.
