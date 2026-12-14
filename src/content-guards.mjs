@@ -2,6 +2,24 @@ export const categories=["کسب‌وکار و مدیریت","اقتصاد و ث
 export const goals=["آموزش","تحلیل","اصلاح باور","چارچوب کاربردی","مطالعه موردی"];
 export function parseJson(s){s=String(s).trim();const m=s.match(/```(?:json)?\s*([\s\S]*?)```/i);s=m?m[1]:s;return JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1));}
 export function validFreeModel(id,set){return typeof id==="string"&&set instanceof Set&&set.has(id);}
+export function normalizeVisuals(p, onDrop=()=>{}) {
+ if(!p||!Array.isArray(p.slides)) return p;
+ const supported=new Set(["flow","metric","grid","network","numbered"]);
+ for(const [index,slide] of p.slides.entries()){
+  const v=slide?.visual;
+  if(v===undefined||v===null) continue;
+  const validItems=Array.isArray(v.items)&&v.items.length>=1&&v.items.length<=6;
+  const itemObjects=validItems&&v.items.every(x=>x&&typeof x==="object"&&!Array.isArray(x));
+  const validShape=(v.type==="numbered"&&validItems&&v.items.every(x=>typeof x==="string"&&x.trim()))||
+   (["flow","metric","grid"].includes(v.type)&&validItems&&itemObjects)||
+   (v.type==="network"&&validItems&&itemObjects&&typeof v.result==="string"&&v.result.trim());
+  if(!supported.has(v.type)||!validShape){
+   onDrop({slide:index+1,type:typeof v.type==="string"?v.type:"missing",reason:!supported.has(v.type)?"unsupported_type":"invalid_shape"});
+   delete slide.visual;
+  }
+ }
+ return p;
+}
 export function validate(p){
  if(!p||typeof p.title!=="string"||p.title.trim().length<8)throw Error("Invalid title");
  if(typeof p.caption!=="string"||p.caption.length<30||p.caption.length>2200)throw Error("Invalid caption");
