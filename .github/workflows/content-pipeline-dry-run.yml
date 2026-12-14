@@ -57,6 +57,15 @@ jobs:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           TOPIC: ${{ inputs.topic }}
         run: node src/generate-post.mjs --out /tmp/rishekav-generated-post.json --topic "$TOPIC"
+      - name: Require successful editorial review
+        if: steps.config.outputs.configured == 'true'
+        env:
+          REVIEW_READY: ${{ steps.generate.outputs.ready }}
+        run: |
+          if [ "$REVIEW_READY" != "true" ]; then
+            echo "Editorial review did not pass; this dry run is not successful."
+            exit 1
+          fi
       - name: Cache Playwright browser
         if: steps.config.outputs.configured == 'true' && steps.generate.outputs.ready == 'true'
         id: playwright-cache
