@@ -1,1 +1,1 @@
-Run strict-title identity dry run against current main. No Instagram publishing.
+Trigger strict academic title/DOI identity dry run against current main. No Instagram publishing. Retry after workflow branch filter correction.
