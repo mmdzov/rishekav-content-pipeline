@@ -142,7 +142,8 @@ async function windsorRequest(url, init) {
   return data;
 }
 
-let locked = false;\nlet publicationConfirmed = false;
+let locked = false;
+let publicationConfirmed = false;
 try {
   const page = await notionRequest("GET", `/pages/${pageId}`);
   const editorialStatus = page.properties?.["وضعیت"]?.select?.name
