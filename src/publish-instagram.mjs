@@ -68,7 +68,7 @@ function collectUrls(value, out = []) {
 
 function findInstagramPermalink(value) {
   if (typeof value === "string") {
-    const match = value.match(/https:\/\/www\\.instagram\\.com\/(?:p|reel|tv)\/[^\\s"<>]+/i);
+    const match = value.match(/https:\/\/www\.instagram\.com\/(?:p|reel|tv)\/[^\s"<>]+/i);
     return match?.[0]?.replace(/[),.]+$/, "") ?? null;
   }
   if (!value || typeof value !== "object") return null;
