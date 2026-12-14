@@ -5,10 +5,24 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      source:
+        description: "Choose where the carousel payload comes from"
+        type: choice
+        options:
+          - fixture
+          - notion
+        required: true
+        default: fixture
       fixture:
-        description: "JSON content fixture"
+        description: "JSON fixture path (used when source=fixture)"
+        type: string
         required: true
         default: "fixtures/post-01.json"
+      page_id:
+        description: "Notion content page ID (used when source=notion)"
+        type: string
+        required: true
+        default: "42e5db9b-2d46-8167-bfc1-fe27bbb3a49a"
 
 permissions:
   contents: read
@@ -29,11 +43,28 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Check Notion fetcher syntax
+        run: node --check src/fetch-notion.mjs
+
+      - name: Fetch approved content from Notion
+        if: github.event_name == 'workflow_dispatch' && inputs.source == 'notion'
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ inputs.page_id }}
+        run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Render slides
-        run: npm run render -- --input "${{ inputs.fixture }}" --out dist
+      - name: Render Notion payload
+        if: github.event_name == 'workflow_dispatch' && inputs.source == 'notion'
+        run: npm run render -- --input /tmp/rishekav-notion-post.json --out dist
+
+      - name: Render fixture
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.source == 'fixture')
+        env:
+          FIXTURE_PATH: ${{ inputs.fixture }}
+        run: npm run render -- --input "${FIXTURE_PATH:-fixtures/post-01.json}" --out dist
 
       - name: Validate output
         run: npm run validate -- --dir dist
