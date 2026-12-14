@@ -77,6 +77,10 @@ p {
   font-weight: 400;
   overflow-wrap: anywhere;
 }
+#counter {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
 footer {
   display: flex;
   justify-content: space-between;
