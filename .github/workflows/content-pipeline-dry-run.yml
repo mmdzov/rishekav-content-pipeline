@@ -10,6 +10,7 @@ on:
   push:
     branches:
       - "ops/content-pipeline-dry-run"
+      - "ops/content-pipeline-dry-run-v4"
     paths:
       - "ops/run-content-dry-run.txt"
 
