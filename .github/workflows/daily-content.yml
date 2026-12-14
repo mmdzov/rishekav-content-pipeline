@@ -57,6 +57,12 @@ jobs:
       - name: Include payload
         if: steps.generate.outputs.ready == 'true'
         run: cp /tmp/rishekav-generated-post.json dist/post-payload.json
+      - name: Mark content ready only after renderer QA
+        if: steps.generate.outputs.ready == 'true'
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ steps.generate.outputs.page_id }}
+        run: node src/mark-ready.mjs
       - name: Publish on schedule or explicit manual opt-in
         if: steps.generate.outputs.ready == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
         env:
