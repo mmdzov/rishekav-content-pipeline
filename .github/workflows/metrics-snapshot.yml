@@ -6,8 +6,8 @@ on:
         description: "Measurement checkpoint"
         type: choice
         required: true
-        options: [Baseline, 24h, 72h, 7d]
-        default: Baseline
+        options: [24h, 72h, 7d]
+        default: 24h
       write_to_notion:
         description: "Write verified metrics to the Notion snapshot database"
         type: boolean
