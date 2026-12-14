@@ -152,7 +152,7 @@ const blocks=[
  block("heading_2","خلاصه پژوهش"),block("paragraph",p.research.research_summary||""),
  block("heading_2","ادعاهای کلیدی"),...p.research.claims.map(c=>block("bulleted_list_item",c.id+": "+c.claim)),
  block("heading_2","منابع"),...p.research.sources.map((s,i)=>block("paragraph",(i+1)+". "+s.title+" — "+(s.verified_url||s.url)+" | "+s.claims_supported.join(", "))),
- block("heading_2","شواهد بازیابی‌شده"),...ev.map((s,i)=>block("paragraph",(i+1)+". HTTP "+s.status+" "+s.url+"\n"+s.excerpt.slice(0,900))),
+ block("heading_2","شواهد بازیابی‌شده"),...ev.map((s,i)=>block("paragraph",(i+1)+". "+(s.evidence_type==="academic_abstract"?"چکیدهٔ مقاله از Crossref/OpenAlex (API HTTP "+s.status+")":"متن صفحه (HTTP "+s.status+")")+" — "+s.url+"\n"+s.excerpt.slice(0,900))),
  block("heading_2","توضیح‌های رقیب و محدودیت‌ها"),...[...(p.research.counterpoints||[]),...(p.research.limitations||[])].map(x=>block("bulleted_list_item",x)),
  block("heading_2","بازبینی مستقل"),block("paragraph",v.decision+": "+(v.summary||"")+"\n"+(v.issues||[]).map(x=>"["+x.severity+"] "+x.description).join("\n")),
  {object:"block",type:"code",code:{language:"json",rich_text:rich(JSON.stringify(payload,null,2))}}
