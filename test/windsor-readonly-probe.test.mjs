@@ -1,23 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { collectNotes, findExactMediaRows, getField, getFieldKey, isPlanPlaceholder } from "../src/windsor-response.mjs";
+import { collectNotes, findExactMediaRows, getField, getFieldKey, isPlanPlaceholder, normalizePermalink } from "../src/windsor-response.mjs";
 
-test("matches Windsor API field IDs", () => {
-  const row = { media_id: "18121627835111534", media_permalink: "https://www.instagram.com/p/Dg8QOs4lvqh/" };
-  assert.equal(getField(row, "media_id"), "18121627835111534");
+const mediaId = "18121627835111534";
+const permalink = "https://www.instagram.com/p/Dg8QOs4lvqh/";
+
+test("matches Windsor API field IDs and exact permalink", () => {
+  const row = { media_id: mediaId, media_permalink: permalink };
+  assert.equal(getField(row, "media_id"), mediaId);
   assert.equal(getFieldKey(row, "media_id"), "media_id");
-  assert.equal(findExactMediaRows([row], "18121627835111534").length, 1);
+  assert.equal(findExactMediaRows([row], mediaId, permalink).length, 1);
 });
 
-test("matches Windsor human-readable field headers", () => {
-  const row = { "Media ID": "18121627835111534", "Media permalink": "https://www.instagram.com/p/Dg8QOs4lvqh/" };
-  assert.equal(getField(row, "media_id"), "18121627835111534");
+test("matches human-readable headers and normalizes trailing slash", () => {
+  const row = { "Media ID": mediaId, "Media permalink": permalink + "/" };
+  assert.equal(getField(row, "media_id"), mediaId);
   assert.equal(getFieldKey(row, "media_id"), "Media ID");
-  assert.equal(findExactMediaRows([row], "18121627835111534").length, 1);
+  assert.equal(findExactMediaRows([row], mediaId, permalink).length, 1);
+  assert.equal(normalizePermalink(permalink + "/?utm_source=test"), normalizePermalink(permalink));
 });
 
-test("does not match a different media ID", () => {
-  assert.equal(findExactMediaRows([{ "Media ID": "different" }], "18121627835111534").length, 0);
+test("rejects mismatched media IDs and permalinks", () => {
+  assert.equal(findExactMediaRows([{ "Media ID": "different", "Media permalink": permalink }], mediaId, permalink).length, 0);
+  assert.equal(findExactMediaRows([{ "Media ID": mediaId, "Media permalink": "https://www.instagram.com/p/wrong/" }], mediaId, permalink).length, 0);
 });
 
 test("detects Windsor plan/quota placeholder rows", () => {
