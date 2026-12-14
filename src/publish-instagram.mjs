@@ -5,6 +5,7 @@ const token = process.env.NOTION_API_KEY?.trim();
 const windsorKey = process.env.WINDSOR_API_KEY?.trim();
 const pageId = process.env.NOTION_PAGE_ID?.trim();
 const account = process.env.WINDSOR_INSTAGRAM_ACCOUNT?.trim();
+const expectedPostId = process.env.EXPECTED_POST_ID?.trim();
 const runId = process.env.GITHUB_RUN_ID?.trim() || "local";
 const dist = path.resolve(process.env.DIST_DIR || "dist");
 const notionVersion = "2026-12-01";
@@ -13,7 +14,8 @@ for (const [name, value] of Object.entries({
   NOTION_API_KEY: token,
   WINDSOR_API_KEY: windsorKey,
   NOTION_PAGE_ID: pageId,
-  WINDSOR_INSTAGRAM_ACCOUNT: account
+  WINDSOR_INSTAGRAM_ACCOUNT: account,
+  EXPECTED_POST_ID: expectedPostId
 })) {
   if (!value) throw new Error(`${name} is missing; refusing to publish.`);
 }
@@ -105,7 +107,7 @@ try {
     ?? page.properties?.["وضعیت"]?.status?.name
     ?? null;
   const publishStatus = page.properties?.["وضعیت انتشار"]?.select?.name ?? null;
-  const postId = page.properties?.["شناسه"]?.rich_text?.map(x => x.plain_text).join("") ?? null;
+  const postId = expectedPostId;
 
   if (editorialStatus !== "آماده انتشار") {
     throw new Error(`Editorial status is not approved: ${editorialStatus || "missing"}.`);
