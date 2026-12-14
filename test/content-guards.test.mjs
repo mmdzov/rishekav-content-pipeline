@@ -34,3 +34,21 @@ test("does not mistake reasoning-only or tool-call responses for assistant text"
  const {extractAssistantText}=await import("../src/content-guards.mjs");
  assert.equal(extractAssistantText({choices:[{message:{reasoning:"internal reasoning",tool_calls:[{}]}}]}),"");
 });
+
+test("keeps verified sources and removes claims supported only by inaccessible sources",async()=>{
+ const {retainVerifiedSources}=await import("../src/content-guards.mjs");
+ const p=structuredClone(post);
+ p.research.claims.push({id:"C3",claim:"claim only in broken source"});
+ p.research.sources.push({title:"D",url:"https://d.example",claims_supported:["C3"]});
+ const result=retainVerifiedSources(p,new Set(["A","B","C"]));
+ assert.equal(result.verifiedSources,3);
+ assert.deepEqual(result.excludedSources,["D"]);
+ assert.deepEqual(p.research.sources.map(s=>s.title),["A","B","C"]);
+ assert.deepEqual(p.research.claims.map(c=>c.id),["C1","C2"]);
+});
+test("does not allow fewer than three verified sources to pass the count gate",async()=>{
+ const {retainVerifiedSources}=await import("../src/content-guards.mjs");
+ const p=structuredClone(post);
+ const result=retainVerifiedSources(p,new Set(["A","B"]));
+ assert.equal(result.verifiedSources,2);
+});

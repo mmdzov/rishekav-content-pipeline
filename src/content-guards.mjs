@@ -38,3 +38,13 @@ export function validate(p){
  if(!categories.includes(p.category)||!goals.includes(p.goal))throw Error("Invalid category/goal");
  return p;
 }
+
+export function retainVerifiedSources(post, verifiedTitles) {
+ const verified=verifiedTitles instanceof Set?verifiedTitles:new Set(verifiedTitles||[]);
+ const before=post.research.sources||[];
+ const kept=before.filter(source=>verified.has(source.title));
+ const keptIds=new Set(kept.flatMap(source=>source.claims_supported||[]));
+ post.research.sources=kept;
+ post.research.claims=(post.research.claims||[]).filter(claim=>keptIds.has(claim.id));
+ return {verifiedSources:kept.length,excludedSources:before.filter(source=>!verified.has(source.title)).map(source=>source.title),remainingClaims:post.research.claims.length};
+}
