@@ -32,11 +32,13 @@ body {
 }
 .brand-mark {
   color: #25282A;
+  font-family: "Estedad Variable", "Vazirmatn", sans-serif;
   font-weight: 700;
   letter-spacing: -1px;
 }
 .eyebrow {
   font-size: 21px;
+  font-weight: 500;
   letter-spacing: 0;
 }
 .content {
@@ -56,10 +58,12 @@ body {
 h1 {
   margin: 0 0 34px;
   max-width: 900px;
-  font-size: 68px;
-  line-height: 1.55;
+  color: #25282A;
+  font-family: "Estedad Variable", "Vazirmatn", sans-serif;
+  font-size: 60px;
+  line-height: 1.32;
   font-weight: 700;
-  letter-spacing: -1.5px;
+  letter-spacing: -1px;
   overflow-wrap: anywhere;
 }
 p {
@@ -67,8 +71,9 @@ p {
   max-width: 880px;
   color: #55524D;
   white-space: pre-line;
-  font-size: 37px;
-  line-height: 1.9;
+  font-family: "Vazirmatn", sans-serif;
+  font-size: 32px;
+  line-height: 1.7;
   font-weight: 400;
   overflow-wrap: anywhere;
 }
@@ -79,7 +84,9 @@ footer {
   border-top: 1px solid #D8D1C5;
   padding-top: 24px;
   color: #77736D;
+  font-family: "Vazirmatn", sans-serif;
   font-size: 21px;
+  font-weight: 500;
 }
 .canvas.cover .content {
   justify-content: center;
@@ -91,17 +98,152 @@ footer {
   margin-bottom: 54px;
 }
 .canvas.cover h1 {
-  font-size: 82px;
-  line-height: 1.5;
+  font-size: 72px;
+  line-height: 1.45;
   margin-bottom: 38px;
 }
 .canvas.cover p {
-  font-size: 36px;
-  line-height: 1.85;
+  font-size: 32px;
+  line-height: 1.75;
+}
+.canvas.content-slide .content {
+  justify-content: flex-start;
+  padding-top: 92px;
+  padding-bottom: 24px;
+}
+.canvas.content-slide .accent {
+  margin-bottom: 32px;
 }
 .canvas.content-slide h1 {
-  font-size: 66px;
+  font-size: 60px;
+  line-height: 1.32;
+  margin-bottom: 24px;
 }
 .canvas.content-slide p {
-  font-size: 36px;
+  font-size: 32px;
+  line-height: 1.7;
+}
+.visual {
+  width: 100%;
+  max-width: 880px;
+  margin-top: 42px;
+  color: #25282A;
+}
+.visual:empty { display: none; }
+.visual-flow {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+.visual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.visual-card {
+  min-width: 0;
+  min-height: 112px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #D8D1C5;
+  border-radius: 16px;
+  background: #ECE7DE;
+}
+.visual-flow .visual-card { flex: 1; }
+.visual-value, .visual-title {
+  color: #25282A;
+  font-family: "Estedad Variable", "Vazirmatn", sans-serif;
+  font-size: 28px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.visual-detail, .visual-label {
+  color: #77736D;
+  font-family: "Vazirmatn", sans-serif;
+  font-size: 21px;
+  line-height: 1.5;
+}
+.visual-arrow {
+  align-self: center;
+  color: #A94F38;
+  font-size: 34px;
+  font-weight: 700;
+}
+.visual-metric-caption {
+  margin-bottom: 14px;
+  color: #77736D;
+  font-size: 21px;
+  font-weight: 500;
+}
+.visual-metric .visual-card {
+  min-height: 148px;
+  align-items: center;
+  text-align: center;
+}
+.visual-metric .visual-value {
+  font-size: 48px;
+  color: #A94F38;
+}
+.visual-grid .visual-card {
+  min-height: 104px;
+}
+.visual-network {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.visual-network .visual-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.visual-network-arrow {
+  align-self: center;
+  color: #A94F38;
+  font-size: 30px;
+  line-height: 1;
+}
+.visual-network-result {
+  align-self: center;
+  width: 48%;
+  min-height: 82px;
+  text-align: center;
+  border-color: #A94F38;
+  background: #F0E5DC;
+}
+.visual-numbered {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.visual-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 112px;
+  padding: 12px 8px;
+  border: 1px solid #D8D1C5;
+  border-radius: 14px;
+  background: #ECE7DE;
+  text-align: center;
+}
+.visual-step-number {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #A94F38;
+  color: #F3F0E9;
+  font-family: "Estedad Variable", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+.visual-step-label {
+  color: #55524D;
+  font-size: 19px;
+  font-weight: 500;
 }

@@ -31,7 +31,9 @@ await fs.mkdir(outDir, { recursive: true });
 const htmlPath = path.join(__dirname, "template.html");
 const cssPath = path.join(__dirname, "styles.css");
 const fontCssPaths = [
+  require.resolve("@fontsource-variable/estedad/wght.css"),
   require.resolve("@fontsource/vazirmatn/400.css"),
+  require.resolve("@fontsource/vazirmatn/500.css"),
   require.resolve("@fontsource/vazirmatn/700.css")
 ];
 
@@ -45,17 +47,17 @@ try {
   await page.addStyleTag({ path: cssPath });
 
   for (const fontCssPath of fontCssPaths) {
-    await page.evaluate((href) => {
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = href;
-      document.head.appendChild(link);
-    }, pathToFileURL(fontCssPath).href);
+    await page.addStyleTag({ path: fontCssPath });
   }
 
   await page.evaluate(() => document.fonts.ready);
-  const fontLoaded = await page.evaluate(() => document.fonts.check('700 68px "Vazirmatn"'));
-  if (!fontLoaded) throw new Error("Vazirmatn font did not load; refusing to render with a fallback font.");
+  const fontsLoaded = await page.evaluate(() =>
+    document.fonts.check('700 68px "Estedad Variable"') &&
+    document.fonts.check('400 32px "Vazirmatn"')
+  );
+  if (!fontsLoaded) {
+    throw new Error("Estedad or Vazirmatn did not load; refusing to render with a fallback font.");
+  }
 
   for (let i = 0; i < post.slides.length; i++) {
     const slide = post.slides[i];
@@ -66,6 +68,62 @@ try {
       document.querySelector("#title").textContent = slide.title;
       document.querySelector("#body").textContent = slide.body || "";
       document.querySelector("#counter").textContent = `${index + 1} / ${total}`;
+
+      const root = document.querySelector("#visual");
+      root.replaceChildren();
+      const makeText = (tag, className, value) => {
+        const node = document.createElement(tag);
+        node.className = className;
+        node.textContent = value || "";
+        return node;
+      };
+      const makeCard = (item) => {
+        const card = document.createElement("div");
+        card.className = "visual-card";
+        if (item.value) card.appendChild(makeText("div", "visual-value", item.value));
+        if (item.title) card.appendChild(makeText("div", "visual-title", item.title));
+        if (item.label) card.appendChild(makeText("div", "visual-label", item.label));
+        if (item.detail) card.appendChild(makeText("div", "visual-detail", item.detail));
+        return card;
+      };
+
+      const visual = slide.visual;
+      if (!visual) return;
+
+      if (visual.type === "flow") {
+        root.classList.add("visual-flow");
+        (visual.items || []).forEach((item, itemIndex) => {
+          root.appendChild(makeCard(item));
+          if (itemIndex < visual.items.length - 1) {
+            root.appendChild(makeText("span", "visual-arrow", "←"));
+          }
+        });
+      } else if (visual.type === "metric") {
+        root.classList.add("visual-grid", "visual-metric");
+        if (visual.label) root.appendChild(makeText("div", "visual-metric-caption", visual.label));
+        (visual.items || []).forEach((item) => root.appendChild(makeCard(item)));
+      } else if (visual.type === "grid") {
+        root.classList.add("visual-grid");
+        (visual.items || []).forEach((item) => root.appendChild(makeCard(item)));
+      } else if (visual.type === "network") {
+        root.classList.add("visual-network");
+        const grid = document.createElement("div");
+        grid.className = "visual-grid";
+        (visual.items || []).forEach((item) => grid.appendChild(makeCard(item)));
+        root.appendChild(grid);
+        root.appendChild(makeText("div", "visual-network-arrow", "↓"));
+        root.appendChild(makeCard({ title: visual.result || "" }));
+        root.lastElementChild.classList.add("visual-network-result");
+      } else if (visual.type === "numbered") {
+        root.classList.add("visual-numbered");
+        (visual.items || []).forEach((item, itemIndex) => {
+          const step = document.createElement("div");
+          step.className = "visual-step";
+          step.appendChild(makeText("div", "visual-step-number", String(itemIndex + 1)));
+          step.appendChild(makeText("div", "visual-step-label", item));
+          root.appendChild(step);
+        });
+      }
     }, { slide, index: i, total: post.slides.length });
 
     await page.evaluate(() => document.fonts.ready);
@@ -74,15 +132,17 @@ try {
       const content = document.querySelector(".content");
       const title = document.querySelector("#title");
       const body = document.querySelector("#body");
+      const visual = document.querySelector("#visual");
       const c = content.getBoundingClientRect();
       const t = title.getBoundingClientRect();
       const b = body.getBoundingClientRect();
+      const v = visual.getBoundingClientRect();
       return {
         canvasWidth: canvas.clientWidth,
         canvasHeight: canvas.clientHeight,
         contentOverflow: content.scrollHeight > content.clientHeight + 3,
         horizontalOverflow: title.scrollWidth > title.clientWidth + 3 || body.scrollWidth > body.clientWidth + 3,
-        belowContent: b.bottom > c.bottom + 2,
+        belowContent: Math.max(b.bottom, v.bottom) > c.bottom + 2,
         titleOutside: t.top < c.top - 2 || t.bottom > c.bottom + 2,
         bodyOutside: b.top < c.top - 2
       };
@@ -112,7 +172,7 @@ try {
     width: 1080,
     height: 1350,
     format: "jpeg",
-    font: "Vazirmatn",
+    fonts: ["Estedad Variable", "Vazirmatn"],
     renderedAt: new Date().toISOString(),
     files: (await fs.readdir(outDir)).filter((name) => name.endsWith(".jpg")).sort()
   };
