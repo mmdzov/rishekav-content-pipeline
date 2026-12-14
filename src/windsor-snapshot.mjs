@@ -13,19 +13,19 @@ for(const d of [publishedDate,from,to]) if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw
 if(!/^https:\/\/www\.instagram\.com\/(p|reel|tv)\//.test(permalink)) throw new Error("Invalid Instagram permalink.");
 
 const fields=["date","timestamp","media_id","media_caption","media_permalink","media_type","media_views","media_reach","carousel_album_reach","media_saved","carousel_album_saved","media_shares","media_engagement","carousel_album_engagement","media_like_count","media_total_like_count","media_comments_count","media_total_comments_count","media_profile_visits","media_follows"];
-const qs=new URLSearchParams({api_key:apiKey,fields:fields.join(","),select_accounts:account,filter:JSON.stringify([["media_id","eq",mediaId]]),date_from:from,date_to:to,include_metadata:"true"});
+const qs=new URLSearchParams({api_key:apiKey,fields:fields.join(","),select_accounts:account,filter:JSON.stringify([["media_id","eq",mediaId]]),date_from:from,date_to:to,include_metadata:"true",refresh_since:"3d",refresh_interval:"1h"});
 async function request(url,init={}) {
   const r=await fetch(url,{...init,signal:AbortSignal.timeout(60000)}); const raw=await r.text(); let data;
   try{data=JSON.parse(raw)}catch{throw new Error("API returned non-JSON (HTTP "+r.status+").")}
   if(!r.ok||data.error||(data.code&&Number(data.code)>=400)) throw new Error("API request failed (HTTP "+r.status+", "+(data.code||"unknown")+"): "+String(data.message||data.error||"no message").replaceAll(apiKey,"[REDACTED]").slice(0,300));
   return data;
 }
-const payload=await request("https://connectors.windsor.ai/instagram?"+qs.toString(),{headers:{"User-Agent":"RishekavMetricsSnapshot/1.0"}});
+let refreshUnavailable=false;\nlet payload;\ntry { payload=await request("https://connectors.windsor.ai/instagram?"+qs.toString(),{headers:{"User-Agent":"RishekavMetricsSnapshot/1.0"}}); }\ncatch(error) {\n  if (!/HTTP 403|plan_not_allowed|refresh_interval/i.test(error.message)) throw error;\n  refreshUnavailable=true;\n  qs.delete("refresh_since"); qs.delete("refresh_interval");\n  payload=await request("https://connectors.windsor.ai/instagram?"+qs.toString(),{headers:{"User-Agent":"RishekavMetricsSnapshot/1.0"}});\n}
 const rows=Array.isArray(payload.data)?payload.data:Array.isArray(payload)?payload:[];
 const idRows=rows.filter(r=>String(getField(r,"media_id")??"")===String(mediaId));
 const matches=findExactMediaRows(rows,mediaId,permalink);
 const notes=collectNotes(payload,rows), meta=payload.metadata??payload.meta??null, cache=payload.cache_age??meta?.cache_age??null;
-const fresh=freshResponse(cache,meta,notes), placeholder=rows.some(isPlanPlaceholder), row=matches.length===1?matches[0]:null;
+const fresh=!refreshUnavailable && freshResponse(cache,meta,notes), placeholder=rows.some(isPlanPlaceholder), row=matches.length===1?matches[0]:null;
 const captured=new Date(), publishedTimestamp=row?getField(row,"timestamp"):null, published=publishedTimestamp??(row?getField(row,"date"):null)??publishedDate;
 const metrics=row&&fresh&&!placeholder?mapMetrics(row):null;
 const age=ageHours(publishedTimestamp,captured);
@@ -34,7 +34,7 @@ const status=classify({matches:matches.length,placeholder,fresh,metrics:metrics?
 const title=snapshotTitle(contentId,label,publishedDate);
 const publishedForNotion=typeof published==="number"?new Date(published<1e12?published*1000:published).toISOString():typeof published==="string"&&Number.isFinite(Date.parse(published))?published:publishedDate;
 const reason=placeholder?"Plan/quota placeholder returned; metrics rejected.":matches.length===0&&idRows.length?"Media ID matched but permalink did not.":matches.length===0?"No exact media ID and permalink match.":matches.length>1?"Multiple exact matches; ambiguous.":!fresh?"Exact media matched but cache freshness was not proven.":!checkpointValid?"Media age is outside the expected window for the selected checkpoint.":status==="Partial"?"Fresh exact media matched; some metric fields are unavailable.":"Fresh exact media and all metrics validated.";
-const report={checked_at:captured.toISOString(),snapshot_title:title,content_id:contentId,account_id:account,media_id:mediaId,expected_permalink:normalizePermalink(permalink),returned_rows:rows.length,media_id_matches:idRows.length,exact_identity_matches:matches.length,media_id_key:row?getFieldKey(row,"media_id"):idRows[0]?getFieldKey(idRows[0],"media_id"):null,returned_permalink:row?normalizePermalink(getField(row,"media_permalink")):idRows[0]?normalizePermalink(getField(idRows[0],"media_permalink")):null,media_type:row?getField(row,"media_type")??null:null,cache_age:cache,freshness_proven:fresh,checkpoint_age_valid:checkpointValid,status,published_at:published,age_hours:age,metrics:fresh&&row&&!placeholder?metrics:null,notes:[...notes,reason].map(n=>String(n).replaceAll(apiKey,"[REDACTED]").slice(0,400)),notion_write_requested:write,notion_write_completed:false};
+const report={checked_at:captured.toISOString(),snapshot_title:title,content_id:contentId,account_id:account,media_id:mediaId,expected_permalink:normalizePermalink(permalink),returned_rows:rows.length,media_id_matches:idRows.length,exact_identity_matches:matches.length,media_id_key:row?getFieldKey(row,"media_id"):idRows[0]?getFieldKey(idRows[0],"media_id"):null,returned_permalink:row?normalizePermalink(getField(row,"media_permalink")):idRows[0]?normalizePermalink(getField(idRows[0],"media_permalink")):null,media_type:row?getField(row,"media_type")??null:null,cache_age:cache,freshness_proven:fresh,checkpoint_age_valid:checkpointValid,status,published_at:published,age_hours:age,metrics:fresh&&row&&!placeholder?metrics:null,notes:[...notes,...(refreshUnavailable?["Plan does not allow hourly API refresh; fallback data is not accepted as fresh."]:[]),reason].map(n=>String(n).replaceAll(apiKey,"[REDACTED]").slice(0,400)),notion_write_requested:write,notion_write_completed:false};
 
 await writeFile("windsor-snapshot-report.json",JSON.stringify(report,null,2));
 
