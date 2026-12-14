@@ -2,7 +2,7 @@ const headers={"User-Agent":"RishekavResearchBot/1.0 (academic source verificati
 
 export function shouldTryAcademicFallback(error){
  const message=String(error?.message||"");
- return [403,404].includes(error?.status)||message==="Too little source text"||message.startsWith("Unsupported source type");
+ return [403,404,406].includes(error?.status)||message==="Too little source text"||message.startsWith("Unsupported source type")||message.startsWith("Unsafe or non-HTTPS source redirect");
 }
 
 const stopWords=new Set(["the","and","for","with","from","that","this","into","its","are","was","were","has","have","had","how","why","when","what","who","their","your","our","not","report","index","study","research"]);
