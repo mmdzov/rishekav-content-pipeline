@@ -53,8 +53,19 @@ jobs:
           NOTION_PAGE_ID: ${{ inputs.page_id }}
         run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Cache Playwright browser
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-1.57.0-chromium
+
+      - name: Install Chromium system dependencies
+        run: npx playwright install-deps chromium
+
+      - name: Install Chromium browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
 
       - name: Render Notion payload
         if: github.event_name == 'workflow_dispatch' && inputs.source == 'notion'
