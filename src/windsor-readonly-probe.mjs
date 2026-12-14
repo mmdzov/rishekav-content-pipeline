@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import { collectNotes, findExactMediaRows, getField, getFieldKey, isPlanPlaceholder, normalizePermalink } from "./windsor-response.mjs";
+import { collectNotes, findExactMediaRows, getField, getFieldKey, isPlanPlaceholder } from "./windsor-response.mjs";
 
 const apiKey = process.env.WINDSOR_API_KEY?.trim();
 const account = process.env.WINDSOR_INSTAGRAM_ACCOUNT?.trim();
