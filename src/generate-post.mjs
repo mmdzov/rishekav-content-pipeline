@@ -12,7 +12,49 @@ const cat=await req(OR+"/models",{headers:{Authorization:"Bearer "+key}},"OpenRo
 console.log(JSON.stringify({event:"stage_complete",stage:"openrouter_catalog",free_models:(cat.data||[]).filter(m=>String(m.id).endsWith(":free")&&Number(m.pricing?.prompt)===0&&Number(m.pricing?.completion)===0).length}));
 const freeIds=new Set((cat.data||[]).filter(m=>String(m.id).endsWith(":free")&&Number(m.pricing?.prompt)===0&&Number(m.pricing?.completion)===0).map(m=>m.id));
 if(!freeIds.size)throw Error("No zero-priced :free models; stop without paid fallback.");
-async function infer(messages,max_tokens){const init={method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","HTTP-Referer":"https://github.com/mmdzov/rishekav-content-pipeline","X-Title":"Rishekav"},body:JSON.stringify({model:"openrouter/free",messages,max_tokens,temperature:.55,provider:{allow_fallbacks:true}})};let d,last;for(let attempt=0;attempt<4;attempt++){try{console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,timeout_ms:120000}));d=await req(OR+"/chat/completions",init,"OpenRouter inference",120000);console.log(JSON.stringify({event:"stage_complete",stage:"openrouter_inference",attempt:attempt+1}));break}catch(e){last=e;const retryable=[429,502,503].includes(e.status)||e.name==="TimeoutError";if(!retryable||attempt===3){console.error(JSON.stringify({event:"openrouter_failure",attempt:attempt+1,error_name:e.name||null,status:e.status||null,message:String(e.message||"").slice(0,240)}));throw e}const retry=Number(e.retryAfter);const delay=Number.isFinite(retry)&&retry>0?Math.min(120000,retry*1000):Math.min(60000,5000*(2**attempt));console.warn(JSON.stringify({event:"openrouter_retry",attempt:attempt+1,error_name:e.name||null,status:e.status||null,provider_code:e.metadata?.provider_code||null,retry_after:e.retryAfter||null,rate_limit:e.rateLimit||null,wait_ms:delay}));await new Promise(resolve=>setTimeout(resolve,delay));}}if(!d)throw last||Error("OpenRouter request failed");if(!validFreeModel(d.model,freeIds))throw Error("Cost guard rejected model "+(d.model||"unknown"));let c=d.choices?.[0]?.message?.content;if(typeof c!=="string"||!c.trim())throw Error("Empty model response");return {content:c,model:d.model}}
+async function infer(messages,max_tokens){
+ const base={method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","HTTP-Referer":"https://github.com/mmdzov/rishekav-content-pipeline","X-Title":"Rishekav"}};
+ let last;
+ for(let attempt=0;attempt<4;attempt++){
+  const retrying=attempt>0;
+  const tokenBudget=attempt===0?max_tokens:Math.min(16000,Math.max(max_tokens*2,12000));
+  const body={model:"openrouter/free",messages,max_tokens:tokenBudget,temperature:.55,provider:{allow_fallbacks:true}};
+  if(retrying)body.reasoning={effort:"low"};
+  try{
+   console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,timeout_ms:120000,max_tokens:tokenBudget,reasoning_effort:retrying?"low":"router_default"}));
+   const d=await req(OR+"/chat/completions",{...base,body:JSON.stringify(body)},"OpenRouter inference",120000);
+   if(d.error){
+    const e=Error("OpenRouter generation error: "+String(d.error.message||"unknown").slice(0,200));
+    e.status=Number(d.error.code)||null;e.metadata=d.error.metadata||{};throw e;
+   }
+   if(!validFreeModel(d.model,freeIds))throw Error("Cost guard rejected model "+(d.model||"unknown"));
+   const choice=d.choices?.[0],message=choice?.message;
+   const content=extractAssistantText(d);
+   if(content){
+    console.log(JSON.stringify({event:"stage_complete",stage:"openrouter_inference",attempt:attempt+1,model:d.model,provider:d.provider||null,finish_reason:choice?.finish_reason||null,generation_id:d.id||null}));
+    return {content,model:d.model};
+   }
+   const usage=d.usage||{},details=usage.completion_tokens_details||{};
+   const diagnostic={event:"openrouter_empty_response",attempt:attempt+1,model:d.model||null,provider:d.provider||null,generation_id:d.id||null,finish_reason:choice?.finish_reason||null,native_finish_reason:choice?.native_finish_reason||null,reasoning_tokens:details.reasoning_tokens??null,completion_tokens:usage.completion_tokens??null,message_keys:message&&typeof message==="object"?Object.keys(message):[],has_tool_calls:Array.isArray(message?.tool_calls)&&message.tool_calls.length>0,has_refusal:Boolean(message?.refusal)};
+   console.warn(JSON.stringify(diagnostic));
+   last=Error("OpenRouter returned no assistant text (finish_reason="+(choice?.finish_reason||"missing")+", generation_id="+(d.id||"unknown")+")");
+   last.name="EmptyModelResponse";
+   if(attempt===3)throw last;
+   const delay=Math.min(30000,3000*(2**attempt));
+   console.warn(JSON.stringify({event:"openrouter_retry",attempt:attempt+1,error_name:last.name,status:null,wait_ms:delay,reason:"empty_assistant_content"}));
+   await new Promise(resolve=>setTimeout(resolve,delay));
+  }catch(e){
+   last=e;
+   const retryable=[429,502,503,504].includes(e.status)||e.name==="TimeoutError";
+   if(!retryable||attempt===3){console.error(JSON.stringify({event:"openrouter_failure",attempt:attempt+1,error_name:e.name||null,status:e.status||null,message:String(e.message||"").slice(0,240)}));throw e}
+   const retry=Number(e.retryAfter);
+   const delay=Number.isFinite(retry)&&retry>0?Math.min(120000,retry*1000):Math.min(60000,5000*(2**attempt));
+   console.warn(JSON.stringify({event:"openrouter_retry",attempt:attempt+1,error_name:e.name||null,status:e.status||null,provider_code:e.metadata?.provider_code||null,retry_after:e.retryAfter||null,rate_limit:e.rateLimit||null,wait_ms:delay}));
+   await new Promise(resolve=>setTimeout(resolve,delay));
+  }
+ }
+ throw last||Error("OpenRouter request failed");
+}
 const q=await notion("POST",`/data_sources/${DB}/query`,{page_size:50,sorts:[{timestamp:"created_time",direction:"descending"}]});
 const recent=(q.results||[]).map(p=>Object.values(p.properties||{}).find(x=>x.type==="title")?.title?.map(t=>t.plain_text||"").join("")||"").filter(Boolean);
 const system=`You are Rishekav's Persian research editor. Create deep, original, non-generic educational carousel content. Never invent statistics, quotations, authors, studies, citations or URLs. Distinguish evidence from interpretation; include competing explanations and limitations. Avoid medical diagnosis/treatment and political persuasion. Output ONLY JSON: title,category,goal,caption,slides,research. category one of ${categories.join("|")}; goal one of ${goals.join("|")}. slides 6–8; first {type:"cover",title,body,eyebrow?}, others {type:"content",title,body,eyebrow?,visual?}. Only use optional visual types flow,metric,grid,network,numbered. If uncertain, omit visual entirely. Never invent visual types or fields. flow/metric/grid: items is 1–6 objects with optional value,title,label,detail strings. network: items is 1–6 such objects and result is a string. numbered: items is 1–6 strings. Do not output chart, timeline, quote, image, comparison, or any other type. caption <=2200 chars with CTA. research: claims:[{id,claim,importance}],sources:[{title,url,claims_supported:["C1"]}],counterpoints:[...],limitations:[...],confidence:"high|medium|low",research_summary. Supply 3–6 genuine, directly relevant HTTPS sources from academic, university, government or professional sources. No fabricated URLs or unsupported numbers.`;
