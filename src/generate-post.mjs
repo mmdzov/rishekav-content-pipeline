@@ -1,0 +1,60 @@
+import fs from "node:fs/promises";
+import crypto from "node:crypto";
+import {parseJson,validate,validFreeModel,categories,goals} from "./content-guards.mjs";
+const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
+const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
+if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
+const arg=n=>{let i=process.argv.indexOf(n);return i<0?"":process.argv[i+1]||""};
+async function req(url,init={},label="API"){let r=await fetch(url,{...init,signal:AbortSignal.timeout(25000)}),t=await r.text(),d;try{d=JSON.parse(t)}catch{throw Error(label+" returned non-JSON HTTP "+r.status)}if(!r.ok)throw Error(label+" HTTP "+r.status+": "+String(d.error?.message||d.message||"").slice(0,200));return d}
+async function notion(method,path,body){return req("https://api.notion.com/v1"+path,{method,headers:{Authorization:"Bearer "+nt,"Notion-Version":NV,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined},"Notion")}
+const cat=await req(OR+"/models",{headers:{Authorization:"Bearer "+key}},"OpenRouter catalog");
+const freeIds=new Set((cat.data||[]).filter(m=>String(m.id).endsWith(":free")&&Number(m.pricing?.prompt)===0&&Number(m.pricing?.completion)===0).map(m=>m.id));
+if(!freeIds.size)throw Error("No zero-priced :free models; stop without paid fallback.");
+async function infer(messages,max_tokens){let d=await req(OR+"/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","HTTP-Referer":"https://github.com/mmdzov/rishekav-content-pipeline","X-Title":"Rishekav"},body:JSON.stringify({model:"openrouter/free",messages,max_tokens,temperature:.55,provider:{allow_fallbacks:false}})},"OpenRouter");if(!validFreeModel(d.model,freeIds))throw Error("Cost guard rejected model "+(d.model||"unknown"));let c=d.choices?.[0]?.message?.content;if(typeof c!=="string"||!c.trim())throw Error("Empty model response");return {content:c,model:d.model}}
+const q=await notion("POST",`/data_sources/${DB}/query`,{page_size:50,sorts:[{timestamp:"created_time",direction:"descending"}]});
+const recent=(q.results||[]).map(p=>Object.values(p.properties||{}).find(x=>x.type==="title")?.title?.map(t=>t.plain_text||"").join("")||"").filter(Boolean);
+const system=`You are Rishekav's Persian research editor. Create deep, original, non-generic educational carousel content. Never invent statistics, quotations, authors, studies, citations or URLs. Distinguish evidence from interpretation; include competing explanations and limitations. Avoid medical diagnosis/treatment and political persuasion. Output ONLY JSON: title,category,goal,caption,slides,research. category one of ${categories.join("|")}; goal one of ${goals.join("|")}. slides 6–8; first {type:"cover",title,body,eyebrow?}, others {type:"content",title,body,eyebrow?,visual?}. visual types flow,metric,grid,network,numbered using renderer schema. caption <=2200 chars with CTA. research: claims:[{id,claim,importance}],sources:[{title,url,claims_supported:["C1"]}],counterpoints:[...],limitations:[...],confidence:"high|medium|low",research_summary. Supply 3–6 genuine, directly relevant HTTPS sources from academic, university, government or professional sources. No fabricated URLs or unsupported numbers.`;
+const topic=arg("--topic");
+const g=await infer([{role:"system",content:system},{role:"user",content:JSON.stringify({task:"Create one original evidence-led Rishekav carousel.",topic:topic||null,recent_titles:recent,audience:"Persian-speaking adults",voice:"analytical, decisive, bold, deep, non-cliché"})}],7500);
+const p=validate(parseJson(g.content));
+async function evidence(s){
+ let u=new URL(s.url);
+ if(u.protocol!=="https:"||u.hostname==="localhost"||u.hostname.endsWith(".local")||/^(127\.|10\.|192\.168\.|169\.254\.)/.test(u.hostname))throw Error("Unsafe or non-HTTPS source");
+ let r=await fetch(u,{redirect:"follow", signal:AbortSignal.timeout(15000),headers:{"User-Agent":"RishekavResearchBot/1.0"}});if(!r.ok)throw Error("HTTP "+r.status);let ct=r.headers.get("content-type")||"";if(!/text\\/html|text\\/plain/i.test(ct))throw Error("Unsupported source type "+ct);let h=(await r.text()).slice(0,300000);let text=h.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+ if(text.length<250)throw Error("Too little source text");
+  return {title:s.title,url:r.url,status:r.status,excerpt:text.slice(0,1800),claims_supported:s.claims_supported};
+}
+const ev=[],bad=[];
+for(const s of p.research.sources){try{ev.push(await evidence(s))}catch(e){bad.push(s.title+": "+e.message)}}
+if(ev.length<3||bad.length)throw Error("Source verification gate failed: "+bad.join("; "));
+const rv=await infer([{role:"system",content:"Act as a skeptical independent fact-checker. Compare each factual claim with source excerpts. A reachable URL does not prove a claim. Reject unsupported, contradicted, fabricated, misleading or overgeneralized claims. Assess Persian clarity, logic, originality and limitations. Return only JSON {decision:'PASS'|'REJECT',issues:[{severity:'critical'|'major'|'minor',description}],summary:string}. PASS only with no critical/major issues."},{role:"user",content:JSON.stringify({post:p,source_evidence:ev,recent_titles:recent})}],2200);
+const v=parseJson(rv.content),passed=v.decision==="PASS"&&Array.isArray(v.issues)&&!v.issues.some(x=>["critical","major"].includes(x.severity));
+const postId="RSK-AUTO-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
+const payload={postId,title:p.title,caption:p.caption,slides:p.slides};
+const out=arg("--out")||"/tmp/rishekav-generated-post.json";await fs.writeFile(out,JSON.stringify(payload,null,2)+"\n");
+const rich=s=>String(s).match(/[\s\S]{1,1800}/g)?.map(content=>({type:"text",text:{content}}))||[{type:"text",text:{content:""}}];
+const props={
+ "عنوان محتوا":{title:[{text:{content:("["+postId+"] "+p.title).slice(0,180)}}]},
+ "وضعیت":{status:{name:passed?"آماده انتشار":"نیازمند بازنگری"}},
+ "وضعیت انتشار":{select:{name:passed?"آماده":"نیازمند بررسی"}},
+ "ستون محتوایی":{select:{name:p.category}},
+ "قالب":{select:{name:"اسلایدی"}},
+ "هدف محتوا":{select:{name:p.goal}},
+ "اولویت":{select:{name:"بالا"}},
+ "یادداشت کوتاه":{rich_text:rich("OpenRouter="+g.model+"; reviewer="+rv.model+"; decision="+v.decision+". "+String(v.summary||"").slice(0,350)}}
+};
+const page=await notion("POST","/pages",{parent:{type:"data_source_id",data_source_id:DB},properties:props});
+const block=(type,text)=>({object:"block",type,[type]:{rich_text:rich(text)}});
+const blocks=[
+ block("paragraph","تولید خودکار با مدل رایگان OpenRouter؛ ارزیابی ماشینی است و جایگزین راستی‌آزمایی انسانی تخصصی برای ادعاهای حساس نیست."),
+ block("heading_2","خلاصه پژوهش"),block("paragraph",p.research.research_summary||""),
+ block("heading_2","ادعاهای کلیدی"),...p.research.claims.map(c=>block("bulleted_list_item",c.id+": "+c.claim)),
+ block("heading_2","منابع"),...p.research.sources.map((s,i)=>block("paragraph",(i+1)+". "+s.title+" — "+s.url+" | "+s.claims_supported.join(", "))),
+ block("heading_2","شفاهد بازیابی‌شده"),...ev.map((s,i)=>block("paragraph",(i+1)+". HTTP "+s.status+" "+s.url+"\n"+s.excerpt.slice(0,900))),
+ block("heading_2","توضیح‌های رقیب و محدودیت‌ها"),...[...(p.research.counterpoints||[]),...(p.research.limitations||[])].map(x=>block("bulleted_list_item",x)),
+ block("heading_2","بازبینی مستقل"),block("paragraph",v.decision+": "+(v.summary||"")+"\n"+(v.issues||[]).map(x=>"["+x.severity+"] "+x.description).join("\n")),
+ {object:"block",type:"code",code:{language:"json",rich_text:rich(JSON.stringify(payload,null,2))}}
+];
+for(let i=0;i<blocks.length;i+=50)await notion("PATCH",`/blocks/${page.id}/children`,{children:blocks.slice(i,i+50)});
+if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`page_id=${page.id}\nready=${passed}\nmodel=${g.model}\nreview_model=${rv.model}\n`);
+console.log(JSON.stringify({pageId:page.id,postId,decision:v.decision,slides:payload.slides.length,sources:ev.length,model:g.model,reviewModel:rv.model}));
