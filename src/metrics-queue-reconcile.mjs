@@ -12,6 +12,7 @@ function propertyText(property) {
   if (Array.isArray(property.title)) return property.title.map(item => item.plain_text ?? item.text?.content ?? "").join("");
   if (typeof property.number === "number") return String(property.number);
   if (typeof property.formula?.string === "string") return property.formula.string;
+  if (Number.isFinite(property.unique_id?.number)) return (property.unique_id.prefix ? property.unique_id.prefix + "-" : "") + property.unique_id.number;
   return "";
 }
 
