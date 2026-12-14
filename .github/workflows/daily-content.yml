@@ -33,6 +33,7 @@ jobs:
         run: |
           node --check src/generate-post.mjs
           node --check src/content-guards.mjs
+          node --check src/mark-ready.mjs
           node --check src/render.mjs
           node --check src/validate.mjs
       - name: Generate, verify sources and save to Notion
