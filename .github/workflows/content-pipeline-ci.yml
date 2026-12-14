@@ -11,7 +11,7 @@ on:
       - ".github/workflows/content-pipeline-ci.yml"
       - "package.json"
   push:
-    branches: [main]
+    branches: [main, "fix/academic-source-fallback"]
     paths:
       - "src/generate-post.mjs"
       - "src/source-evidence.mjs"
