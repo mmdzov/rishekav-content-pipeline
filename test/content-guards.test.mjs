@@ -22,3 +22,15 @@ test("preserves valid renderer visual schemas",()=>{
  const p=structuredClone(post);p.slides[1].visual={type:"numbered",items:["یک","دو"]};
  normalizeVisuals(p);assert.equal(validate(p).slides[1].visual.type,"numbered");
 });
+test("extracts ordinary assistant text",async()=>{
+ const {extractAssistantText}=await import("../src/content-guards.mjs");
+ assert.equal(extractAssistantText({choices:[{message:{content:"  hello  "}}]}),"hello");
+});
+test("extracts text parts from array content",async()=>{
+ const {extractAssistantText}=await import("../src/content-guards.mjs");
+ assert.equal(extractAssistantText({choices:[{message:{content:[{type:"text",text:"hello "},{type:"text",text:"world"}]}}]}),"hello world");
+});
+test("does not mistake reasoning-only or tool-call responses for assistant text",async()=>{
+ const {extractAssistantText}=await import("../src/content-guards.mjs");
+ assert.equal(extractAssistantText({choices:[{message:{reasoning:"internal reasoning",tool_calls:[{}]}}]}),"");
+});
