@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
-import {parseJson,validate,validFreeModel,normalizeVisuals,categories,goals} from "./content-guards.mjs";
+import {parseJson,validate,validFreeModel,normalizeVisuals,extractAssistantText,categories,goals} from "./content-guards.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
