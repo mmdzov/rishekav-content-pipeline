@@ -1,5 +1,7 @@
 # ریشه‌کاو | Content Pipeline
 
+Current renderer release: **0.2.5**.
+
 A deliberately small first version of the Rishekav publishing pipeline.
 
 ## Current scope
