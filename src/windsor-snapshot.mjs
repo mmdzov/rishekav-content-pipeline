@@ -17,7 +17,7 @@ const qs=new URLSearchParams({api_key:apiKey,fields:fields.join(","),select_acco
 async function request(url,init={}) {
   const r=await fetch(url,{...init,signal:AbortSignal.timeout(60000)}); const raw=await r.text(); let data;
   try{data=JSON.parse(raw)}catch{throw new Error("API returned non-JSON (HTTP "+r.status+").")}
-  if(!r.ok||data.error||(data.code&&Number(data.code)>=400)) throw new Error("API request failed (HTTP "+r.status+", "+(data.code||"unknown")+"): "+String(data.message||data.error||"no message").replaceAll(apiKey||"","[REDACTED]").slice(0,300));
+  if(!r.ok||data.error||(data.code&&Number(data.code)>=400)) throw new Error("API request failed (HTTP "+r.status+", "+(data.code||"unknown")+"): "+String(data.message||data.error||"no message").replaceAll(apiKey||"","[REDACTED]").replaceAll(notionToken||"","[REDACTED]").slice(0,300));
   return data;
 }
 const payload=await request("https://connectors.windsor.ai/instagram?"+qs.toString(),{headers:{"User-Agent":"RishekavMetricsSnapshot/1.0"}});
@@ -30,6 +30,7 @@ const captured=new Date(), published=row?(getField(row,"timestamp")??getField(ro
 const metrics=row&&fresh&&!placeholder?mapMetrics(row):null;
 const status=classify({matches:matches.length,placeholder,fresh,metrics:metrics??{}});
 const title=snapshotTitle(contentId,label,publishedDate);
+const publishedForNotion=typeof published==="number"?new Date(published<1e12?published*1000:published).toISOString():typeof published==="string"&&Number.isFinite(Date.parse(published))?published:publishedDate;
 const reason=placeholder?"Plan/quota placeholder returned; metrics rejected.":matches.length===0&&idRows.length?"Media ID matched but permalink did not.":matches.length===0?"No exact media ID and permalink match.":matches.length>1?"Multiple exact matches; ambiguous.":!fresh?"Exact media matched but cache freshness was not proven.":status==="Partial"?"Fresh exact media matched; some metric fields are unavailable.":"Fresh exact media and all metrics validated.";
 const report={checked_at:captured.toISOString(),snapshot_title:title,content_id:contentId,account_id:account,media_id:mediaId,expected_permalink:normalizePermalink(permalink),returned_rows:rows.length,media_id_matches:idRows.length,exact_identity_matches:matches.length,media_id_key:row?getFieldKey(row,"media_id"):idRows[0]?getFieldKey(idRows[0],"media_id"):null,returned_permalink:row?normalizePermalink(getField(row,"media_permalink")):idRows[0]?normalizePermalink(getField(idRows[0],"media_permalink")):null,media_type:row?getField(row,"media_type")??null:null,cache_age:cache,freshness_proven:fresh,status,published_at:published,age_hours:ageHours(published,captured),metrics:fresh&&row&&!placeholder?metrics:null,notes:[...notes,reason].map(n=>String(n).replaceAll(apiKey,"[REDACTED]").slice(0,400)),notion_write_requested:write,notion_write_completed:false};
 
