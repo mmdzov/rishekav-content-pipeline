@@ -22,3 +22,12 @@ test("age and deterministic snapshot name", () => {
   assert.equal(ageHours("2026-12-14T20:00:00Z",new Date("2026-12-15T20:00:00Z")),24);
   assert.equal(snapshotTitle("RSK-C-2","24h","2026-12-14"),"RSK-C-2 | 24h | 2026-12-14");
 });
+
+test("enforces realistic age windows for 24h, 72h and 7d checkpoints", async () => {
+  const { checkpointAgeValid } = await import("../src/snapshot-metrics.mjs");
+  assert.equal(checkpointAgeValid("24h", 24), true);
+  assert.equal(checkpointAgeValid("24h", 10), false);
+  assert.equal(checkpointAgeValid("72h", 70), true);
+  assert.equal(checkpointAgeValid("7d", 168), true);
+  assert.equal(checkpointAgeValid("7d", null), false);
+});
