@@ -19,7 +19,7 @@ const g=await infer([{role:"system",content:system},{role:"user",content:JSON.st
 const p=validate(parseJson(g.content));
 async function evidence(s){
  let u=new URL(s.url);
- const safe=url=>url.protocol==="https:"&&url.hostname!=="localhost"&&!url.hostname.endsWith(".local")&&!url.hostname.endsWith(".internal")&&!/^[\d.]$/.test(url.hostname)&&!url.hostname.includes(":");
+ const safe=url=>url.protocol==="https:"&&url.hostname!=="localhost"&&!url.hostname.endsWith(".local")&&!url.hostname.endsWith(".internal")&&!/^[\d.]+$/.test(url.hostname)&&!url.hostname.includes(":");
  for(let hop=0;hop<5;hop++){
   if(!safe(u))throw Error("Unsafe or non-HTTPS source redirect");
   const r=await fetch(u,{redirect:"manual",signal:AbortSignal.timeout(15000),headers:{"User-Agent":"RishekavResearchBot/1.0"}});
