@@ -45,7 +45,7 @@ try {
 }
 if (!response.ok || payload.error || payload.code && Number(payload.code) >= 400) {
   const code = payload.code || payload.error_code || "unknown";
-  const message = String(payload.message || payload.error_description || payload.error || `HTTP ${response.status}`).slice(0, 400);
+  const message = String(payload.message || payload.error_description || payload.error || `HTTP ${response.status}`).replaceAll(apiKey, "[REDACTED]").slice(0, 400);
   throw new Error(`Windsor API rejected the request (HTTP ${response.status}, code ${code}): ${message}`);
 }
 
@@ -58,8 +58,8 @@ const notes = [
 ].filter(value => typeof value === "string" && value.trim());
 const cacheAge = payload.cache_age ?? payload.metadata?.cache_age ?? null;
 const metadata = payload.metadata ?? payload.meta ?? null;
-const metadataText = JSON.stringify({ metadata, cacheAge, notes: notes.length ? notes : undefined }).toLowerCase();
-const explicitCache = /cache|cached|placeholder/.test(metadataText);
+const noteSaysCached = /cache|cached|placeholder/i.test(notes.join(" | "));
+const explicitCache = Boolean(noteSaysCached || metadata?.cache_hit === true || metadata?.cached === true || metadata?.from_cache === true || /cached|placeholder/i.test(String(metadata?.cache_status ?? "")));
 const cacheExplicitlyMissed = metadata && (
   metadata.cache_hit === false ||
   metadata.cached === false ||
@@ -85,7 +85,7 @@ const report = {
   cache_age_metadata_present: cacheAge !== null,
   freshness_metadata_present: Boolean(metadata || refreshValue),
   refresh_timestamp: refreshValue || null,
-  notes: notes.map(note => note.slice(0, 500)),
+  notes: notes.map(note => note.replaceAll(apiKey, "[REDACTED]").slice(0, 500)),
   metrics_written: false,
   reason: matched.length === 0
     ? "No exact media_id match was returned."
