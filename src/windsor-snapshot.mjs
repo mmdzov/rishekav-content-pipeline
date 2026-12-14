@@ -20,7 +20,15 @@ async function request(url,init={}) {
   if(!r.ok||data.error||(data.code&&Number(data.code)>=400)) throw new Error("API request failed (HTTP "+r.status+", "+(data.code||"unknown")+"): "+String(data.message||data.error||"no message").replaceAll(apiKey,"[REDACTED]").slice(0,300));
   return data;
 }
-let refreshUnavailable=false;\nlet payload;\ntry { payload=await request("https://connectors.windsor.ai/instagram?"+qs.toString(),{headers:{"User-Agent":"RishekavMetricsSnapshot/1.0"}}); }\ncatch(error) {\n  if (!/HTTP 403|plan_not_allowed|refresh_interval/i.test(error.message)) throw error;\n  refreshUnavailable=true;\n  qs.delete("refresh_since"); qs.delete("refresh_interval");\n  payload=await request("https://connectors.windsor.ai/instagram?"+qs.toString(),{headers:{"User-Agent":"RishekavMetricsSnapshot/1.0"}});\n}
+let refreshUnavailable=false;
+let payload;
+try { payload=await request("https://connectors.windsor.ai/instagram?"+qs.toString(),{headers:{"User-Agent":"RishekavMetricsSnapshot/1.0"}}); }
+catch(error) {
+  if (!/HTTP 403|plan_not_allowed|refresh_interval/i.test(error.message)) throw error;
+  refreshUnavailable=true;
+  qs.delete("refresh_since"); qs.delete("refresh_interval");
+  payload=await request("https://connectors.windsor.ai/instagram?"+qs.toString(),{headers:{"User-Agent":"RishekavMetricsSnapshot/1.0"}});
+}
 const rows=Array.isArray(payload.data)?payload.data:Array.isArray(payload)?payload:[];
 const idRows=rows.filter(r=>String(getField(r,"media_id")??"")===String(mediaId));
 const matches=findExactMediaRows(rows,mediaId,permalink);
