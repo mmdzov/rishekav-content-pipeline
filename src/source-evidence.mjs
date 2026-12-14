@@ -10,7 +10,7 @@ function tokens(value){
  return new Set(String(value||"").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu," ").split(/\s+/).filter(x=>x.length>2&&!stopWords.has(x)));
 }
 function numericTokens(value){
- return [...String(value||"").matchAll(/\b\\d{4}\b/g)].map(x=>x[0]).sort();
+ return [...String(value||"").matchAll(/\b\d{4}\b/g)].map(x=>x[0]).sort();
 }
 export function titleMatch(sourceTitle,candidateTitle){
  const source=tokens(sourceTitle),candidate=tokens(candidateTitle);
