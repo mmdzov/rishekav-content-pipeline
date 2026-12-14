@@ -28,6 +28,8 @@ const notes=collectNotes(payload,rows), meta=payload.metadata??payload.meta??nul
 const fresh=freshResponse(cache,meta,notes), placeholder=rows.some(isPlanPlaceholder), row=matches.length===1?matches[0]:null;
 const captured=new Date(), published=row?(getField(row,"timestamp")??getField(row,"date")??publishedDate):publishedDate;
 const metrics=row&&fresh&&!placeholder?mapMetrics(row):null;
+const age=ageHours(published,captured);
+const checkpointValid=checkpointAgeValid(label,age);
 const status=classify({matches:matches.length,placeholder,fresh,metrics:metrics??{}});
 const title=snapshotTitle(contentId,label,publishedDate);
 const publishedForNotion=typeof published==="number"?new Date(published<1e12?published*1000:published).toISOString():typeof published==="string"&&Number.isFinite(Date.parse(published))?published:publishedDate;
