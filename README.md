@@ -27,14 +27,13 @@ The workflow runs on pushes to `main` using the local fixture. It can also be st
 - `source=notion` to read the approved payload from a Notion page, then render it.
 
 ### One-time Notion connection
-1. Create an internal Notion integration with **Read content** capability.
-2. Share the target content page with that integration.
-3. Add the integration token to this repository as an Actions secret named `NOTION_API_KEY`.
-4. Run the workflow manually, choose `source=notion`, and use the Notion page ID (the Post 01 page is the default).
+1. Create a dedicated **Notion Personal Access Token (PAT)** with the **Notion API** capability in the Developer portal.
+2. Add that token to this repository as an Actions secret named `NOTION_API_KEY`.
+3. Run the workflow manually, choose `source=notion`, and use the Notion page ID (the Post 01 page is the default).
 
-The Notion page must have status `آماده انتشار` and exactly one valid JSON code block containing `postId`, `title`, `caption`, and `slides`. The current canonical payload is stored on the Post 01 Notion page. The local fixture remains available for offline rendering and regression tests.
+A PAT uses the creator's existing Notion page permissions, so no separate page-sharing step is needed. The Notion page must have status `آماده انتشار` and exactly one valid JSON code block containing `postId`, `title`, `caption`, and `slides`. The current canonical payload is stored on the Post 01 Notion page. The local fixture remains available for offline rendering and regression tests.
 
-Never put the Notion token in source code, workflow inputs, logs, or chat. Do not reuse the ChatGPT Notion connector credential.
+Never put the Notion token in source code, workflow inputs, logs, or chat. Use a dedicated PAT for this workflow; do not reuse the ChatGPT Notion connector credential.
 
 ## Design tokens
 - Ivory: `#F3F0E9`
