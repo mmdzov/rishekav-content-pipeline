@@ -9,7 +9,7 @@ on:
         required: false
   push:
     branches:
-      - "ops/content-pipeline-dry-run"
+      - "ops/content-pipeline-dry-run-v3"
     paths:
       - "ops/run-content-dry-run.txt"
 
