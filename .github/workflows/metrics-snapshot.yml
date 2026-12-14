@@ -53,7 +53,7 @@ jobs:
           node --check src/snapshot-metrics.mjs
           node --check src/windsor-snapshot.mjs
       - name: Unit tests
-        run: node --test test/windsor-snapshot.test.mjs
+        run: node --test test/windsor-readonly-probe.test.mjs test/windsor-snapshot.test.mjs
       - name: Collect exact-media snapshot
         env:
           WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
