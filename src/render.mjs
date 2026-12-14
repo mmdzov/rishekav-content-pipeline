@@ -47,7 +47,12 @@ try {
   await page.addStyleTag({ path: cssPath });
 
   for (const fontCssPath of fontCssPaths) {
-    await page.addStyleTag({ path: fontCssPath });
+    await page.evaluate((href) => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = href;
+      document.head.appendChild(link);
+    }, pathToFileURL(fontCssPath).href);
   }
 
   await page.evaluate(() => document.fonts.ready);

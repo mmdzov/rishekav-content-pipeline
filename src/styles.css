@@ -173,7 +173,8 @@ footer {
   font-weight: 700;
 }
 .visual-metric-caption {
-  margin-bottom: 14px;
+  grid-column: 1 / -1;
+  margin-bottom: 0;
   color: #77736D;
   font-size: 21px;
   font-weight: 500;
