@@ -49,6 +49,8 @@ test("rejects an OpenAlex record whose DOI differs from the Crossref DOI",async(
 test("uses academic fallback for blocked, thin, and unsupported publisher responses",()=>{
  assert.equal(shouldTryAcademicFallback(Object.assign(new Error("HTTP 403"),{status:403})),true);
  assert.equal(shouldTryAcademicFallback(Object.assign(new Error("HTTP 404"),{status:404})),true);
+ assert.equal(shouldTryAcademicFallback(Object.assign(new Error("HTTP 406"),{status:406})),true);
+ assert.equal(shouldTryAcademicFallback(new Error("Unsafe or non-HTTPS source redirect")),true);
  assert.equal(shouldTryAcademicFallback(new Error("Too little source text")),true);
  assert.equal(shouldTryAcademicFallback(new Error("Unsupported source type application/pdf")),true);
 });
