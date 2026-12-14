@@ -12,7 +12,7 @@ const outputPath = path.resolve(arg("--out", "/tmp/rishekav-notion-post.json"));
 const notionVersion = "2026-12-01";
 
 if (!token) {
-  throw new Error("NOTION_API_KEY is missing. Add a Notion integration token as a GitHub Actions secret.");
+  throw new Error("NOTION_API_KEY is missing. Add a dedicated Notion PAT with the Notion API capability as a GitHub Actions secret.");
 }
 if (!pageId) {
   throw new Error("NOTION_PAGE_ID is missing. Provide the Notion content page ID.");
@@ -41,10 +41,10 @@ async function notionGet(endpoint) {
       throw new Error("Notion authentication failed (401). Check the NOTION_API_KEY secret.");
     }
     if (response.status === 403) {
-      throw new Error("Notion denied access (403). Give the integration Read content capability and share this page with it.");
+      throw new Error("Notion denied access (403). Check that the PAT has the Notion API capability and that its creator can access this page.");
     }
     if (response.status === 404) {
-      throw new Error("Notion page not found (404), or it has not been shared with this integration.");
+      throw new Error("Notion page not found (404), or the PAT creator does not have permission to access it.");
     }
     throw new Error(`Notion API request failed: HTTP ${response.status}, ${data.code || "unknown_error"} — ${data.message || "No message"}`);
   }
