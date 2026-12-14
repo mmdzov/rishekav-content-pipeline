@@ -1,0 +1,61 @@
+name: Windsor read-only Instagram metrics probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      media_id:
+        description: "Published Instagram media ID to inspect"
+        type: string
+        required: true
+        default: "18121627835111534"
+      date_from:
+        description: "Start date (YYYY-MM-DD)"
+        type: string
+        required: true
+        default: "2026-12-14"
+      date_to:
+        description: "End date (YYYY-MM-DD)"
+        type: string
+        required: true
+        default: "2026-12-14"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-windsor-readonly-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax check
+        run: node --check src/windsor-readonly-probe.mjs
+
+      - name: Query Windsor without publishing or writing to Notion
+        env:
+          WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
+          WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
+          WINDSOR_MEDIA_ID: ${{ inputs.media_id }}
+          WINDSOR_DATE_FROM: ${{ inputs.date_from }}
+          WINDSOR_DATE_TO: ${{ inputs.date_to }}
+        run: node src/windsor-readonly-probe.mjs
+
+      - name: Upload sanitized diagnostic report
+        if: always() && hashFiles('windsor-readonly-report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: rishekav-windsor-readonly-report-${{ github.run_id }}
+          path: windsor-readonly-report.json
+          if-no-files-found: ignore
+          retention-days: 14
