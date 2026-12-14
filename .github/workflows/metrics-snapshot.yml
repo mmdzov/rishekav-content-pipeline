@@ -1,0 +1,78 @@
+name: Rishekav Instagram metrics snapshot
+on:
+  workflow_dispatch:
+    inputs:
+      snapshot_label:
+        description: "Measurement checkpoint"
+        type: choice
+        required: true
+        options: [Baseline, 24h, 72h, 7d]
+        default: Baseline
+      write_to_notion:
+        description: "Write verified metrics to the Notion snapshot database"
+        type: boolean
+        required: true
+        default: false
+      media_id:
+        description: "Published Instagram media ID"
+        type: string
+        required: true
+        default: "18121627835111534"
+      expected_permalink:
+        description: "Exact Instagram permalink"
+        type: string
+        required: true
+        default: "https://www.instagram.com/p/Dg8QOs4lvqh/"
+      date_from:
+        description: "Start date (YYYY-MM-DD)"
+        type: string
+        required: true
+        default: "2026-12-14"
+      date_to:
+        description: "End date (YYYY-MM-DD)"
+        type: string
+        required: true
+        default: "2026-12-21"
+permissions:
+  contents: read
+concurrency:
+  group: rishekav-instagram-metrics-snapshot
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/windsor-response.mjs
+          node --check src/snapshot-metrics.mjs
+          node --check src/windsor-snapshot.mjs
+      - name: Unit tests
+        run: node --test test/windsor-snapshot.test.mjs
+      - name: Collect exact-media snapshot
+        env:
+          WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
+          WINDSOR_MEDIA_ID: ${{ inputs.media_id }}
+          WINDSOR_EXPECTED_PERMALINK: ${{ inputs.expected_permalink }}
+          CONTENT_ID: "RSK-C-2"
+          SNAPSHOT_LABEL: ${{ inputs.snapshot_label }}
+          PUBLISHED_DATE: "2026-12-14"
+          WINDSOR_DATE_FROM: ${{ inputs.date_from }}
+          WINDSOR_DATE_TO: ${{ inputs.date_to }}
+          WRITE_TO_NOTION: ${{ inputs.write_to_notion }}
+        run: node src/windsor-snapshot.mjs
+      - name: Upload snapshot report
+        if: always() && hashFiles('windsor-snapshot-report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: rishekav-metrics-snapshot-${{ github.run_id }}
+          path: windsor-snapshot-report.json
+          if-no-files-found: ignore
+          retention-days: 30
