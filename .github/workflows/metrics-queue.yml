@@ -1,6 +1,13 @@
 name: Rishekav automated Instagram metrics queue
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/metrics-queue-worker.mjs"
+      - "src/metrics-queue-reconcile.mjs"
+      - "test/metrics-queue.test.mjs"
+      - ".github/workflows/metrics-queue.yml"
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
