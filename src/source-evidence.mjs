@@ -34,7 +34,8 @@ function reconstruct(index){
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function retryDelay(response,attempt){
- const value=Number(response?.headers?.get("retry-after"));
+ const header=response?.headers?.get("retry-after");
+ const value=header===null||header===""?NaN:Number(header);
  if(Number.isFinite(value)&&value>=0)return Math.min(30000,value*1000);
  return Math.min(8000,1000*(2**attempt));
 }
