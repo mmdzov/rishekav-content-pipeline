@@ -64,9 +64,17 @@ jobs:
         if: steps.config.outputs.configured == 'true'
         env:
           REVIEW_READY: ${{ steps.generate.outputs.ready }}
+          REVIEW_DECISION: ${{ steps.generate.outputs.review_decision }}
+          REVIEW_ISSUE_COUNT: ${{ steps.generate.outputs.review_issue_count }}
         run: |
           if [ "$REVIEW_READY" != "true" ]; then
-            echo "Editorial review did not pass; this dry run is not successful."
+            echo "Editorial review did not pass (decision=${REVIEW_DECISION:-unknown}, issues=${REVIEW_ISSUE_COUNT:-unknown})."
+            if [ -f /tmp/rishekav-review.json ]; then
+              echo "----- Editorial review diagnostics -----"
+              jq -r '"Summary: " + (.summary // "not provided"), (.issues[]? | "[" + (.severity // "unknown") + "] " + (.description // "No description"))' /tmp/rishekav-review.json
+            else
+              echo "Review audit file is missing; inspect the generation step logs."
+            fi
             exit 1
           fi
       - name: Cache Playwright browser
@@ -108,5 +116,6 @@ jobs:
             dist/post-payload.json
             dist/*.jpg
             /tmp/rishekav-generated-post.json
+            /tmp/rishekav-review.json
           if-no-files-found: ignore
           retention-days: 7
