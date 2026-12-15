@@ -51,6 +51,7 @@ jobs:
       - name: Syntax checks
         run: |
           node --check src/generate-post.mjs
+          node --check src/check-generation-lock.mjs
           node --check src/source-evidence.mjs
           node --check src/content-guards.mjs
       - name: Unit tests
