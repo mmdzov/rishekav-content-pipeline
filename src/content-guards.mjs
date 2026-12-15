@@ -67,7 +67,7 @@ function validVisual(visual){
  if(!visual||typeof visual!=="object"||Array.isArray(visual)||!visualTypes.has(visual.type))return false;
  if(visual.type==="numbered")return Array.isArray(visual.items)&&visual.items.length>=1&&visual.items.length<=6&&visual.items.every(x=>typeof x==="string"&&x.trim());
  if(!Array.isArray(visual.items)||visual.items.length<1||visual.items.length>6)return false;
- if(!visual.items.every(item=>item&&typeof item==="object"&&!Array.isArray(item)&&["title","label","detail","value"].every(key=>item[key]===undefined||typeof item[key]==="string")))return false;
+ if(!visual.items.every(item=>item&&typeof item==="object"&&!Array.isArray(item)&&["title","label","detail","value"].every(key=>item[key]===undefined||typeof item[key]==="string")&&["title","label","detail","value"].some(key=>typeof item[key]==="string"&&item[key].trim())))return false;
  if(visual.type==="flow"&&visual.direction!==undefined&&!["horizontal","vertical"].includes(visual.direction))return false;
  if(visual.type==="metric"&&visual.label!==undefined&&typeof visual.label!=="string")return false;
  if(visual.type==="network"&&(typeof visual.result!=="string"||!visual.result.trim()))return false;

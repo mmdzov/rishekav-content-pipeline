@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validate, parseJson, validFreeModel, normalizeVisuals, normalizeSlideTypes, findUnexpectedScripts, validatePersianLanguage } from "../src/content-guards.mjs";
-const post={title:"عنوان آزمایشی معتبر",caption:"این یک کپشن آموزشی آزمایشی با دعوت به تعامل است.",category:"فلسفه و تفکر نقادانه",goal:"تحلیل",slides:[{type:"cover",title:"کاور",body:"متن کاور"},...Array.from({length:5},(_,i)=>({type:"content",title:"اسلاید "+i,body:"متن آزمایشی اسلاید"}))],research:{claims:[{id:"C1",claim:"ادعای نخست"},{id:"C2",claim:"ادعای دوم"}],sources:[{title:"A",url:"https://a.example",claims_supported:["C1"]},{title:"B",url:"https://b.example",claims_supported:["C2"]},{title:"C",url:"https://c.example",claims_supported:["C1"]}],confidence:"medium",research_summary:"خلاصه پژوهش",counterpoints:[],limitations:[]}}};
+const post={title:"عنوان آزمایشی معتبر",caption:"این یک کپشن آموزشی آزمایشی با دعوت به تعامل است.",category:"فلسفه و تفکر نقادانه",goal:"تحلیل",slides:[{type:"cover",title:"کاور",body:"متن کاور"},...Array.from({length:5},(_,i)=>({type:"content",title:"اسلاید "+i,body:"متن آزمایشی اسلاید"}))],research:{claims:[{id:"C1",claim:"ادعای نخست"},{id:"C2",claim:"ادعای دوم"}],sources:[{title:"A",url:"https://a.example",claims_supported:["C1"]},{title:"B",url:"https://b.example",claims_supported:["C2"]},{title:"C",url:"https://c.example",claims_supported:["C1"]}],confidence:"medium",research_summary:"خلاصه پژوهش",counterpoints:[],limitations:[]}};
 test("validates carousel",()=>assert.equal(validate(post).slides.length,6));
 test("blocks unverified model",()=>assert.equal(validFreeModel("paid-model",new Set(["x:free"])),false));
 test("rejects unsupported visual",()=>{const p=structuredClone(post);p.slides[1].visual={type:"chart"};assert.throws(()=>validate(p),/Unsupported visual/);});
@@ -80,7 +80,7 @@ test("checks visual labels as reader-facing text",()=>{
 
 
 test("normalizes model slide-type drift by position without changing slide content",()=>{
- const p=structuredClone(post);p.slides[6].type="cover";p.slides[1].type="unexpected";
+ const p=structuredClone(post);p.slides[5].type="cover";p.slides[1].type="unexpected";
  const changes=[];normalizeSlideTypes(p,x=>changes.push(x));
  assert.equal(p.slides[0].type,"cover");assert.ok(p.slides.slice(1).every(s=>s.type==="content"));
  assert.equal(changes.length,2);assert.equal(validate(p).slides.length,6);
@@ -110,4 +110,9 @@ test("parses JSON with braces inside strings and surrounding prose",()=>{
 
 test("reports incomplete JSON clearly",()=>{
  assert.throws(()=>parseJson('{"ok":true'),/incomplete JSON object/);
+});
+
+test("drops visuals containing empty cards",()=>{
+ const p=structuredClone(post);p.slides[1].visual={type:"grid",items:[{}]};
+ normalizeVisuals(p);assert.equal(p.slides[1].visual,undefined);
 });
