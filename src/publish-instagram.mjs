@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { validateCarouselPayload } from "./content-guards.mjs";
+import { findExactPublishedPost } from "./windsor-publish-reconciliation.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const windsorKey = process.env.WINDSOR_API_KEY?.trim();
@@ -127,8 +128,8 @@ function findMediaId(value) {
   return null;
 }
 
-async function windsorRequest(url, init) {
-  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(60000) });
+async function windsorRequest(url, init, timeoutMs = 180000) {
+  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   const raw = await response.text();
   let data;
   try { data = JSON.parse(raw); } catch {
@@ -139,6 +140,45 @@ async function windsorRequest(url, init) {
     throw new Error(`Windsor action failed: ${message}`);
   }
   return data;
+}
+
+async function reconcilePublishedPost(caption, attemptedAt) {
+  const fields = ["date", "media_id", "media_caption", "media_permalink", "media_type", "timestamp"];
+  const dateFrom = new Date(attemptedAt).toISOString().slice(0, 10);
+  const dateTo = new Date().toISOString().slice(0, 10);
+  const params = new URLSearchParams({
+    api_key: windsorKey,
+    fields: fields.join(","),
+    select_accounts: account,
+    filter: JSON.stringify([["media_caption", "eq", caption]]),
+    date_from: dateFrom,
+    date_to: dateTo,
+    include_metadata: "true"
+  });
+  const response = await fetch(`https://connectors.windsor.ai/instagram?${params.toString()}`, {
+    signal: AbortSignal.timeout(30000),
+    headers: { "User-Agent": "RishekavPublishReconciliation/1.0" }
+  });
+  const raw = await response.text();
+  let payload;
+  try { payload = JSON.parse(raw); } catch {
+    throw new Error(`Windsor reconciliation returned non-JSON (HTTP ${response.status}).`);
+  }
+  if (!response.ok || payload.error || (payload.code && Number(payload.code) >= 400)) {
+    throw new Error(`Windsor reconciliation failed (HTTP ${response.status}).`);
+  }
+  const rows = Array.isArray(payload.data) ? payload.data : Array.isArray(payload) ? payload : [];
+  const matches = findExactPublishedPost(rows, caption, attemptedAt, Date.now());
+  if (matches.length > 1) {
+    throw new Error("Ambiguous publish recovery: multiple recent Instagram posts match this exact caption. Manual review is required.");
+  }
+  if (matches.length === 0) return null;
+  const row = matches[0];
+  return {
+    mediaId: String(row.media_id),
+    permalink: String(row.media_permalink),
+    publishedAt: row.timestamp || row.date || new Date().toISOString()
+  };
 }
 
 let locked = false;
@@ -194,7 +234,7 @@ try {
   }
 
   const uploadUrl = `https://connectors.windsor.ai/instagram/actions?api_key=${encodeURIComponent(windsorKey)}`;
-  const uploadResult = await windsorRequest(uploadUrl, { method: "POST", body: form });
+  const uploadResult = await windsorRequest(uploadUrl, { method: "POST", body: form }, 60000);
   const imageUrls = [...new Set(collectUrls(uploadResult.data ?? uploadResult))];
   if (imageUrls.length !== slideCount) {
     throw new Error(`Windsor image upload returned ${imageUrls.length} JPEG URLs; expected ${slideCount}. No carousel was published.`);
@@ -202,19 +242,36 @@ try {
   console.log(`Windsor accepted all ${slideCount} images; temporary URLs are ready.`);
 
   const publishUrl = `https://connectors.windsor.ai/instagram/actions?api_key=${encodeURIComponent(windsorKey)}`;
-  const publishResult = await windsorRequest(publishUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      account,
-      action: "create_carousel_post",
-      params: { image_urls: imageUrls, caption: payload.caption }
-    })
-  });
+  const publishAttemptedAt = new Date().toISOString();
+  let publishResult;
+  let reconciledPublishedAt = null;
+  try {
+    publishResult = await windsorRequest(publishUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        account,
+        action: "create_carousel_post",
+        params: { image_urls: imageUrls, caption: payload.caption }
+      })
+    }, 180000);
+  } catch (publishError) {
+    console.error("Windsor publish response failed; checking Instagram read-only before treating this as a failed publication.");
+    const reconciled = await reconcilePublishedPost(payload.caption, publishAttemptedAt);
+    if (!reconciled) throw publishError;
+    reconciledPublishedAt = reconciled.publishedAt;
+    publishResult = {
+      data: { media_id: reconciled.mediaId, permalink: reconciled.permalink },
+      result: "Publication confirmed by exact caption/media reconciliation after an ambiguous Windsor response."
+    };
+  }
 
   const mediaId = findMediaId(publishResult.data ?? publishResult) || "";
-  const publishedAt = new Date().toISOString();
+  const publishedAt = reconciledPublishedAt || new Date().toISOString();
   const permalink = findInstagramPermalink(publishResult.data ?? publishResult);
+  if (!mediaId || !permalink) {
+    throw new Error("Windsor did not return a confirmed media ID and permalink; do not retry until Instagram is reconciled.");
+  }
   publicationConfirmed = true;
   const resultText = String(publishResult.result || "Published; Windsor returned no textual result.").slice(0, 1800);
   const extras = {
