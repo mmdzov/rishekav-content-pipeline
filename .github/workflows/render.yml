@@ -85,6 +85,12 @@ jobs:
       - name: Validate visual-state regression fixture
         run: npm run validate -- --dir dist-visual-state
 
+      - name: Render generated-post regression fixture
+        run: npm run render -- --input fixtures/generated-post-regression.json --out dist-generated-regression
+
+      - name: Validate generated-post regression fixture
+        run: npm run validate -- --dir dist-generated-regression
+
       - name: Validate output
         run: npm run validate -- --dir dist
 
