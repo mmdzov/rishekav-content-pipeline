@@ -27,6 +27,9 @@ let page;
 try { page = JSON.parse(getRaw); } catch { throw new Error("Notion returned non-JSON while reading page state."); }
 if (!getResponse.ok) throw new Error("Could not read Notion page before readiness transition: HTTP " + getResponse.status + " " + String(page.message || "").slice(0, 250));
 const current = page.properties?.["وضعیت"]?.status?.name ?? page.properties?.["وضعیت"]?.select?.name ?? null;
+const notionFormat = page.properties?.["قالب"]?.select?.name ?? null;
+const expectedFormat = single ? "تک‌تصویری" : "اسلایدی";
+if (notionFormat !== expectedFormat) throw new Error("Readiness transition rejected: Notion قالب does not match the validated payload (" + (notionFormat || "missing") + " vs " + expectedFormat + ").");
 if (current !== "در حال تولید") throw new Error('Readiness transition requires current status "در حال تولید"; found ' + (current || "missing") + ".");
 
 const response = await fetch("https://api.notion.com/v1/pages/" + pageId, {
