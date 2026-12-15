@@ -54,6 +54,9 @@ jobs:
           node --check src/check-generation-lock.mjs
           node --check src/source-evidence.mjs
           node --check src/content-guards.mjs
+          node --check src/single-image-contract.mjs
+          node --check src/render-single-image.mjs
+          node --check src/validate-single-image.mjs
       - name: Unit tests
         run: node --test
 
