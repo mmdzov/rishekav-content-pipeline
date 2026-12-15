@@ -266,12 +266,21 @@ try {
     };
   }
 
-  const mediaId = findMediaId(publishResult.data ?? publishResult) || "";
-  const publishedAt = reconciledPublishedAt || new Date().toISOString();
-  const permalink = findInstagramPermalink(publishResult.data ?? publishResult);
+  let mediaId = findMediaId(publishResult.data ?? publishResult) || "";
+  let permalink = findInstagramPermalink(publishResult.data ?? publishResult);
+  if (!mediaId || !permalink) {
+    console.error("Windsor returned incomplete publication metadata; attempting exact read-only reconciliation.");
+    const reconciled = await reconcilePublishedPost(payload.caption, publishAttemptedAt);
+    if (reconciled) {
+      mediaId = reconciled.mediaId;
+      permalink = reconciled.permalink;
+      reconciledPublishedAt = reconciled.publishedAt;
+    }
+  }
   if (!mediaId || !permalink) {
     throw new Error("Windsor did not return a confirmed media ID and permalink; do not retry until Instagram is reconciled.");
   }
+  const publishedAt = reconciledPublishedAt || new Date().toISOString();
   publicationConfirmed = true;
   const resultText = String(publishResult.result || "Published; Windsor returned no textual result.").slice(0, 1800);
   const extras = {
