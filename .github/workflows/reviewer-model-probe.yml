@@ -1,6 +1,11 @@
 name: Rishekav independent reviewer model probe
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/probe-reviewer-models.mjs"
+      - ".github/workflows/reviewer-model-probe.yml"
   workflow_dispatch:
     inputs:
       candidate_limit:
