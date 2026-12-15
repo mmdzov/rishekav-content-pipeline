@@ -1,0 +1,32 @@
+name: Rishekav independent reviewer model probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_limit:
+        description: "Maximum new free text models to probe (1–8)"
+        required: false
+        default: "6"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-reviewer-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run reviewer model discovery and smoke tests
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          REVIEWER_PROBE_LIMIT: ${{ inputs.candidate_limit }}
+        run: node src/probe-reviewer-models.mjs
