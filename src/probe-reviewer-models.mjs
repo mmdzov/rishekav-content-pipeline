@@ -113,7 +113,7 @@ export function scoreReviewerProbe(parsed, cases = REVIEWER_PROBE_CASES) {
     const review = received.get(item.id);
     if (!review) return [];
     const output = [review.summary, ...review.issues.map(issue => issue.description)].join(" ");
-    const hasPersian = /[\\u0600-\\u06FF]/.test(output);
+    const hasPersian = /[\u0600-\u06FF]/.test(output);
     const wrongLanguage = item.language === "fa" ? !hasPersian : hasPersian;
     return wrongLanguage ? [item.id] : [];
   });
