@@ -83,6 +83,7 @@ try {
       document.querySelector("#counter").textContent = `${index + 1} / ${total}`;
 
       const root = document.querySelector("#visual");
+      root.className = "visual";
       root.replaceChildren();
       const makeText = (tag, className, value) => {
         const node = document.createElement(tag);
@@ -145,26 +146,38 @@ try {
     const layout = await page.evaluate(() => {
       const canvas = document.querySelector("#canvas");
       const content = document.querySelector(".content");
+      const topline = document.querySelector(".topline");
+      const footer = document.querySelector("footer");
       const title = document.querySelector("#title");
       const body = document.querySelector("#body");
       const visual = document.querySelector("#visual");
+      const canvasRect = canvas.getBoundingClientRect();
       const c = content.getBoundingClientRect();
+      const top = topline.getBoundingClientRect();
+      const f = footer.getBoundingClientRect();
       const t = title.getBoundingClientRect();
       const b = body.getBoundingClientRect();
       const v = visual.getBoundingClientRect();
+      const contentBottomLimit = f.top - 8;
+      const canvasBottomLimit = canvasRect.bottom - (Number.parseFloat(getComputedStyle(canvas).paddingBottom) || 0);
       return {
         canvasWidth: canvas.clientWidth,
         canvasHeight: canvas.clientHeight,
         contentOverflow: content.scrollHeight > content.clientHeight + 3,
         horizontalOverflow: title.scrollWidth > title.clientWidth + 3 || body.scrollWidth > body.clientWidth + 3,
         belowContent: Math.max(b.bottom, v.bottom) > c.bottom + 2,
+        visualOutsideFooter: !visual.matches(":empty") && v.bottom > contentBottomLimit + 2,
         titleOutside: t.top < c.top - 2 || t.bottom > c.bottom + 2,
-        bodyOutside: b.top < c.top - 2
+        bodyOutside: b.top < c.top - 2 || b.bottom > contentBottomLimit + 2,
+        contentOverlapsTopline: c.top < top.bottom - 2,
+        footerMissing: f.height < 30,
+        footerOutsideCanvas: f.bottom > canvasBottomLimit + 2 || f.top < top.bottom
       };
     });
     if (layout.canvasWidth !== 1080 || layout.canvasHeight !== 1350 ||
         layout.contentOverflow || layout.horizontalOverflow ||
-        layout.belowContent || layout.titleOutside || layout.bodyOutside) {
+        layout.belowContent || layout.visualOutsideFooter || layout.titleOutside ||
+        layout.bodyOutside || layout.contentOverlapsTopline || layout.footerMissing || layout.footerOutsideCanvas) {
       throw new Error(`Layout QA failed on slide ${i + 1}: ${JSON.stringify(layout)}`);
     }
 

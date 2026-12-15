@@ -79,6 +79,12 @@ jobs:
           FIXTURE_PATH: ${{ inputs.fixture }}
         run: npm run render -- --input "${FIXTURE_PATH:-fixtures/post-01.json}" --out dist
 
+      - name: Render visual-state regression fixture
+        run: npm run render -- --input fixtures/visual-state-regression.json --out dist-visual-state
+
+      - name: Validate visual-state regression fixture
+        run: npm run validate -- --dir dist-visual-state
+
       - name: Validate output
         run: npm run validate -- --dir dist
 
