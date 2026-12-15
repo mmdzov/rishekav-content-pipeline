@@ -17,14 +17,14 @@ const reviewerModels=selectIndependentReviewerModels(cat,selectedModel?.id);
 console.log(JSON.stringify({event:"model_selection",approved_generation_models:APPROVED_FREE_MODELS,selected_model:selectedModel?.id||null,approved_reviewer_models:APPROVED_REVIEWER_MODELS,available_reviewer_models:reviewerModels.map(model=>model.id),policy:"separate_exact_allowlists_zero_price_text_only"}));
 if(!selectedModel)throw Error("No approved zero-priced text generation model is currently available; stop without router selection or paid fallback.");
 if(!reviewerModels.length)throw Error("No distinct approved zero-priced reviewer model is currently available; refusing to generate content without independent review.");
-async function infer(messages,max_tokens,{jsonMode=false,model=selectedModel,timeoutMs=120000,maxAttempts=4}={}){
+async function infer(messages,max_tokens,{jsonMode=false,model=selectedModel,timeoutMs=120000,maxAttempts=4,reasoning={effort:"low"}}={}){
  const base={method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","HTTP-Referer":"https://github.com/mmdzov/rishekav-content-pipeline","X-Title":"Rishekav"}};
  let last,nextTokenBudget=max_tokens,jsonModeActive=jsonMode;
  for(let attempt=0;attempt<maxAttempts;attempt++){
   const tokenBudget=nextTokenBudget;
   const body={model:model.id,messages,max_tokens:tokenBudget,temperature:.55,provider:{allow_fallbacks:false}};
   if(jsonModeActive)body.response_format={type:"json_object"};
-  body.reasoning={effort:"low"};
+  body.reasoning=reasoning;
   try{
    console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,model:model.id,timeout_ms:timeoutMs,max_tokens:tokenBudget ,reasoning_effort:"low",json_mode:jsonModeActive,provider_fallbacks:false}));
    const d=await req(OR+"/chat/completions",{...base,body:JSON.stringify(body)},"OpenRouter inference",timeoutMs);
@@ -192,7 +192,7 @@ let rv,reviewerModel,reviewerIsPrimary=false,lastReviewerError;
 for (const candidate of reviewerModels) {
   try {
     const primary = candidate.id === APPROVED_REVIEWER_MODELS[0];
-    const result = await infer(reviewerPrompt,3500,{jsonMode:primary,model:candidate,timeoutMs:90000,maxAttempts:2});
+    const result = await infer(reviewerPrompt,3500,{jsonMode:primary,model:candidate,timeoutMs:90000,maxAttempts:2,reasoning:primary?{effort:"low"}:{effort:"low",max_tokens:512,exclude:true}});
     reviewerModel=candidate;
     reviewerIsPrimary=primary;
     rv=result;
