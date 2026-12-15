@@ -1,0 +1,87 @@
+name: Render and QA a specific approved Notion post (no publishing)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/render-notion-qa.yml"
+  workflow_dispatch:
+    inputs:
+      page_id:
+        description: "Notion content page ID (must already be approved for publication)"
+        type: string
+        required: true
+        default: "4375db9b-2d46-81ac-bfb1-e59416f1a98b"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-notion-render-qa
+  cancel-in-progress: false
+
+jobs:
+  render-and-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Require main branch and valid page ID
+        env:
+          NOTION_PAGE_ID: ${{ inputs.page_id || '4375db9b-2d46-81ac-bfb1-e59416f1a98b' }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Notion render QA must run from main."
+            exit 1
+          fi
+          if ! [[ "$NOTION_PAGE_ID" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "A valid Notion page ID is required."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Check and test pipeline
+        run: |
+          node --check src/fetch-notion.mjs
+          node --check src/render.mjs
+          node --check src/validate.mjs
+          node --test
+
+      - name: Fetch approved Notion payload (read-only)
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ inputs.page_id || '4375db9b-2d46-81ac-bfb1-e59416f1a98b' }}
+          EXPECTED_CONTENT_STATUS: "آماده انتشار"
+        run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Render carousel
+        run: npm run render -- --input /tmp/rishekav-notion-post.json --out dist
+
+      - name: Validate JPEG output
+        run: npm run validate -- --dir dist
+
+      - name: Include exact source payload in audit artifact
+        run: cp /tmp/rishekav-notion-post.json dist/post-payload.json
+
+      - name: Upload render and QA evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rishekav-notion-render-qa-${{ github.run_id }}
+          path: |
+            dist/render-report.json
+            dist/qa-report.json
+            dist/post-payload.json
+            dist/*.jpg
+          if-no-files-found: ignore
+          retention-days: 14

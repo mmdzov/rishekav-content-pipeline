@@ -57,43 +57,48 @@ Canvas: 1080×1350 (4:5). RTL. Warm Editorial.
 See `fixtures/post-01.json`. Each slide has `type` (`cover` or `content`), `title`, optional `body` and `eyebrow`, and optional `visual` data. The caption is stored separately and is used for future publication work, not rendered onto slides.
 
 
-## OpenRouter daily content line (0.3.0)
+## ChatGPT-led content workflow
 
-The scheduled workflow `.github/workflows/daily-content.yml` creates one new carousel per run at eight UTC times per day (06:15, 08:15, 10:15, 12:15, 14:15, 16:15, 18:15, 20:15). Scheduled runs publish automatically only after every gate passes. Manual dispatch defaults to a non-publishing render/QA run; publication requires explicitly setting `publish=true`.
+Content ideation, research, writing and editorial approval are owned by ChatGPT. GitHub is limited to deterministic rendering, technical QA, guarded publishing and metrics collection. Notion remains the source of truth.
 
-### Required repository secrets
+### Content handoff contract
 
-- `OPENROUTER_API_KEY`: API key created by the owner in OpenRouter.
-- `NOTION_API_KEY`: existing dedicated Notion API token.
-- `WINDSOR_API_KEY`: existing Windsor.ai key.
+1. ChatGPT creates/updates a content record in the Notion database and links claim-level research records in the research database.
+2. Every material claim must have traceable source evidence, evidence type (full text vs abstract), limitations and a defensible interpretation. A model-generated source mapping is not itself proof of support.
+3. At least three usable and relevant sources are required. Abstracts must never be represented as full text. Unsupported claims block approval.
+4. The renderer payload is stored as exactly one JSON code block containing `postId`, `title`, `caption` and `slides`.
+5. After ChatGPT's editorial approval, the content status is set to `در حال تولید`.
+6. Manually dispatch `.github/workflows/render-approved-content.yml` from `main` with the Notion `page_id`. It accepts only `در حال تولید`, fetches the unique payload, renders JPEGs, validates output, and marks the Notion page `آماده انتشار` only after the matching render report and passing QA report are verified.
+7. Publishing remains a separate manual action through `.github/workflows/publish.yml`. It requires the approved Notion state and publication lock. It is not triggered by rendering.
+8. Metrics checkpoints (24h, 72h, 7d) remain scheduled in GitHub Actions and stored in Notion; ChatGPT performs interpretation and feeds findings into future editorial decisions.
 
-Never paste a key into chat, commit it, put it in a workflow input, or print it in logs. Add it under GitHub repository Settings → Secrets and variables → Actions → New repository secret. The generator needs the Notion integration to have access to the content data source.
+### Required GitHub repository secrets
 
-### Hard free-only policy
+- `NOTION_API_KEY`: dedicated Notion API token shared with the content and research databases.
+- `WINDSOR_API_KEY`: Windsor.ai key for the connected Instagram account.
 
-- Inference uses an explicit allowlist of model IDs; it never delegates model choice to `openrouter/free`.
-- The currently approved candidate is `meta/muse-ember-1.1:free`. It is eligible only while the live catalog confirms the exact ID, `:free` suffix, zero input/output prices, text input/output, and at least 16K context.
-- Every inference response must report the exact selected model ID. Provider fallbacks are disabled, so the request cannot silently move to another provider/model.
-- The allowlist is a conservative operational gate, not a claim that a model is permanently reliable. Provider outages or an unavailable approved model stop the run; they do not trigger an untested model or paid fallback.
-- Free-model selection is not the same as quality certification. Keep editorial review, source verification, render and JPEG QA as mandatory gates.
-- No paid fallback, credit purchase, plan upgrade, or automatic top-up is configured.
-- The free-model tier is subject to provider availability and daily request caps. The current documented limit for accounts with less than $10 lifetime credits purchased is 50 free-model requests/day and 20/minute. Eight posts with one generation and one independent review use at least 16 requests/day before retries or other usage; daily quota exhaustion stops generation rather than switching to paid models.
+Do not put tokens in source code, workflow inputs, logs or chat. Do not reuse the ChatGPT Notion connector credential as a GitHub Actions secret.
 
-### Research, review and publication gates
+### Retained GitHub responsibilities
 
-1. Read recent Notion titles to reduce repetition.
-2. Generate one Persian carousel and structured research record.
-3. Require 3–6 HTTPS sources; fetch public HTML/text excerpts with redirect checks. A reachable source is not proof of a claim.
-4. Run a separate second-pass model review against the supplied excerpts. This is an automated quality filter, not a guarantee of scientific correctness.
-5. Create a Notion content record with claims, sources, evidence excerpts, counterpoints, limitations, reviewer verdict and the exact renderer JSON.
-6. Mark the page `در حال تولید` until Playwright render and JPEG validation pass. Only then mark it `آماده انتشار`.
-7. The existing publisher acquires the Notion publication lock, uploads images to Windsor, publishes, records media identifiers and creates metrics checkpoints. Failed or ambiguous publication is not retried blindly.
+- `src/render.mjs`: Playwright rendering, Persian RTL, fonts and visual layout checks.
+- `src/validate.mjs`: JPEG dimensions, file size and slide-count validation.
+- `src/fetch-notion.mjs`: strict retrieval of exactly one valid renderer payload; default expected status remains `آماده انتشار` for the publisher, while the render workflow explicitly expects `در حال تولید`.
+- `src/mark-ready.mjs`: checks payload identity, slide count, 1080×1350 render report and successful JPEG QA before transitioning the page to `آماده انتشار`.
+- `src/publish-instagram.mjs`: separate Windsor publication with a Notion lock and ambiguous-failure protection.
+- `src/metrics-queue-worker.mjs`: scheduled 24h/72h/7d metrics collection and reconciliation.
 
-Rejected content is saved as `نیازمند بازنگری` and is not published. Renderer or QA failures leave content in `در حال تولید`, not ready for publication.
+### Migration safeguards
 
-### Limitations and owner controls
+- The old GitHub-side OpenRouter generation and eight-times-daily auto-publishing workflow are removed from the active workflow set in this migration branch.
+- The old generator source and tests are retained temporarily for audit/history; they are not the active content path.
+- No minimum-source, editorial, visual-QA or publication-lock gate is relaxed.
+- No paid model fallback or new paid service is introduced.
+- Do not merge this migration until the new render workflow passes CI and a real Notion page in status `در حال تولید` completes render/QA without publishing.
 
-- Research is generated by a language model and source excerpts are checked for reachability and reviewed in a separate second-pass inference. The free router may select the same model again, so this is not guaranteed independent-model or expert verification. High-stakes or disputed claims require human review.
-- Eight daily posts is the requested operating target, not a guaranteed delivery SLA. Provider outages, quota exhaustion, source failures, QA failures, Notion rate limits or Windsor failures will reduce the number published.
-- The repository is public. Generated audit artifacts are retained for 7 days and may contain generated content; do not put private personal data or confidential source material into prompts.
-- No paid services, new storage provider, or changes to brand identity are introduced by this workflow.
+
+## Daily approved-content queue
+
+The scheduled workflow `.github/workflows/daily-approved-publisher.yml` checks the existing Notion content data source once per day (16:15 UTC / 19:45 Asia/Tehran). It selects at most the oldest page whose editorial status is `آماده انتشار` and publication status is `آماده`, with no recorded media ID or permalink. It then fetches that page, renders and validates every JPEG, and delegates publication to the existing Windsor publisher with its Notion publication lock. Only one carousel can be published by this schedule per day. An empty queue is a successful no-op. Failed or ambiguous publication is moved to `نیازمند بررسی` and must never be retried blindly.
+
+The workflow requires the existing repository Actions secrets `NOTION_API_KEY` and `WINDSOR_API_KEY`. New Notion records created by the connected integration in the existing content data source are eligible; no per-page sharing action is part of this queue workflow. Manual dispatch may optionally specify one exact page ID, but it still passes all editorial, render, QA, and publication-lock checks. Scheduled publishing is fail-closed by default: the daily job runs only after the repository variable `RISHEKAV_DAILY_PUBLISHING_ENABLED` is explicitly set to `true`. Manual dispatch remains an intentional, owner-initiated publication action. The publisher also rejects any page that already contains a media ID or Instagram permalink.

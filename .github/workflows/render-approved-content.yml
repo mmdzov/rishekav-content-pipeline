@@ -1,0 +1,101 @@
+name: Render ChatGPT-approved Rishekav content
+
+on:
+  workflow_dispatch:
+    inputs:
+      page_id:
+        description: "Notion content page ID in status در حال تولید"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-render-approved-content
+  cancel-in-progress: false
+
+jobs:
+  render-and-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Require main branch
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Approved-content rendering must run from main; received $GITHUB_REF."
+            exit 1
+          fi
+          if [ -z "$NOTION_PAGE_ID" ]; then
+            echo "Notion page ID is required."
+            exit 1
+          fi
+        env:
+          NOTION_PAGE_ID: ${{ inputs.page_id }}
+
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: |
+          node --check src/fetch-notion.mjs
+          node --check src/mark-ready.mjs
+          node --check src/render.mjs
+          node --check src/validate.mjs
+          node --test
+
+      - name: Fetch ChatGPT-approved Notion payload
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ inputs.page_id }}
+          EXPECTED_CONTENT_STATUS: "در حال تولید"
+        run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
+
+      - name: Cache Playwright browser
+        id: playwright-cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-1.57.0-chromium-v2
+
+      - name: Install Chromium system dependencies
+        run: npx playwright install-deps chromium
+
+      - name: Install Chromium browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+
+      - name: Render
+        run: npm run render -- --input /tmp/rishekav-notion-post.json --out dist
+
+      - name: Validate JPEG output
+        run: npm run validate -- --dir dist
+
+      - name: Include exact payload in audit artifact
+        run: cp /tmp/rishekav-notion-post.json dist/post-payload.json
+
+      - name: Mark ready only after render and QA
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ inputs.page_id }}
+          DIST_DIR: dist
+        run: node src/mark-ready.mjs
+
+      - name: Upload render evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rishekav-approved-render-${{ github.run_id }}
+          path: |
+            dist/render-report.json
+            dist/qa-report.json
+            dist/post-payload.json
+            dist/*.jpg
+          if-no-files-found: ignore
+          retention-days: 14
