@@ -1,3 +1,23 @@
+export const APPROVED_FREE_MODELS = Object.freeze([
+  "meta/muse-ember-1.1:free"
+]);
+
+export function selectApprovedFreeModel(catalog, allowlist = APPROVED_FREE_MODELS) {
+  const allowed = new Set(allowlist);
+  const models = Array.isArray(catalog?.data) ? catalog.data : [];
+  const candidates = models.filter(model => {
+    if (!allowed.has(model?.id)) return false;
+    if (!String(model.id).endsWith(":free")) return false;
+    if (Number(model.pricing?.prompt) !== 0 || Number(model.pricing?.completion) !== 0) return false;
+    const input = model.architecture?.input_modalities || [];
+    const output = model.architecture?.output_modalities || [];
+    if (!input.includes("text") || !output.includes("text")) return false;
+    if (Number(model.context_length || 0) < 16000) return false;
+    return true;
+  });
+  return candidates[0] || null;
+}
+
 export function nextInferenceTokenBudget(current,details={}){
  const budget=Math.max(1,Number(current)||1);
  const message=String(details.errorMessage||"");
