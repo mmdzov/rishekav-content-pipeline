@@ -1,6 +1,8 @@
 name: Rishekav daily content generation and QA
 
 on:
+  push:
+    branches: [ops/verify-lightning-screening-20261215]
   schedule:
     - cron: "0 8 * * *"
   workflow_dispatch:
