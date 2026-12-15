@@ -27,7 +27,7 @@ async function infer(messages,max_tokens,{jsonMode=false,model=selectedModel,tim
   body.reasoning={effort:"low"};
   try{
    console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,model:model.id,timeout_ms:timeoutMs,max_tokens:tokenBudget ,reasoning_effort:"low",json_mode:jsonModeActive,provider_fallbacks:false}));
-   const d=await req(OR+"/chat/completions",{...base,body:JSON.stringify(body)},"OpenRouter inference",120000);
+   const d=await req(OR+"/chat/completions",{...base,body:JSON.stringify(body)},"OpenRouter inference",timeoutMs);
    if(d.error){
     const e=Error("OpenRouter generation error: "+String(d.error.message||"unknown").slice(0,200));
     e.status=Number(d.error.code)||null;e.metadata=d.error.metadata||{};throw e;
