@@ -58,7 +58,8 @@ test("selects a distinct explicitly approved zero-priced reviewer model", () => 
  const catalog={data:[generator,reviewer]};
  assert.equal(selectIndependentReviewerModel(catalog,generator.id)?.id,reviewer.id);
  assert.equal(selectIndependentReviewerModel({data:[generator]},generator.id),null);
- assert.equal(selectIndependentReviewerModel(catalog,reviewer.id,APPROVED_FREE_MODELS),null);
+ assert.equal(selectIndependentReviewerModel({data:[reviewer]},reviewer.id),null);
+ assert.equal(selectIndependentReviewerModel(catalog,generator.id,APPROVED_FREE_MODELS),null);
 });
 
 test("reviewer selection rejects paid or non-text reviewer endpoints", () => {
