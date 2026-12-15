@@ -19,7 +19,9 @@ const response = await fetch(`https://api.notion.com/v1/data_sources/${dataSourc
     filter: {
       and: [
         { property: "وضعیت", status: { equals: "آماده انتشار" } },
-        { property: "وضعیت انتشار", select: { equals: "آماده" } }
+        { property: "وضعیت انتشار", select: { equals: "آماده" } },
+        { property: "شناسه رسانه", rich_text: { is_empty: true } },
+        { property: "لینک انتشار", url: { is_empty: true } }
       ]
     },
     sorts: [{ timestamp: "created_time", direction: "ascending" }],
