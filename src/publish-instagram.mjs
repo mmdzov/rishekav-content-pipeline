@@ -287,7 +287,7 @@ try {
   let permalink = findInstagramPermalink(publishResult.data ?? publishResult);
   if (!mediaId || !permalink) {
     console.error("Windsor returned incomplete publication metadata; attempting exact read-only reconciliation.");
-    const reconciled = await reconcilePublishedPost(payload.caption, publishAttemptedAt);
+    const reconciled = await reconcilePublishedPost(payload.caption, publishAttemptedAt, expectedMediaType);
     if (reconciled) {
       mediaId = reconciled.mediaId;
       permalink = reconciled.permalink;
