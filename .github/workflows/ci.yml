@@ -55,7 +55,7 @@ jobs:
         run: node --test
 
   queue-preflight:
-    if: ${{ github.event_name == 'push' && contains(github.event.head_commit.modified, '.github/workflows/queue-preflight.yml') }}
+    if: ${{ github.event_name == 'push' && (contains(github.event.head_commit.added, '.github/workflows/queue-preflight.yml') || contains(github.event.head_commit.modified, '.github/workflows/queue-preflight.yml')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
