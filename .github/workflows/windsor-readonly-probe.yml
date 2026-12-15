@@ -63,10 +63,10 @@ jobs:
         env:
           WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
           WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
-          WINDSOR_MEDIA_ID: ${{ inputs.media_id }}
-          WINDSOR_EXPECTED_PERMALINK: ${{ inputs.expected_permalink }}
-          WINDSOR_DATE_FROM: ${{ inputs.date_from }}
-          WINDSOR_DATE_TO: ${{ inputs.date_to }}
+          WINDSOR_MEDIA_ID: ${{ inputs.media_id || '18121627835111534' }}
+          WINDSOR_EXPECTED_PERMALINK: ${{ inputs.expected_permalink || 'https://www.instagram.com/p/Dg8QOs4lvqh/' }}
+          WINDSOR_DATE_FROM: ${{ inputs.date_from || '2026-12-14' }}
+          WINDSOR_DATE_TO: ${{ inputs.date_to || '2026-12-14' }}
         run: node src/windsor-readonly-probe.mjs
 
       - name: Upload sanitized diagnostic report

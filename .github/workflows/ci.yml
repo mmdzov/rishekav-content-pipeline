@@ -21,6 +21,10 @@ on:
       - "tests/**"
       - "package.json"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/render-notion-qa.yml"
+      - ".github/workflows/render-approved-content.yml"
+      - ".github/workflows/daily-approved-publisher.yml"
+      - ".github/workflows/windsor-readonly-probe.yml"
 
 permissions:
   contents: read
