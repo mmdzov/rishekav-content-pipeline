@@ -11,8 +11,6 @@ A ChatGPT-led Persian content workflow. Notion is the source of truth for ideas,
 - **GitHub Actions:** render, JPEG validation, publication locking, Windsor upload/publish, and scheduled metrics checkpoints.
 - **Windsor.ai:** connected Instagram account for carousel media upload, publication, and read-only metrics retrieval.
 
-The legacy GitHub-side OpenRouter content generator is not part of the active production path.
-
 ## Active workflows
 
 | Workflow | Purpose |
@@ -21,10 +19,21 @@ The legacy GitHub-side OpenRouter content generator is not part of the active pr
 | `.github/workflows/render.yml` | Fixture-based rendering regression on pushes |
 | `.github/workflows/render-notion-qa.yml` | Read-only render/QA of an approved Notion page; no publishing |
 | `.github/workflows/render-approved-content.yml` | Manual render/QA for a page in `در حال تولید`, then mark it ready |
+| `.github/workflows/daily-content-generator.yml` | Generate one candidate per day using the free-only OpenRouter policy, research/review it, render and QA it, then mark ready only after passing checks |
 | `.github/workflows/daily-approved-publisher.yml` | Publish at most one oldest eligible approved item per day |
 | `.github/workflows/publish.yml` | Manual publication of an explicitly selected page |
 | `.github/workflows/windsor-readonly-probe.yml` | Read-only Windsor account/media identity check |
 | `.github/workflows/queue-preflight.yml` | Read-only check of the Notion publication queue |
+
+## Daily content generation and publishing
+
+The content generator runs daily at **08:00 UTC / 11:30 Asia/Tehran**. It first checks whether an approved post is already waiting for publication; if so, it skips generation to avoid creating a backlog.
+
+When the queue is empty, it uses the exact zero-priced OpenRouter model allowlist with provider fallbacks disabled, generates one Persian carousel, retrieves and validates source evidence, and performs a separate editorial review pass. A rejected candidate is saved to Notion as `نیازمند بازنگری` / `نیازمند بررسی` and is never marked ready. A passing candidate is rendered and JPEG-validated; only then does `src/mark-ready.mjs` move it to `آماده انتشار`.
+
+The publisher runs separately at **16:15 UTC / 19:45 Asia/Tehran** and publishes at most one oldest eligible item. Generation and publication therefore remain separate fail-closed stages.
+
+Required additional secret: `OPENROUTER_API_KEY`. The generator enforces an exact allowlist of zero-priced models and disables provider fallbacks; no paid model fallback is permitted.
 
 ## Daily publishing
 

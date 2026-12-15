@@ -1,0 +1,114 @@
+name: Rishekav daily content generation and QA
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Optional topic; leave empty for automatic topic selection"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-daily-content-generation
+  cancel-in-progress: false
+
+jobs:
+  generate-review-render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install locked dependencies
+        run: npm install
+
+      - name: Syntax checks and unit tests
+        run: |
+          node --check src/generate-post.mjs
+          node --check src/source-evidence.mjs
+          node --check src/content-guards.mjs
+          node --check src/mark-ready.mjs
+          node --check src/check-generation-lock.mjs
+          node --test
+
+      - name: Check approved publication queue
+        id: queue
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+        run: node src/pick-publish-queue.mjs
+
+      - name: Skip generation while approved content is waiting
+        if: ${{ steps.queue.outputs.has_candidate == 'true' }}
+        run: echo "An approved post is already waiting for publication; avoid building a backlog."
+
+      - name: Check for an unfinished render/QA candidate
+        id: generation_guard
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+        run: node src/check-generation-lock.mjs
+
+      - name: Skip generation while an earlier candidate is unfinished
+        if: ${{ steps.generation_guard.outputs.has_in_progress == 'true' }}
+        run: echo "An earlier candidate is still in production; recover its render/QA before creating another."
+
+      - name: Generate, research, and review one new post
+        id: generation
+        if: ${{ steps.queue.outputs.has_candidate != 'true' && steps.generation_guard.outputs.has_in_progress != 'true' }}
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          TOPIC: ${{ github.event.inputs.topic || '' }}
+        run: |
+          if [ -n "$TOPIC" ]; then
+            node src/generate-post.mjs --topic "$TOPIC" --out /tmp/rishekav-generated-post.json
+          else
+            node src/generate-post.mjs --out /tmp/rishekav-generated-post.json
+          fi
+
+      - name: Install Chromium
+        if: ${{ steps.generation.outputs.ready == 'true' }}
+        run: npx playwright install --with-deps chromium
+
+      - name: Render and validate approved candidate
+        if: ${{ steps.generation.outputs.ready == 'true' }}
+        run: |
+          npm run render -- --input /tmp/rishekav-generated-post.json --out dist
+          cp /tmp/rishekav-generated-post.json dist/post-payload.json
+          npm run validate -- --dir dist
+
+      - name: Mark content ready only after render and JPEG QA
+        if: ${{ steps.generation.outputs.ready == 'true' }}
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ steps.generation.outputs.page_id }}
+        run: node src/mark-ready.mjs
+
+      - name: Record reviewer rejection without bypassing editorial gate
+        if: ${{ steps.generation.outputs.ready == 'false' }}
+        run: echo "The generated candidate was saved to Notion for revision; it was not marked ready and cannot be published."
+
+      - name: Collect generation and QA evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          for file in /tmp/rishekav-generated-post.json /tmp/rishekav-review.json dist/render-report.json dist/qa-report.json; do
+            if [ -f "$file" ]; then cp "$file" evidence/; fi
+          done
+
+      - name: Upload generation and QA evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rishekav-daily-content-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: ignore
+          retention-days: 30
