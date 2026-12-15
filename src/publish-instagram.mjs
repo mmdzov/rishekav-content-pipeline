@@ -156,6 +156,12 @@ try {
   if (publishStatus !== "آماده") {
     throw new Error(`Publish lock rejected: expected "آماده", found "${publishStatus || "missing"}". Never reset this automatically.`);
   }
+  const existingMediaId = page.properties?.["شناسه رسانه"]?.rich_text
+    ?.map((part) => part.plain_text ?? part.text?.content ?? "").join("").trim() ?? "";
+  const existingPermalink = page.properties?.["لینک انتشار"]?.url?.trim() ?? "";
+  if (existingMediaId || existingPermalink) {
+    throw new Error("Duplicate-publication guard rejected this page: a media ID or Instagram permalink is already recorded.");
+  }
   const payloadPath = path.join(dist, "post-payload.json");
   const payload = JSON.parse(await fs.readFile(payloadPath, "utf8"));
   validateCarouselPayload(payload);
