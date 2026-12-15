@@ -7,6 +7,7 @@ on:
       - "test/**"
       - ".github/workflows/metrics-queue.yml"
       - ".github/workflows/metrics-queue-tests.yml"
+      - ".github/workflows/daily-content-generator.yml"
       - ".github/workflows/daily-content.yml"
       - ".github/workflows/daily-approved-publisher.yml"
   push:
@@ -16,6 +17,7 @@ on:
       - "test/**"
       - ".github/workflows/metrics-queue.yml"
       - ".github/workflows/metrics-queue-tests.yml"
+      - ".github/workflows/daily-content-generator.yml"
 
 permissions:
   contents: read
