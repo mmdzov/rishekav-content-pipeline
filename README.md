@@ -66,6 +66,7 @@ Windsor upload URLs expire, so upload and publication occur in the same workflow
 ## Required GitHub Actions secrets
 
 - `NOTION_API_KEY`: dedicated Notion API token shared with the content and research data sources.
+- `OPENROUTER_API_KEY`: inference key for the free-only content generation workflow; the source code enforces zero-priced model allowlisting and disables provider fallbacks.
 - `WINDSOR_API_KEY`: Windsor.ai key for the connected Instagram account.
 
 The Instagram account ID is pinned in the workflows. Never put tokens in source code, workflow inputs, logs, or chat. Do not reuse the ChatGPT Notion connector credential as the GitHub Actions secret.
