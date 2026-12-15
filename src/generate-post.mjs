@@ -17,14 +17,14 @@ console.log(JSON.stringify({event:"model_selection",approved_models:APPROVED_FRE
 if(!selectedModel)throw Error("No approved zero-priced text model is currently available; stop without router selection or paid fallback.");
 async function infer(messages,max_tokens,{jsonMode=false}={}){
  const base={method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","HTTP-Referer":"https://github.com/mmdzov/rishekav-content-pipeline","X-Title":"Rishekav"}};
- let last,nextTokenBudget=max_tokens,jsonModeActive=jsonMode,reasoningActive=true;
+ let last,nextTokenBudget=max_tokens,jsonModeActive=jsonMode;
  for(let attempt=0;attempt<4;attempt++){
   const tokenBudget=nextTokenBudget;
   const body={model:selectedModel.id,messages,max_tokens:tokenBudget,temperature:.55,provider:{allow_fallbacks:false}};
   if(jsonModeActive)body.response_format={type:"json_object"};
-  body.reasoning=reasoningActive?{effort:"none"}:{enabled:false};
+  body.reasoning={effort:"low"};
   try{
-   console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,model:selectedModel.id,timeout_ms:120000,max_tokens:tokenBudget,reasoning_effort:reasoningActive?"none":"disabled",json_mode:jsonModeActive,provider_fallbacks:false}));
+   console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,model:selectedModel.id,timeout_ms:120000,max_tokens:tokenBudget ,reasoning_effort:"low",json_mode:jsonModeActive,provider_fallbacks:false}));
    const d=await req(OR+"/chat/completions",{...base,body:JSON.stringify(body)},"OpenRouter inference",120000);
    if(d.error){
     const e=Error("OpenRouter generation error: "+String(d.error.message||"unknown").slice(0,200));
@@ -43,10 +43,7 @@ async function infer(messages,max_tokens,{jsonMode=false}={}){
    last=Error("OpenRouter returned no assistant text (finish_reason="+(choice?.finish_reason||"missing")+", generation_id="+(d.id||"unknown")+")");
    last.name="EmptyModelResponse";
    const reasoningExhausted=choice?.finish_reason==="length"||(Number.isFinite(Number(details.reasoning_tokens))&&Number(details.reasoning_tokens)>=tokenBudget*.5);
-   if(reasoningExhausted&&reasoningActive){
-    reasoningActive=false;
-    console.warn(JSON.stringify({event:"openrouter_retry_strategy",attempt:attempt+1,action:"disable_reasoning",reason:"empty_response_or_reasoning_token_exhaustion"}));
-   }
+
    nextTokenBudget=nextInferenceTokenBudget(tokenBudget,{kind:"empty",finishReason:choice?.finish_reason,reasoningTokens:details.reasoning_tokens});
    if(attempt===3)throw last;
    const delay=Math.min(30000,3000*(2**attempt));
@@ -54,12 +51,7 @@ async function infer(messages,max_tokens,{jsonMode=false}={}){
    await new Promise(resolve=>setTimeout(resolve,delay));
   }catch(e){
    last=e;
-   if(e.name==="TimeoutError"&&reasoningActive){
-    reasoningActive=false;
-    console.warn(JSON.stringify({event:"openrouter_retry_strategy",attempt:attempt+1,action:"disable_reasoning",reason:"inference_timeout"}));
-   }
-   const compatibility=unsupportedInferenceParameter({status:e.status,message:e.message,jsonMode:jsonModeActive,reasoning:reasoningActive});
-   if(compatibility==="disable_reasoning")reasoningActive=false;
+   const compatibility=unsupportedInferenceParameter({status:e.status,message:e.message,jsonMode:jsonModeActive});
    else if(compatibility==="disable_json_mode")jsonModeActive=false;
    const adjustedBudget=nextInferenceTokenBudget(tokenBudget,{status:e.status,errorMessage:e.message});
    const budgetAdjusted=adjustedBudget!==tokenBudget;
