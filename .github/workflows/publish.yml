@@ -1,12 +1,14 @@
 name: Publish approved Rishekav carousel
 
 on:
+  schedule:
+    - cron: '15 16 * * *'
   workflow_dispatch:
     inputs:
       page_id:
         description: "Approved Notion content page ID"
         type: string
-        required: true
+        required: false
         default: ""
 
 permissions:
@@ -32,13 +34,27 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Fetch approved content from Notion
+      - name: Select oldest approved item from Notion queue
+        id: queue
+        if: ${{ inputs.page_id == '' }}
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
-          NOTION_PAGE_ID: ${{ inputs.page_id }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+        run: node src/pick-publish-queue.mjs
+
+      - name: Skip safely when no approved content is queued
+        if: ${{ inputs.page_id == '' && steps.queue.outputs.has_candidate != 'true' }}
+        run: echo "No eligible approved post is waiting; nothing will be published."
+
+      - name: Fetch approved content from Notion
+        if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ inputs.page_id || steps.queue.outputs.page_id }}
         run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
 
       - name: Cache Playwright browser
+        if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
         id: playwright-cache
         uses: actions/cache@v5
         with:
@@ -46,24 +62,30 @@ jobs:
           key: ${{ runner.os }}-playwright-1.57.0-chromium-v2
 
       - name: Install Chromium system dependencies
+        if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
         run: npx playwright install-deps chromium
 
       - name: Install Chromium browser
+        if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
         run: npx playwright install chromium
 
       - name: Render approved Notion payload
+        if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
         run: npm run render -- --input /tmp/rishekav-notion-post.json --out dist
 
       - name: Include exact approved payload in private artifact
+        if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
         run: cp /tmp/rishekav-notion-post.json dist/post-payload.json
 
       - name: Validate output
+        if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
         run: npm run validate -- --dir dist
 
       - name: Publish to Instagram with Notion lock
+        if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
-          NOTION_PAGE_ID: ${{ inputs.page_id }}
+          NOTION_PAGE_ID: ${{ inputs.page_id || steps.queue.outputs.page_id }}
           WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
           WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
           GITHUB_RUN_ID: ${{ github.run_id }}
