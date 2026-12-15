@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validate, parseJson, validFreeModel, normalizeVisuals } from "../src/content-guards.mjs";
+import { validate, parseJson, validFreeModel, normalizeVisuals, findUnexpectedScripts, validatePersianLanguage } from "../src/content-guards.mjs";
 const post={title:"عنوان آزمایشی معتبر",caption:"این یک کپشن آموزشی آزمایشی با دعوت به تعامل است.",category:"فلسفه و تفکر نقادانه",goal:"تحلیل",slides:[{type:"cover",title:"کاور"},...Array.from({length:5},(_,i)=>({type:"content",title:"اسلاید "+i}))],research:{claims:[{id:"C1"},{id:"C2"}],sources:[{title:"A",url:"https://a.example",claims_supported:["C1"]},{title:"B",url:"https://b.example",claims_supported:["C2"]},{title:"C",url:"https://c.example",claims_supported:["C1"]}]}};
 test("validates carousel",()=>assert.equal(validate(post).slides.length,6));
 test("blocks unverified model",()=>assert.equal(validFreeModel("paid-model",new Set(["x:free"])),false));
@@ -51,4 +51,29 @@ test("does not allow fewer than three verified sources to pass the count gate",a
  const p=structuredClone(post);
  const result=retainVerifiedSources(p,new Set(["A","B"]));
  assert.equal(result.verifiedSources,2);
+});
+
+test("detects Hindi and Hebrew contamination in reader-facing copy",()=>{
+ const p=structuredClone(post);
+ p.slides[1].body="این متن دارای واژه कलंक و עייפות است.";
+ const issues=findUnexpectedScripts(p);
+ assert.equal(issues.length,1);
+ assert.equal(issues[0].path,"slides[1].body");
+ assert.throws(()=>validatePersianLanguage(p),/Unexpected non-Persian scripts/);
+});
+
+test("allows established English technical terms in Persian copy",()=>{
+ const p=structuredClone(post);
+ p.title="تحلیل سیستم و Just Culture در سازمان";
+ p.slides[1].body="این چارچوب به Psychological Safety و یادگیری تیمی می‌پردازد.";
+ assert.deepEqual(findUnexpectedScripts(p),[]);
+ assert.equal(validatePersianLanguage(p),p);
+});
+
+test("checks visual labels as reader-facing text",()=>{
+ const p=structuredClone(post);
+ p.slides[1].visual={type:"grid",items:[{title:"خطای فعال",label:"עייפות"}]};
+ const issues=findUnexpectedScripts(p);
+ assert.equal(issues.length,1);
+ assert.equal(issues[0].path,"slides[1].visual.items[0].label");
 });
