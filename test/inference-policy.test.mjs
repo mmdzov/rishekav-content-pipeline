@@ -8,11 +8,11 @@ test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(12000,{status:503}),12000);
 });
 
-test("increases budget only when empty output indicates token exhaustion",()=>{
- assert.equal(nextInferenceTokenBudget(7500,{kind:"empty",finishReason:"length"}),15000);
- assert.equal(nextInferenceTokenBudget(4000,{kind:"empty",reasoningTokens:3900}),12000);
+test("reduces budget when empty output indicates reasoning or token exhaustion",()=>{
+ assert.equal(nextInferenceTokenBudget(12000,{kind:"empty",finishReason:"length"}),9000);
+ assert.equal(nextInferenceTokenBudget(12000,{kind:"empty",reasoningTokens:7000}),9000);
  assert.equal(nextInferenceTokenBudget(4000,{kind:"empty",finishReason:"stop",reasoningTokens:100}),4000);
- assert.equal(nextInferenceTokenBudget(12000,{kind:"empty",finishReason:"length"}),16000);
+ assert.equal(nextInferenceTokenBudget(7000,{kind:"empty",finishReason:"length"}),6000);
 });
 
 test("reduces budget after explicit context or max-token rejection",()=>{
