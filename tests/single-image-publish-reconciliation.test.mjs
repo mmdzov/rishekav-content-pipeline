@@ -20,3 +20,5 @@ test("does not mistake an image post for a carousel", () => {
 test("retains carousel reconciliation behavior", () => {
   assert.equal(findExactPublishedPost([row("CAROUSEL_ALBUM")], "exact caption", attempted, Date.parse("2026-12-16T10:03:00.000Z")).length, 1);
 });
+
+// Format-specific recovery is intentionally strict to prevent duplicate retries.
