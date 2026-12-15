@@ -76,8 +76,8 @@ test("scoring fails closed on a wrong, missing, or unexpected decision", () => {
   const good = { reviews: REVIEWER_PROBE_CASES.map(item => ({
     id: item.id,
     decision: item.expected,
-    issues: item.expected === "REJECT" ? [{ severity: "major", description: "Issue." }] : [],
-    summary: "Reviewed."
+    issues: item.expected === "REJECT" ? [{ severity: "major", description: item.language === "fa" ? "ادعا با شواهد ارائه‌شده سازگار نیست." : "The claim is unsupported by the supplied evidence." }] : [],
+    summary: item.language === "fa" ? "ادعا با شواهد ارائه‌شده بررسی شد." : "The claim was checked against the supplied evidence."
   })) };
   assert.equal(scoreReviewerProbe(good).passed, true);
   const altered = structuredClone(good);
@@ -95,7 +95,7 @@ test("a completed diagnostic with zero passing candidates exits successfully", a
 
 
 test("expanded suite checks causality, small samples, contradictory evidence, and output language", () => {
-  assert.equal(REVIEWER_PROBE_CASES.length, 16);
+  assert.equal(REVIEWER_PROBE_CASES.length, 18);
   const good = { reviews: REVIEWER_PROBE_CASES.map(item => ({
     id: item.id,
     decision: item.expected,
