@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validate, parseJson, validFreeModel, normalizeVisuals, findUnexpectedScripts, validatePersianLanguage } from "../src/content-guards.mjs";
-const post={title:"عنوان آزمایشی معتبر",caption:"این یک کپشن آموزشی آزمایشی با دعوت به تعامل است.",category:"فلسفه و تفکر نقادانه",goal:"تحلیل",slides:[{type:"cover",title:"کاور"},...Array.from({length:5},(_,i)=>({type:"content",title:"اسلاید "+i}))],research:{claims:[{id:"C1"},{id:"C2"}],sources:[{title:"A",url:"https://a.example",claims_supported:["C1"]},{title:"B",url:"https://b.example",claims_supported:["C2"]},{title:"C",url:"https://c.example",claims_supported:["C1"]}]}};
+import { validate, parseJson, validFreeModel, normalizeVisuals, normalizeSlideTypes, findUnexpectedScripts, validatePersianLanguage } from "../src/content-guards.mjs";
+const post={title:"عنوان آزمایشی معتبر",caption:"این یک کپشن آموزشی آزمایشی با دعوت به تعامل است.",category:"فلسفه و تفکر نقادانه",goal:"تحلیل",slides:[{type:"cover",title:"کاور",body:"متن کاور"},...Array.from({length:5},(_,i)=>({type:"content",title:"اسلاید "+i,body:"متن آزمایشی اسلاید"}))],research:{claims:[{id:"C1",claim:"ادعای نخست"},{id:"C2",claim:"ادعای دوم"}],sources:[{title:"A",url:"https://a.example",claims_supported:["C1"]},{title:"B",url:"https://b.example",claims_supported:["C2"]},{title:"C",url:"https://c.example",claims_supported:["C1"]}],confidence:"medium",research_summary:"خلاصه پژوهش",counterpoints:[],limitations:[]}}};
 test("validates carousel",()=>assert.equal(validate(post).slides.length,6));
 test("blocks unverified model",()=>assert.equal(validFreeModel("paid-model",new Set(["x:free"])),false));
 test("rejects unsupported visual",()=>{const p=structuredClone(post);p.slides[1].visual={type:"chart"};assert.throws(()=>validate(p),/Unsupported visual/);});
@@ -76,4 +76,38 @@ test("checks visual labels as reader-facing text",()=>{
  const issues=findUnexpectedScripts(p);
  assert.equal(issues.length,1);
  assert.equal(issues[0].path,"slides[1].visual.items[0].label");
+});
+
+
+test("normalizes model slide-type drift by position without changing slide content",()=>{
+ const p=structuredClone(post);p.slides[6].type="cover";p.slides[1].type="unexpected";
+ const changes=[];normalizeSlideTypes(p,x=>changes.push(x));
+ assert.equal(p.slides[0].type,"cover");assert.ok(p.slides.slice(1).every(s=>s.type==="content"));
+ assert.equal(changes.length,2);assert.equal(validate(p).slides.length,6);
+});
+
+test("rejects duplicate source URLs and duplicate claim IDs",()=>{
+ const p=structuredClone(post);p.research.sources[1].url=p.research.sources[0].url;
+ assert.throws(()=>validate(p),/Duplicate source URL/);
+ const q=structuredClone(post);q.research.claims[1].id="C1";
+ assert.throws(()=>validate(q),/Duplicate research claim ID/);
+});
+
+test("rejects claims that have no source mapping",()=>{
+ const p=structuredClone(post);p.research.claims.push({id:"C3",claim:"بدون منبع"});
+ assert.throws(()=>validate(p),/no mapped source/);
+});
+
+test("drops visuals with invalid item fields or flow direction",()=>{
+ const p=structuredClone(post);p.slides[1].visual={type:"flow",direction:"diagonal",items:[{title:12}]};
+ const dropped=[];normalizeVisuals(p,x=>dropped.push(x));
+ assert.equal(p.slides[1].visual,undefined);assert.equal(dropped.length,1);
+});
+
+test("parses JSON with braces inside strings and surrounding prose",()=>{
+ assert.deepEqual(parseJson('Here is JSON: {"text":"brace } and { inside","ok":true} done'),{text:"brace } and { inside",ok:true});
+});
+
+test("reports incomplete JSON clearly",()=>{
+ assert.throws(()=>parseJson('{"ok":true'),/incomplete JSON object/);
 });
