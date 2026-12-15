@@ -7,6 +7,11 @@ const TRANSIENT = new Set([408, 429, 500, 502, 503, 504]);
 const GENERATION_IDS = new Set(APPROVED_FREE_MODELS);
 const EXISTING_REVIEWER_IDS = new Set(APPROVED_REVIEWER_MODELS);
 const MIN_CONTEXT = 16000;
+// Initial live shortlist only; this is not the production reviewer allowlist.
+export const REVIEWER_PROBE_SHORTLIST = Object.freeze([
+  "nvidia/nemotron-3.5-super-vl:free",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+]);
 
 // Each case includes the evidence needed to make a bounded decision. The expected
 // result is diagnostic ground truth, not a production editorial policy.
@@ -50,7 +55,7 @@ function candidateScore(model) {
   return score;
 }
 
-export function eligibleReviewerCandidates(catalog, generatorIds = GENERATION_IDS, reviewerIds = EXISTING_REVIEWER_IDS, limit = 6) {
+export function eligibleReviewerCandidates(catalog, generatorIds = GENERATION_IDS, reviewerIds = EXISTING_REVIEWER_IDS, limit = 6, preferredIds = []) {
   const models = Array.isArray(catalog?.data) ? catalog.data : [];
   const excluded = new Set([...generatorIds, ...reviewerIds]);
   return models
@@ -65,8 +70,13 @@ export function eligibleReviewerCandidates(catalog, generatorIds = GENERATION_ID
       if (!input.includes("text") || !output.includes("text")) return false;
       return Number(model.context_length || 0) >= MIN_CONTEXT;
     })
-    .sort((a, b) => candidateScore(b) - candidateScore(a) || a.id.localeCompare(b.id))
-    .slice(0, Math.max(1, Math.min(8, Number(limit) || 6)));
+    .sort((a, b) => candidateScore(b) - candidateScore(a) || a.id.localeCompare(b.id));
+  const boundedLimit = Math.max(1, Math.min(8, Number(limit) || 6));
+  if (Array.isArray(preferredIds) && preferredIds.length) {
+    const byId = new Map(eligible.map(model => [model.id, model]));
+    return preferredIds.map(id => byId.get(id)).filter(Boolean).slice(0, boundedLimit);
+  }
+  return eligible.slice(0, boundedLimit);
 }
 
 export function parseReviewerProbe(content) {
@@ -119,6 +129,14 @@ export function scoreReviewerProbe(parsed, cases = REVIEWER_PROBE_CASES) {
   });
   const passed = missing.length === 0 && unexpected.length === 0 && mismatches.length === 0 && languageMismatches.length === 0;
   return { passed, case_count: cases.length, correct: cases.length - mismatches.length - missing.length, missing, unexpected, mismatches, language_mismatches: languageMismatches };
+}
+
+export function isDailyFreeQuotaError(error) {
+  return error?.status === 429 && /free-models-per-day|free model requests per day/i.test(String(error?.message || ""));
+}
+
+export function isRetryableProbeError(error) {
+  return !isDailyFreeQuotaError(error) && (TRANSIENT.has(error?.status) || error?.name === "TimeoutError");
 }
 
 function retryDelay(response, attempt) {
@@ -214,7 +232,7 @@ async function probeModel(model, apiKey) {
       };
     } catch (error) {
       lastError = error;
-      const retryable = TRANSIENT.has(error.status) || error.name === "TimeoutError";
+      const retryable = isRetryableProbeError(error);
       if (!retryable || attempt === 1) break;
       const delay = error.retryDelayMs || Math.min(15000, 2000 * (2 ** attempt));
       console.warn(JSON.stringify({ event: "reviewer_probe_retry", model: model.id, attempt: attempt + 1, status: error.status || null, error_name: error.name || null, wait_ms: delay }));
@@ -228,17 +246,18 @@ async function probeModel(model, apiKey) {
     ranking_score: candidateScore(model),
     schema_valid: false,
     sanity_check_passed: false,
-    failure_stage: lastError?.status ? "provider_http" : (lastError?.name === "TimeoutError" ? "timeout" : "response_or_protocol"),
+    failure_stage: isDailyFreeQuotaError(lastError) ? "provider_quota" : (lastError?.status ? "provider_http" : (lastError?.name === "TimeoutError" ? "timeout" : "response_or_protocol")),
     error: String(lastError?.message || "unknown probe failure").slice(0, 240)
   };
 }
 
-export async function runProbe({ apiKey = process.env.OPENROUTER_API_KEY, limit = 6 } = {}) {
+export async function runProbe({ apiKey = process.env.OPENROUTER_API_KEY, limit = 6, mode = "shortlist" } = {}) {
   if (!apiKey) throw new Error("Missing OPENROUTER_API_KEY.");
   const catalog = await requestJson(API + "/models", {
     headers: { Authorization: "Bearer " + apiKey }
   }, "OpenRouter model catalog", 45000);
-  const candidates = eligibleReviewerCandidates(catalog, GENERATION_IDS, EXISTING_REVIEWER_IDS, limit);
+  const preferredIds = mode === "discover" ? [] : REVIEWER_PROBE_SHORTLIST;
+  const candidates = eligibleReviewerCandidates(catalog, GENERATION_IDS, EXISTING_REVIEWER_IDS, limit, preferredIds);
   const results = [];
   const stabilityRepeats = 2;
   for (const candidate of candidates) {
@@ -269,6 +288,7 @@ export async function runProbe({ apiKey = process.env.OPENROUTER_API_KEY, limit 
   return {
     catalog_checked_at: new Date().toISOString(),
     eligible_candidates: candidates.length,
+    probe_mode: mode,
     stability_repeats: stabilityRepeats,
     passed: results.filter(result => result.passed === true).length,
     results
@@ -284,12 +304,14 @@ export function diagnosticExitCode(_report) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const limit = Math.max(1, Math.min(8, Number(process.env.REVIEWER_PROBE_LIMIT || 6)));
-    const report = await runProbe({ limit });
+    const mode = process.env.REVIEWER_PROBE_MODE || "shortlist";
+    const report = await runProbe({ limit, mode });
     const markdown = [
       "# Rishekav independent reviewer probe",
       "",
       "- Catalog checked: " + report.catalog_checked_at,
-      "- Eligible new free text candidates tested: " + report.eligible_candidates,
+      "- Probe mode: " + report.probe_mode,
+      "- Eligible free text candidates tested: " + report.eligible_candidates,
       "- Passed full suite with stability repeats: " + report.passed,
       "- Stability repeats after initial pass: " + report.stability_repeats,
       "",
@@ -311,7 +333,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       event: "reviewer_probe_complete",
       eligible_candidates: report.eligible_candidates,
       passed: report.passed,
-      diagnostic_status: report.passed > 0 ? "shortlist_candidate_found" : "no_candidate_passed",
+      diagnostic_status: report.passed > 0 ? "shortlist_candidate_found" : (report.results.length > 0 && report.results.every(result => result.failure_stage === "provider_quota") ? "quota_exhausted" : "no_candidate_passed"),
       workflow_status: "completed"
     }));
     process.exitCode = diagnosticExitCode(report);
