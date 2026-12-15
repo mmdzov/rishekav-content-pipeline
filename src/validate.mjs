@@ -22,8 +22,8 @@ const dirIndex = process.argv.indexOf("--dir");
 const outDir = path.resolve(dirIndex >= 0 ? process.argv[dirIndex + 1] : "dist");
 const files = (await fs.readdir(outDir)).filter((name) => /^slide-\d{2}\.jpg$/.test(name)).sort();
 
-if (files.length < 2 || files.length > 10) {
-  throw new Error(`Expected 2–10 JPEG slides; found ${files.length}.`);
+if (files.length < 6 || files.length > 8) {
+  throw new Error(`Expected 6–8 JPEG slides; found ${files.length}.`);
 }
 
 const results = [];

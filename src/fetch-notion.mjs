@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { validateCarouselPayload } from "./content-guards.mjs";
 
 function arg(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -80,35 +81,7 @@ function getCodeText(block) {
 }
 
 function validatePayload(post) {
-  if (!post || typeof post !== "object") throw new Error("The Notion JSON payload is not an object.");
-  if (typeof post.postId !== "string" || !post.postId.trim()) throw new Error("The Notion payload is missing postId.");
-  if (typeof post.title !== "string" || !post.title.trim()) throw new Error("The Notion payload is missing title.");
-  if (typeof post.caption !== "string" || !post.caption.trim()) throw new Error("The Notion payload is missing the final caption.");
-  if (!Array.isArray(post.slides) || post.slides.length < 2 || post.slides.length > 10) {
-    throw new Error("The Notion payload must contain between 2 and 10 slides.");
-  }
-
-  if (post.slides[0]?.type !== "cover") {
-    throw new Error("The first slide must be the cover.");
-  }
-
-  const visualTypes = new Set(["flow", "metric", "grid", "network", "numbered"]);
-  for (const [index, slide] of post.slides.entries()) {
-    if (!slide || typeof slide.title !== "string" || !slide.title.trim()) {
-      throw new Error(`Slide ${index + 1} is missing a title.`);
-    }
-    if (index > 0 && slide.type !== "content") {
-      throw new Error(`Slide ${index + 1} must use type "content".`);
-    }
-    if (slide.visual && !visualTypes.has(slide.visual.type)) {
-      throw new Error(`Slide ${index + 1} uses an unsupported visual type: ${slide.visual.type}`);
-    }
-    if (slide.visual?.type === "flow" &&
-        slide.visual.direction &&
-        !["horizontal", "vertical"].includes(slide.visual.direction)) {
-      throw new Error(`Slide ${index + 1} has an unsupported flow direction.`);
-    }
-  }
+  validateCarouselPayload(post);
 }
 
 // Verify the GitHub secret before requesting the content page. Never print the token.

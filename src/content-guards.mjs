@@ -104,6 +104,29 @@ export function normalizeSlideTypes(post,onNormalize=()=>{}){
  return post;
 }
 
+export function validateCarouselPayload(post){
+ const errors=[];
+ const fail=message=>errors.push(message);
+ if(!post||typeof post!=="object"||Array.isArray(post))throw Error("Carousel payload must be an object.");
+ if(typeof post.postId!=="string"||!post.postId.trim())fail("Missing postId");
+ if(typeof post.title!=="string"||post.title.trim().length<8)fail("Invalid title");
+ if(typeof post.caption!=="string"||post.caption.trim().length<30||post.caption.length>2200)fail("Invalid caption");
+ if(!Array.isArray(post.slides)||post.slides.length<6||post.slides.length>8)fail("Carousel must contain 6–8 slides");
+ else post.slides.forEach((slide,index)=>{
+  if(!slide||typeof slide!=="object"||Array.isArray(slide)){fail("Invalid slide "+(index+1));return;}
+  if(typeof slide.title!=="string"||!slide.title.trim())fail("Slide "+(index+1)+" is missing a title");
+  if(typeof slide.body!=="string"||!slide.body.trim())fail("Slide "+(index+1)+" is missing a body");
+  if(index===0&&slide.type!=="cover")fail("Slide 1 must be cover");
+  if(index>0&&slide.type!=="content")fail("Slide "+(index+1)+" must be content");
+  if(slide.eyebrow!==undefined&&typeof slide.eyebrow!=="string")fail("Slide "+(index+1)+" eyebrow must be text");
+  if(slide.visual!==undefined&&!validVisual(slide.visual))fail("Slide "+(index+1)+" has an invalid visual");
+ });
+ const language=findUnexpectedScripts(post);
+ if(language.length)fail("Unexpected foreign scripts: "+JSON.stringify(language));
+ if(errors.length)throw Error("Carousel payload contract failed: "+errors.join("; "));
+ return post;
+}
+
 export function validate(post){
  const errors=[];
  const fail=message=>errors.push(message);
@@ -134,7 +157,8 @@ export function validate(post){
    if(!claim||typeof claim.id!=="string"||!claim.id.trim())fail("Invalid research claim ID");
    else if(ids.has(claim.id))fail("Duplicate research claim ID: "+claim.id);
    else ids.add(claim.id);
-   if(claim&&claim.claim!==undefined&&typeof claim.claim!=="string")fail("Research claim text must be a string");
+   if(!claim||typeof claim.claim!=="string"||!claim.claim.trim())fail("Research claim text must be a non-empty string");
+   if(claim&&claim.importance!==undefined&&typeof claim.importance!=="string")fail("Research claim importance must be a string");
   }
   const titles=new Set(),urls=new Set(),covered=new Set();
   if(Array.isArray(sources))for(const source of sources){

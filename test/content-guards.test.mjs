@@ -134,3 +134,19 @@ test("detects additional non-Persian scripts such as Thai, Japanese and Korean",
  const issues=findUnexpectedScripts(p);
  assert.ok(issues.some(x=>x.path==="slides[2].body"));
 });
+
+test("enforces one shared 6–8 slide contract for renderer, Notion fetch and publisher",async()=>{
+ const {validateCarouselPayload}=await import("../src/content-guards.mjs");
+ const p={postId:"RSK-TEST-1",title:"عنوان آزمایشی معتبر",caption:"این یک کپشن آموزشی آزمایشی با دعوت به تعامل است.",slides:[{type:"cover",title:"کاور",body:"متن کاور"},...Array.from({length:5},(_,i)=>({type:"content",title:"اسلاید "+i,body:"متن آزمایشی"}))]};
+ assert.equal(validateCarouselPayload(p),p);
+ const tooShort=structuredClone(p);tooShort.slides.pop();
+ assert.throws(()=>validateCarouselPayload(tooShort),/6–8 slides/);
+ const tooLong=structuredClone(p);tooLong.slides.push({type:"content",title:"هفت",body:"متن"},{type:"content",title:"هشت",body:"متن"},{type:"content",title:"نه",body:"متن"});
+ assert.throws(()=>validateCarouselPayload(tooLong),/6–8 slides/);
+ const foreign=structuredClone(p);foreign.slides[1].body="متن कलंक";
+ assert.throws(()=>validateCarouselPayload(foreign),/Unexpected foreign scripts/);
+});
+test("rejects empty research claims rather than counting them as evidence",()=>{
+ const p=structuredClone(post);p.research.claims[0].claim="   ";
+ assert.throws(()=>validate(p),/non-empty string/);
+});

@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { validateCarouselPayload } from "./content-guards.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const windsorKey = process.env.WINDSOR_API_KEY?.trim();
@@ -157,10 +158,8 @@ try {
   }
   const payloadPath = path.join(dist, "post-payload.json");
   const payload = JSON.parse(await fs.readFile(payloadPath, "utf8"));
-  const postId = typeof payload.postId === "string" ? payload.postId.trim() : "";
-  if (!postId || !Array.isArray(payload.slides) || payload.slides.length < 2 || payload.slides.length > 10) {
-    throw new Error("Rendered payload must have a content ID and between 2 and 10 carousel slides.");
-  }
+  validateCarouselPayload(payload);
+  const postId = payload.postId.trim();
   const slideCount = payload.slides.length;
   if (typeof payload.caption !== "string" || payload.caption.length > 2200) {
     throw new Error("Caption is missing or exceeds Instagram's 2200-character limit.");
