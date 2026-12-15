@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS} from "./inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,enforcePrimaryReviewerDecision} from "./inference-policy.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
@@ -219,7 +219,7 @@ const reviewerPrompt=[
 let rv,reviewerModel,reviewerIsPrimary=false,lastReviewerError;
 for (const candidate of reviewerModels) {
   try {
-    const primary = candidate.id === APPROVED_REVIEWER_MODELS[0];
+    const primary = candidate.id === PRIMARY_REVIEWER_MODEL_ID;
     const result = await infer(reviewerPrompt,3500,{jsonMode:primary,model:candidate,timeoutMs:90000,maxAttempts:2,reasoning:primary?{effort:"low"}:{effort:"low",max_tokens:512,exclude:true}});
     reviewerModel=candidate;
     reviewerIsPrimary=primary;
@@ -244,7 +244,7 @@ try{v=parseJson(rv.content);}catch(reviewParseError){
 if(!v||!["PASS","REJECT"].includes(v.decision)||!Array.isArray(v.issues)||typeof v.summary!=="string"||v.issues.some(issue=>!issue||!["critical","major","minor"].includes(issue.severity)||typeof issue.description!=="string")){
  throw Error("Second-pass reviewer returned an invalid review contract; refusing to approve content.");
 }
-if(!reviewerIsPrimary&&v.decision==="PASS"){v={...v,decision:"REJECT",issues:[...v.issues,{severity:"major",description:"The primary independent reviewer was unavailable; fallback model is screening-only and cannot approve publication."}],summary:"Screening-only review completed. Primary-reviewer approval is still required."};}
+v=enforcePrimaryReviewerDecision(reviewerModel.id,v);
 const passed=v.decision==="PASS"&&!v.issues.some(x=>["critical","major"].includes(x.severity));
 console.log(JSON.stringify({event:"editorial_review_result",decision:v.decision,passed,model:rv.model,summary:v.summary,issues:v.issues}));
 const postId="RSK-AUTO-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
