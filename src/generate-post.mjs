@@ -41,6 +41,11 @@ async function infer(messages,max_tokens,{jsonMode=false}={}){
    console.warn(JSON.stringify(diagnostic));
    last=Error("OpenRouter returned no assistant text (finish_reason="+(choice?.finish_reason||"missing")+", generation_id="+(d.id||"unknown")+")");
    last.name="EmptyModelResponse";
+   const reasoningExhausted=choice?.finish_reason==="length"||(Number.isFinite(Number(details.reasoning_tokens))&&Number(details.reasoning_tokens)>=tokenBudget*.5);
+   if(reasoningExhausted&&reasoningActive){
+    reasoningActive=false;
+    console.warn(JSON.stringify({event:"openrouter_retry_strategy",attempt:attempt+1,action:"disable_reasoning",reason:"empty_response_or_reasoning_token_exhaustion"}));
+   }
    nextTokenBudget=nextInferenceTokenBudget(tokenBudget,{kind:"empty",finishReason:choice?.finish_reason,reasoningTokens:details.reasoning_tokens});
    if(attempt===3)throw last;
    const delay=Math.min(30000,3000*(2**attempt));
@@ -48,6 +53,10 @@ async function infer(messages,max_tokens,{jsonMode=false}={}){
    await new Promise(resolve=>setTimeout(resolve,delay));
   }catch(e){
    last=e;
+   if(e.name==="TimeoutError"&&reasoningActive){
+    reasoningActive=false;
+    console.warn(JSON.stringify({event:"openrouter_retry_strategy",attempt:attempt+1,action:"disable_reasoning",reason:"inference_timeout"}));
+   }
    const compatibility=unsupportedInferenceParameter({status:e.status,message:e.message,jsonMode:jsonModeActive,reasoning:reasoningActive});
    if(compatibility==="disable_reasoning")reasoningActive=false;
    else if(compatibility==="disable_json_mode")jsonModeActive=false;
