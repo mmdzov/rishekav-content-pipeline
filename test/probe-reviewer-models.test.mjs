@@ -76,8 +76,8 @@ test("scoring fails closed on a wrong, missing, or unexpected decision", () => {
   const good = { reviews: REVIEWER_PROBE_CASES.map(item => ({
     id: item.id,
     decision: item.expected,
-    issues: item.expected === "REJECT" ? [{ severity: "major", description: "Issue." }] : [],
-    summary: "Reviewed."
+    issues: item.expected === "REJECT" ? [{ severity: "major", description: item.language === "fa" ? "ادعا با شواهد ارائه‌شده سازگار نیست." : "The claim is unsupported by the supplied evidence." }] : [],
+    summary: item.language === "fa" ? "ادعا با شواهد ارائه‌شده بررسی شد." : "The claim was checked against the supplied evidence."
   })) };
   assert.equal(scoreReviewerProbe(good).passed, true);
   const altered = structuredClone(good);
@@ -91,4 +91,22 @@ test("a completed diagnostic with zero passing candidates exits successfully", a
   const { diagnosticExitCode } = await import("../src/probe-reviewer-models.mjs");
   assert.equal(diagnosticExitCode({ eligible_candidates: 6, passed: 0, results: [] }), 0);
   assert.equal(diagnosticExitCode({ eligible_candidates: 6, passed: 2, results: [] }), 0);
+});
+
+
+test("expanded suite checks causality, small samples, contradictory evidence, and output language", () => {
+  assert.equal(REVIEWER_PROBE_CASES.length, 18);
+  const good = { reviews: REVIEWER_PROBE_CASES.map(item => ({
+    id: item.id,
+    decision: item.expected,
+    issues: item.expected === "REJECT" ? [{ severity: "major", description: item.language === "fa" ? "ادعا با شواهد سازگار نیست." : "The claim is unsupported by the supplied evidence." }] : [],
+    summary: item.language === "fa" ? "این ادعا با شواهد ارائه‌شده سازگار است." : "The claim matches the supplied evidence."
+  })) };
+  assert.equal(scoreReviewerProbe(good).passed, true);
+  const wrongLanguage = structuredClone(good);
+  wrongLanguage.reviews.find(item => item.id === "fa-true-heart").summary = "The claim is supported.";
+  assert.deepEqual(scoreReviewerProbe(wrongLanguage).language_mismatches, ["fa-true-heart"]);
+  const wrongDecision = structuredClone(good);
+  wrongDecision.reviews.find(item => item.id === "en-correlation-causation").decision = "PASS";
+  assert.equal(scoreReviewerProbe(wrongDecision).passed, false);
 });
