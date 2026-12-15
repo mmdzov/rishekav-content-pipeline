@@ -2,6 +2,23 @@ export const categories=["کسب‌وکار و مدیریت","اقتصاد و ث
 export const goals=["آموزش","تحلیل","اصلاح باور","چارچوب کاربردی","مطالعه موردی"];
 export function parseJson(s){s=String(s).trim();const m=s.match(/```(?:json)?\s*([\s\S]*?)```/i);s=m?m[1]:s;return JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1));}
 export function validFreeModel(id,set){return typeof id==="string"&&set instanceof Set&&set.has(id);}
+export function findUnexpectedScripts(post) {
+ const fields=[];
+ const add=(path,value)=>{if(typeof value!=="string")return;const matches=[...value.matchAll(/[\\u0590-\\u05FF\\u0900-\\u097F\\u0400-\\u052F\\u0370-\\u03FF\\u4E00-\\u9FFF]/gu)];if(matches.length)fields.push({path,count:matches.length,samples:[...new Set(matches.slice(0,5).map(x=>x[0]))]});};
+ add("title",post?.title);add("caption",post?.caption);
+ for(const [i,slide] of (post?.slides||[]).entries()){
+  add("slides["+i+"].title",slide?.title);add("slides["+i+"].body",slide?.body);add("slides["+i+"].eyebrow",slide?.eyebrow);
+  for(const [j,item] of (slide?.visual?.items||[]).entries())if(item&&typeof item==="object")for(const key of ["title","label","detail","value"])add("slides["+i+"].visual.items["+j+"]."+key,item[key]);else add("slides["+i+"].visual.items["+j+"]",item);
+  add("slides["+i+"].visual.result",slide?.visual?.result);
+ }
+ return fields;
+}
+export function validatePersianLanguage(post) {
+ const issues=findUnexpectedScripts(post);
+ if(issues.length)throw Error("Unexpected non-Persian scripts in reader-facing content: "+JSON.stringify(issues));
+ return post;
+}
+
 export function extractAssistantText(response){
  const content=response?.choices?.[0]?.message?.content;
  if(typeof content==="string")return content.trim();
