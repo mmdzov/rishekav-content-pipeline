@@ -1,13 +1,17 @@
 name: Publish approved Rishekav carousel
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish.yml"
   workflow_dispatch:
     inputs:
       page_id:
         description: "Approved Notion content page ID"
         type: string
         required: true
-        default: "42e5db9b-2d46-8167-bfc1-fe27bbb3a49a"
+        default: "4375db9b-2d46-81ac-bfb1-e59416f1a98b"
 
 permissions:
   contents: read
@@ -35,7 +39,7 @@ jobs:
       - name: Fetch approved content from Notion
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
-          NOTION_PAGE_ID: ${{ inputs.page_id }}
+          NOTION_PAGE_ID: ${{ inputs.page_id || '4375db9b-2d46-81ac-bfb1-e59416f1a98b' }}
         run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
 
       - name: Cache Playwright browser
