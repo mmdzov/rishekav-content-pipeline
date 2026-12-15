@@ -4,7 +4,10 @@ import {
   eligibleReviewerCandidates,
   parseReviewerProbe,
   scoreReviewerProbe,
-  REVIEWER_PROBE_CASES
+  REVIEWER_PROBE_CASES,
+  REVIEWER_PROBE_SHORTLIST,
+  isDailyFreeQuotaError,
+  isRetryableProbeError
 } from "../src/probe-reviewer-models.mjs";
 
 const model = (id, overrides = {}) => ({
@@ -109,4 +112,25 @@ test("expanded suite checks causality, small samples, contradictory evidence, an
   const wrongDecision = structuredClone(good);
   wrongDecision.reviews.find(item => item.id === "en-correlation-causation").decision = "PASS";
   assert.equal(scoreReviewerProbe(wrongDecision).passed, false);
+});
+
+
+test("shortlist mode only returns the two previously passing free candidates in priority order", () => {
+  const catalog = { data: [
+    model(REVIEWER_PROBE_SHORTLIST[1]),
+    model("other/new-candidate:free"),
+    model(REVIEWER_PROBE_SHORTLIST[0]),
+    model(REVIEWER_PROBE_SHORTLIST[0], { pricing: { prompt: "0.0001", completion: "0" } })
+  ] };
+  const result = eligibleReviewerCandidates(catalog, new Set(), new Set(), 6, REVIEWER_PROBE_SHORTLIST);
+  assert.deepEqual(result.map(item => item.id), [...REVIEWER_PROBE_SHORTLIST]);
+});
+
+test("daily free-model quota errors are classified and are not retried", () => {
+  const quota = { status: 429, message: "Reviewer probe HTTP 429: Rate limit exceeded: free-models-per-day." };
+  const temporary = { status: 429, message: "Provider temporarily overloaded." };
+  assert.equal(isDailyFreeQuotaError(quota), true);
+  assert.equal(isRetryableProbeError(quota), false);
+  assert.equal(isDailyFreeQuotaError(temporary), false);
+  assert.equal(isRetryableProbeError(temporary), true);
 });
