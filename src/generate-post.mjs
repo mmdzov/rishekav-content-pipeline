@@ -192,7 +192,7 @@ try{v=parseJson(rv.content);}catch(reviewParseError){
  const reviewRepair=await infer([
   {role:"system",content:"Convert the supplied reviewer response into valid JSON with exactly decision (PASS or REJECT), issues (array of objects with severity critical|major|minor and description string), and summary (string). Do not change the review judgment or invent issues. Return JSON only."},
   {role:"user",content:rv.content}
- ],3000,{jsonMode:true});
+ ],3000,{jsonMode:true,model:reviewerModel});
  v=parseJson(reviewRepair.content);
 }
 if(!v||!["PASS","REJECT"].includes(v.decision)||!Array.isArray(v.issues)||typeof v.summary!=="string"||v.issues.some(issue=>!issue||!["critical","major","minor"].includes(issue.severity)||typeof issue.description!=="string")){
