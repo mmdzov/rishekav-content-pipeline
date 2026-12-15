@@ -16,7 +16,7 @@ on:
         description: "Notion content page ID (must already be approved for publication)"
         type: string
         required: true
-        default: "4375db9b-2d46-81ac-bfb1-e59416f1a98b"
+        default: "42e5db9b-2d46-8110-beba-c6de4d8bf958"
 
 permissions:
   contents: read
