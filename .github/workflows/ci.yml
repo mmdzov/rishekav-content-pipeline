@@ -14,6 +14,7 @@ on:
       - ".github/workflows/daily-approved-publisher.yml"
       - ".github/workflows/windsor-readonly-probe.yml"
       - ".github/workflows/publish.yml"
+      - ".github/workflows/queue-preflight.yml"
   pull_request:
     branches: [main]
     paths:
@@ -27,6 +28,7 @@ on:
       - ".github/workflows/daily-approved-publisher.yml"
       - ".github/workflows/windsor-readonly-probe.yml"
       - ".github/workflows/publish.yml"
+      - ".github/workflows/queue-preflight.yml"
 
 permissions:
   contents: read
@@ -51,3 +53,18 @@ jobs:
           node --check src/content-guards.mjs
       - name: Unit tests
         run: node --test
+
+  queue-preflight:
+    if: ${{ github.event_name == 'push' && (contains(github.event.head_commit.added, '.github/workflows/queue-preflight.yml') || contains(github.event.head_commit.modified, '.github/workflows/queue-preflight.yml')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Select approved queue candidate without publishing
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+        run: node src/pick-publish-queue.mjs

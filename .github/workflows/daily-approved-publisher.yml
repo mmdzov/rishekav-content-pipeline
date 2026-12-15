@@ -19,8 +19,6 @@ concurrency:
 
 jobs:
   publish-oldest-approved:
-    # Scheduled publishing stays disabled until the owner explicitly enables the repository variable.
-    if: ${{ github.event_name != 'schedule' || vars.RISHEKAV_DAILY_PUBLISHING_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
