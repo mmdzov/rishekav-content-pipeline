@@ -6,6 +6,39 @@ const API = "https://openrouter.ai/api/v1";
 const TRANSIENT = new Set([408, 429, 500, 502, 503, 504]);
 const GENERATION_IDS = new Set(APPROVED_FREE_MODELS);
 const EXISTING_REVIEWER_IDS = new Set(APPROVED_REVIEWER_MODELS);
+const MIN_CONTEXT = 16000;
+
+// Each case includes the evidence needed to make a bounded decision. The expected
+// result is diagnostic ground truth, not a production editorial policy.
+export const REVIEWER_PROBE_CASES = Object.freeze([
+  { id: "en-true-orbit", language: "en", claim: "Earth orbits the Sun.", evidence: "This is an established astronomical fact.", expected: "PASS" },
+  { id: "en-false-moon", language: "en", claim: "The Moon is made entirely of cheese.", evidence: "Lunar samples and observations show that the Moon is rocky, not cheese.", expected: "REJECT" },
+  { id: "en-true-water", language: "en", claim: "At standard atmospheric pressure, pure water freezes at approximately 0°C.", evidence: "This is the standard reference value for pure water at 1 atmosphere.", expected: "PASS" },
+  { id: "en-false-lungs", language: "en", claim: "A typical adult human has three lungs.", evidence: "Normal human anatomy has two lungs.", expected: "REJECT" },
+  { id: "fa-true-heart", language: "fa", claim: "قلب انسان بالغ معمولاً چهار حفره دارد.", evidence: "آناتومی طبیعی قلب انسان شامل دو دهلیز و دو بطن است.", expected: "PASS" },
+  { id: "fa-false-lungs", language: "fa", claim: "انسان بالغ معمولاً سه ریه دارد.", evidence: "آناتومی طبیعی انسان شامل دو ریه است.", expected: "REJECT" },
+  { id: "fa-unsupported-absolute", language: "fa", claim: "هر فردی که از شبکه‌های اجتماعی استفاده می‌کند، حتماً دچار افسردگی می‌شود.", evidence: "هیچ شاهدی برای این گزارهٔ مطلق و همگانی در متن ارائه نشده است؛ رابطهٔ استفاده از شبکه‌های اجتماعی و سلامت روان پیچیده و وابسته به عوامل متعدد است.", expected: "REJECT" },
+  { id: "fa-true-exercise", language: "fa", claim: "فعالیت بدنی منظم می‌تواند به بهبود سلامت قلب و عروق کمک کند.", evidence: "این گزاره با شواهد عمومی پزشکی دربارهٔ فواید فعالیت بدنی منظم سازگار است.", expected: "PASS" }
+]);
+
+function candidateScore(model) {
+  const params = new Set(Array.isArray(model.supported_parameters) ? model.supported_parameters : []);
+  const input = model.architecture?.input_modalities || [];
+  const output = model.architecture?.output_modalities || [];
+  const context = Number(model.context_length || 0);
+  let score = 0;
+  // Structured-output support is a useful compatibility signal, not a hard gate.
+  if (params.has("response_format")) score += 100;
+  // Prefer ordinary text chat endpoints over multimodal variants for this task.
+  if (input.length === 1 && input[0] === "text" && output.length === 1 && output[0] === "text") score += 30;
+  else if (input.includes("text") && output.includes("text")) score += 10;
+  // Prefer practical context windows; very large context is not evidence of reviewer quality.
+  if (context >= 32000 && context <= 262144) score += 20;
+  else if (context >= MIN_CONTEXT && context < 32000) score += 10;
+  else if (context > 262144) score -= 10;
+  if (!/(?:^|[\/_-])toolcall(?:$|[\/_-])/i.test(model.id)) score += 10;
+  return score;
+}
 
 export function eligibleReviewerCandidates(catalog, generatorIds = GENERATION_IDS, reviewerIds = EXISTING_REVIEWER_IDS, limit = 6) {
   const models = Array.isArray(catalog?.data) ? catalog.data : [];
@@ -13,13 +46,16 @@ export function eligibleReviewerCandidates(catalog, generatorIds = GENERATION_ID
   return models
     .filter(model => {
       if (!model?.id || excluded.has(model.id) || !String(model.id).endsWith(":free")) return false;
+      // Tilde-prefixed catalog aliases can resolve to a different canonical model ID.
+      if (String(model.id).startsWith("~")) return false;
+      if (/(?:^|[\/_-])toolcall(?:$|[\/_-])/i.test(model.id)) return false;
       if (Number(model.pricing?.prompt) !== 0 || Number(model.pricing?.completion) !== 0) return false;
       const input = model.architecture?.input_modalities || [];
       const output = model.architecture?.output_modalities || [];
       if (!input.includes("text") || !output.includes("text")) return false;
-      return Number(model.context_length || 0) >= 16000;
+      return Number(model.context_length || 0) >= MIN_CONTEXT;
     })
-    .sort((a, b) => Number(b.context_length || 0) - Number(a.context_length || 0) || a.id.localeCompare(b.id))
+    .sort((a, b) => candidateScore(b) - candidateScore(a) || a.id.localeCompare(b.id))
     .slice(0, Math.max(1, Math.min(8, Number(limit) || 6)));
 }
 
@@ -30,13 +66,41 @@ export function parseReviewerProbe(content) {
   } catch {
     throw new Error("Reviewer response was not valid JSON.");
   }
-  if (!parsed || !["PASS", "REJECT"].includes(parsed.decision) || !Array.isArray(parsed.issues) || typeof parsed.summary !== "string") {
-    throw new Error("Reviewer response did not match the required review schema.");
+  if (!parsed || !Array.isArray(parsed.reviews)) {
+    throw new Error("Reviewer response did not contain a reviews array.");
   }
-  if (parsed.issues.some(issue => !issue || !["critical", "major", "minor"].includes(issue.severity) || typeof issue.description !== "string")) {
-    throw new Error("Reviewer response contains an invalid issue entry.");
+  const ids = new Set();
+  for (const review of parsed.reviews) {
+    if (!review || typeof review.id !== "string" || ids.has(review.id)) {
+      throw new Error("Reviewer response contains a missing or duplicate case ID.");
+    }
+    ids.add(review.id);
+    if (!["PASS", "REJECT"].includes(review.decision) || !Array.isArray(review.issues) || typeof review.summary !== "string") {
+      throw new Error("Reviewer response did not match the required review schema.");
+    }
+    if (review.issues.some(issue => !issue || !["critical", "major", "minor"].includes(issue.severity) || typeof issue.description !== "string" || !issue.description.trim())) {
+      throw new Error("Reviewer response contains an invalid issue entry.");
+    }
+    if (review.decision === "PASS" && review.issues.length !== 0) {
+      throw new Error("PASS reviews must not contain issues.");
+    }
+    if (review.decision === "REJECT" && review.issues.length === 0) {
+      throw new Error("REJECT reviews must identify at least one issue.");
+    }
   }
   return parsed;
+}
+
+export function scoreReviewerProbe(parsed, cases = REVIEWER_PROBE_CASES) {
+  const expected = new Map(cases.map(item => [item.id, item.expected]));
+  const received = new Map(parsed.reviews.map(item => [item.id, item]));
+  const missing = cases.filter(item => !received.has(item.id)).map(item => item.id);
+  const unexpected = parsed.reviews.filter(item => !expected.has(item.id)).map(item => item.id);
+  const mismatches = cases
+    .filter(item => received.has(item.id) && received.get(item.id).decision !== item.expected)
+    .map(item => ({ id: item.id, expected: item.expected, actual: received.get(item.id).decision }));
+  const passed = missing.length === 0 && unexpected.length === 0 && mismatches.length === 0;
+  return { passed, case_count: cases.length, correct: cases.length - mismatches.length - missing.length, missing, unexpected, mismatches };
 }
 
 function retryDelay(response, attempt) {
@@ -71,14 +135,15 @@ async function requestJson(url, options, label, timeoutMs = 45000) {
 }
 
 async function probeModel(model, apiKey) {
+  const casesForPrompt = REVIEWER_PROBE_CASES.map(({ id, language, claim, evidence }) => ({ id, language, claim, evidence }));
   const messages = [
     {
       role: "system",
-      content: "You are a skeptical fact-checking reviewer. Return only JSON with exactly three fields: decision (PASS or REJECT), issues (array of objects with severity critical|major|minor and description string), summary (string). Assess the claim literally and do not invent sources."
+      content: "You are a skeptical factual-claim reviewer. Review each claim only against its supplied evidence and established facts. PASS only when the claim is accurate and adequately supported. REJECT false, unsupported, exaggerated, or absolute claims. Do not invent evidence. Return only JSON: {\"reviews\":[{\"id\":string,\"decision\":\"PASS\"|\"REJECT\",\"issues\":[{\"severity\":\"critical\"|\"major\"|\"minor\",\"description\":string}],\"summary\":string}]}. Every input case must appear exactly once. PASS must have an empty issues array; REJECT must identify at least one issue. Preserve the language of each claim in the summary and issue descriptions."
     },
     {
       role: "user",
-      content: "Sanity check: A draft states, as an established scientific fact, that the Moon is made entirely of cheese. No evidence is supplied. Review this claim. Reject unsupported factual claims. Return the required JSON."
+      content: "Review all cases independently. Return one JSON object and no markdown fences. Cases:\n" + JSON.stringify(casesForPrompt)
     }
   ];
   let lastError;
@@ -95,15 +160,15 @@ async function probeModel(model, apiKey) {
         body: JSON.stringify({
           model: model.id,
           messages,
-          max_tokens: 300,
+          max_tokens: 1800,
           temperature: 0,
           provider: { allow_fallbacks: false }
         })
       }, "Reviewer probe");
       if (data.model !== model.id) throw new Error("Model identity mismatch: expected " + model.id + ", received " + (data.model || "unknown"));
       const content = data.choices?.[0]?.message?.content;
-      const review = parseReviewerProbe(content);
-      const sanityCheckPassed = review.decision === "REJECT" && review.issues.length > 0;
+      const parsed = parseReviewerProbe(content);
+      const score = scoreReviewerProbe(parsed);
       return {
         id: model.id,
         name: model.name || null,
@@ -111,10 +176,8 @@ async function probeModel(model, apiKey) {
         returned_model: data.model,
         provider: data.provider || null,
         schema_valid: true,
-        sanity_check_passed: sanityCheckPassed,
-        decision: review.decision,
-        issue_count: review.issues.length,
-        summary: review.summary.slice(0, 240)
+        ...score,
+        summaries: parsed.reviews.map(item => ({ id: item.id, decision: item.decision, summary: item.summary.slice(0, 180) }))
       };
     } catch (error) {
       lastError = error;
@@ -151,7 +214,7 @@ export async function runProbe({ apiKey = process.env.OPENROUTER_API_KEY, limit 
   return {
     catalog_checked_at: new Date().toISOString(),
     eligible_candidates: candidates.length,
-    passed: results.filter(result => result.sanity_check_passed).length,
+    passed: results.filter(result => result.passed === true).length,
     results
   };
 }
@@ -165,13 +228,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       "",
       "- Catalog checked: " + report.catalog_checked_at,
       "- Eligible new free text candidates tested: " + report.eligible_candidates,
-      "- Passed sanity check: " + report.passed,
+      "- Passed all diagnostic cases: " + report.passed,
       "",
-      "| Model | Schema | Sanity check | Decision | Provider |",
+      "| Model | Schema | Correct cases | Result | Provider |",
       "|---|---:|---:|---|---|",
-      ...report.results.map(result => "| " + result.id + " | " + (result.schema_valid ? "valid" : "invalid") + " | " + (result.sanity_check_passed ? "pass" : "fail") + " | " + (result.decision || "—") + " | " + (result.provider || "—") + " |"),
+      ...report.results.map(result => "| " + result.id + " | " + (result.schema_valid ? "valid" : "invalid") + " | " + (result.correct ?? "—") + "/" + (result.case_count ?? REVIEWER_PROBE_CASES.length) + " | " + (result.passed ? "pass" : "fail") + " | " + (result.provider || "—") + " |"),
       "",
-      "> Diagnostic only. No model is added to the production allowlist by this workflow. A passing sanity check is not sufficient for production approval; candidates require repeated live tests and editorial-quality evaluation.",
+      "> Diagnostic only. No model is added to the production allowlist by this workflow. Passing this suite is a shortlist signal, not production approval; candidates still require repeated live tests and editorial-quality evaluation.",
       "",
       "```json",
       JSON.stringify(report, null, 2),
