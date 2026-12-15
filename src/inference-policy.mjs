@@ -2,6 +2,10 @@ export const APPROVED_FREE_MODELS = Object.freeze([
   "meta/muse-ember-1.1:free"
 ]);
 
+export const APPROVED_REVIEWER_MODELS = Object.freeze([
+  "nvidia/nemotron-3-ultra-550b-a55b:free"
+]);
+
 export function selectApprovedFreeModel(catalog, allowlist = APPROVED_FREE_MODELS) {
   const allowed = new Set(allowlist);
   const models = Array.isArray(catalog?.data) ? catalog.data : [];
@@ -35,4 +39,10 @@ export function unsupportedInferenceParameter({status,message,jsonMode,reasoning
  const text=String(message||"");
  if(jsonMode&&/(response_format|json_object|structured output)/i.test(text)&&/(unsupported|not supported|unknown|invalid|unrecognized)/i.test(text))return "disable_json_mode";
  return null;
+}
+
+export function selectIndependentReviewerModel(catalog, generatorModelId, allowlist = APPROVED_REVIEWER_MODELS) {
+  const reviewer = selectApprovedFreeModel(catalog, allowlist);
+  if (!reviewer || reviewer.id === generatorModelId) return null;
+  return reviewer;
 }
