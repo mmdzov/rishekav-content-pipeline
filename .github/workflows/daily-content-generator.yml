@@ -36,6 +36,7 @@ jobs:
           node --check src/source-evidence.mjs
           node --check src/content-guards.mjs
           node --check src/mark-ready.mjs
+          node --check src/check-generation-lock.mjs
           node --test
 
       - name: Check approved publication queue
@@ -49,13 +50,23 @@ jobs:
         if: ${{ steps.queue.outputs.has_candidate == 'true' }}
         run: echo "An approved post is already waiting for publication; avoid building a backlog."
 
+      - name: Check for an unfinished render/QA candidate
+        id: generation_guard
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+        run: node src/check-generation-lock.mjs
+
+      - name: Skip generation while an earlier candidate is unfinished
+        if: ${{ steps.generation_guard.outputs.has_in_progress == 'true' }}
+        run: echo "An earlier candidate is still in production; recover its render/QA before creating another."
+
       - name: Generate, research, and review one new post
         id: generation
-        if: ${{ steps.queue.outputs.has_candidate != 'true' }}
+        if: ${{ steps.queue.outputs.has_candidate != 'true' && steps.generation_guard.outputs.has_in_progress != 'true' }}
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
-          TOPIC: ${{ inputs.topic }}
+          TOPIC: ${{ github.event.inputs.topic || '' }}
         run: |
           if [ -n "$TOPIC" ]; then
             node src/generate-post.mjs --topic "$TOPIC" --out /tmp/rishekav-generated-post.json
@@ -85,15 +96,19 @@ jobs:
         if: ${{ steps.generation.outputs.ready == 'false' }}
         run: echo "The generated candidate was saved to Notion for revision; it was not marked ready and cannot be published."
 
+      - name: Collect generation and QA evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          for file in /tmp/rishekav-generated-post.json /tmp/rishekav-review.json dist/render-report.json dist/qa-report.json; do
+            if [ -f "$file" ]; then cp "$file" evidence/; fi
+          done
+
       - name: Upload generation and QA evidence
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: rishekav-daily-content-${{ github.run_id }}
-          path: |
-            /tmp/rishekav-generated-post.json
-            /tmp/rishekav-review.json
-            dist/render-report.json
-            dist/qa-report.json
+          path: evidence/
           if-no-files-found: ignore
           retention-days: 30
