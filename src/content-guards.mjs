@@ -38,9 +38,9 @@ export function findUnexpectedScripts(post){
   if(matches.length)fields.push({path,count:matches.length,samples:[...new Set(matches.slice(0,5).map(x=>x[0]))]});
  };
  add("title",post?.title);add("caption",post?.caption);
- for(const [i,slide] of (post?.slides||[]).entries()){
+ for(const [i,slide] of (Array.isArray(post?.slides)?post.slides:[]).entries()){
   add("slides["+i+"].title",slide?.title);add("slides["+i+"].body",slide?.body);add("slides["+i+"].eyebrow",slide?.eyebrow);
-  for(const [j,item] of (slide?.visual?.items||[]).entries()){
+  for(const [j,item] of (Array.isArray(slide?.visual?.items)?slide.visual.items:[]).entries()){
    if(item&&typeof item==="object")for(const key of ["title","label","detail","value"])add("slides["+i+"].visual.items["+j+"]."+key,item[key]);
    else add("slides["+i+"].visual.items["+j+"]",item);
   }

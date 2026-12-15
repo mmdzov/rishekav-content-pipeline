@@ -116,3 +116,8 @@ test("drops visuals containing empty cards",()=>{
  const p=structuredClone(post);p.slides[1].visual={type:"grid",items:[{}]};
  normalizeVisuals(p);assert.equal(p.slides[1].visual,undefined);
 });
+
+test("language scanning safely handles malformed container shapes before schema validation",()=>{
+ assert.deepEqual(findUnexpectedScripts({slides:{not:"an array"}}),[]);
+ assert.deepEqual(findUnexpectedScripts({slides:[{visual:{items:{not:"an array"}}}]}),[]);
+});
