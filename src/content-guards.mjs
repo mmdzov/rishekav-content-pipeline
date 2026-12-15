@@ -192,7 +192,10 @@ export function retainVerifiedSources(post,verifiedTitles){
  const before=post.research.sources||[];
  const kept=before.filter(source=>verified.has(source.title));
  const keptIds=new Set(kept.flatMap(source=>source.claims_supported||[]));
+ const claims=post.research.claims||[];
+ const unsupportedClaims=claims.filter(claim=>!keptIds.has(claim.id));
  post.research.sources=kept;
- post.research.claims=(post.research.claims||[]).filter(claim=>keptIds.has(claim.id));
- return {verifiedSources:kept.length,excludedSources:before.filter(source=>!verified.has(source.title)).map(source=>source.title),remainingClaims:post.research.claims.length};
+ // Never silently erase a research claim while leaving its statement in slide copy.
+ // The caller must fail closed and regenerate/review the entire carousel.
+ return {verifiedSources:kept.length,excludedSources:before.filter(source=>!verified.has(source.title)).map(source=>source.title),remainingClaims:claims.length-unsupportedClaims.length,unsupportedClaims};
 }

@@ -177,6 +177,7 @@ for(const s of p.research.sources){
 }
 const sourceAudit=retainVerifiedSources(p,new Set(ev.map(x=>x.title)));
 console.log(JSON.stringify({event:"source_verification_summary",verified_sources:sourceAudit.verifiedSources,excluded_sources:sourceAudit.excludedSources,remaining_claims:sourceAudit.remainingClaims}));
+if(sourceAudit.unsupportedClaims.length){throw Error("Source verification gate failed: one or more claims lost all verified source support: "+sourceAudit.unsupportedClaims.map(c=>c.id).join(", ")+". Regenerate the carousel; do not silently keep unsupported slide copy.");}
 if(ev.length<3)throw Error("Source verification gate failed: only "+ev.length+" reachable sources; minimum is 3.");
 validate(p);
 console.log(JSON.stringify({event:"stage_start",stage:"second_pass_review"}));
