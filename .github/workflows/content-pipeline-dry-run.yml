@@ -27,8 +27,8 @@ jobs:
             exit 1
           fi
           echo "Dry-run workflow has no publishing step."
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm install
@@ -72,7 +72,7 @@ jobs:
       - name: Cache Playwright browser
         if: steps.config.outputs.configured == 'true' && steps.generate.outputs.ready == 'true'
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-1.57.0-chromium-v2
@@ -99,7 +99,7 @@ jobs:
         run: node src/mark-ready.mjs
       - name: Upload audit artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: rishekav-content-dry-run-${{ github.run_id }}
           path: |
