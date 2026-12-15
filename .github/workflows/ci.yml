@@ -82,3 +82,5 @@ jobs:
         run: node src/pick-publish-queue.mjs
 
 # Format-aware render and publication paths are covered by pull-request CI.
+
+# Pure publish-action planning is covered by unit tests.
