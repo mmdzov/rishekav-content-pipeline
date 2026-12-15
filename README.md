@@ -50,7 +50,7 @@ Manual publication remains available through `publish.yml` and requires an expli
 - If a Windsor response is ambiguous, the publisher performs a read-only reconciliation against recent Instagram media using exact caption, carousel type, media ID, permalink, and timestamp. It does not blindly retry.
 - If publication cannot be confirmed, the page is moved to `نیازمند بررسی`; inspect Instagram before any retry.
 - The publication workflow uses a concurrency group to prevent overlapping runs.
-- Metrics queue registration is idempotent; existing checkpoints are not duplicated.
+- Metrics queue registration uses the canonical Notion auto-increment ID (`RSK-C-<n>`) rather than the generated payload ID, matching the hourly reconciliation worker; registration is idempotent and existing checkpoints are not duplicated.
 
 Windsor upload URLs expire, so upload and publication occur in the same workflow run.
 
