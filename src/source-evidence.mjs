@@ -1,8 +1,29 @@
 const headers={"User-Agent":"RishekavResearchBot/1.0 (academic source verification)"};
 
+const INTERSTITIAL_PATTERNS=[
+ /client challenge/i,
+ /javascript is disabled in your browser/i,
+ /a required part of this site couldn.t load/i,
+ /enable javascript to proceed/i,
+ /please enable javascript and cookies/i,
+ /verify you are human/i,
+ /checking your browser/i,
+ /just a moment\.\.\./i,
+ /captcha/i,
+ /access denied/i,
+ /automated access is not allowed/i,
+ /unusual traffic/i,
+ /robot check/i
+];
+
+export function isLikelyInterstitialPage(html){
+ const sample=String(html||"").slice(0,300000);
+ return INTERSTITIAL_PATTERNS.some(pattern=>pattern.test(sample));
+}
+
 export function shouldTryAcademicFallback(error){
  const message=String(error?.message||"");
- return [403,404,406].includes(error?.status)||message==="Too little source text"||message.startsWith("Unsupported source type")||message.startsWith("Unsafe or non-HTTPS source redirect");
+ return [403,404,406].includes(error?.status)||message==="Too little source text"||message.startsWith("Unsupported source type")||message.startsWith("Unsafe or non-HTTPS source redirect")||message==="Publisher returned an access/interstitial page";
 }
 
 const stopWords=new Set(["the","and","for","with","from","that","this","into","its","are","was","were","has","have","had","how","why","when","what","who","their","your","our","not","report","index","study","research"]);
