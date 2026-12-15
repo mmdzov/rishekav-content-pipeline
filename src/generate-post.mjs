@@ -42,8 +42,6 @@ async function infer(messages,max_tokens,{jsonMode=false}={}){
    console.warn(JSON.stringify(diagnostic));
    last=Error("OpenRouter returned no assistant text (finish_reason="+(choice?.finish_reason||"missing")+", generation_id="+(d.id||"unknown")+")");
    last.name="EmptyModelResponse";
-   const reasoningExhausted=choice?.finish_reason==="length"||(Number.isFinite(Number(details.reasoning_tokens))&&Number(details.reasoning_tokens)>=tokenBudget*.5);
-
    nextTokenBudget=nextInferenceTokenBudget(tokenBudget,{kind:"empty",finishReason:choice?.finish_reason,reasoningTokens:details.reasoning_tokens});
    if(attempt===3)throw last;
    const delay=Math.min(30000,3000*(2**attempt));
@@ -52,7 +50,7 @@ async function infer(messages,max_tokens,{jsonMode=false}={}){
   }catch(e){
    last=e;
    const compatibility=unsupportedInferenceParameter({status:e.status,message:e.message,jsonMode:jsonModeActive});
-   else if(compatibility==="disable_json_mode")jsonModeActive=false;
+   if(compatibility==="disable_json_mode")jsonModeActive=false;
    const adjustedBudget=nextInferenceTokenBudget(tokenBudget,{status:e.status,errorMessage:e.message});
    const budgetAdjusted=adjustedBudget!==tokenBudget;
    if(budgetAdjusted)nextTokenBudget=adjustedBudget;
