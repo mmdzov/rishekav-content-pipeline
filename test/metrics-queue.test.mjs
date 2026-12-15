@@ -65,3 +65,11 @@ test("published-post reconciliation supports Notion unique_id properties", () =>
   assert.equal(post.contentId, "RSK-C-2");
   assert.equal(post.mediaId, "18121627835111534");
 });
+
+
+test("metrics queue uses the canonical Notion auto-increment content ID", async () => {
+  const { extractContentId } = await import("../src/metrics-queue-reconcile.mjs");
+  assert.equal(extractContentId({ properties: { "شناسه": { unique_id: { prefix: "RSK-C", number: 33 } } } }), "RSK-C-33");
+  assert.equal(extractContentId({ properties: { "شناسه": { rich_text: [{ plain_text: "RSK-C-34" }] } } }), "RSK-C-34");
+  assert.equal(extractContentId({ properties: {} }), "");
+});
