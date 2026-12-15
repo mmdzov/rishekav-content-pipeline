@@ -1,0 +1,34 @@
+name: Read-only approved queue preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/queue-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-queue-preflight
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Syntax and unit tests
+        run: |
+          node --check src/pick-publish-queue.mjs
+          node --test
+      - name: Select queue candidate without publishing or mutating Notion
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+        run: node src/pick-publish-queue.mjs
