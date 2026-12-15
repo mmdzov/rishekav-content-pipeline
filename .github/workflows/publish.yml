@@ -85,14 +85,13 @@ jobs:
         if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
-          NOTION_PAGE_ID: ${{ inputs.page_id }}
+          NOTION_PAGE_ID: ${{ inputs.page_id || steps.queue.outputs.page_id }}
           WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
           WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: node src/publish-instagram.mjs
 
       - name: Upload publication evidence
-        if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
         if: always()
         uses: actions/upload-artifact@v6
         with:
