@@ -33,7 +33,6 @@ export function nextInferenceTokenBudget(current,details={}){
 export function unsupportedInferenceParameter({status,message,jsonMode,reasoning}={}){
  if(status!==400)return null;
  const text=String(message||"");
- if(reasoning&&/reasoning/i.test(text)&&/(unsupported|not supported|unknown|invalid|unrecognized)/i.test(text))return "disable_reasoning";
  if(jsonMode&&/(response_format|json_object|structured output)/i.test(text)&&/(unsupported|not supported|unknown|invalid|unrecognized)/i.test(text))return "disable_json_mode";
  return null;
 }
