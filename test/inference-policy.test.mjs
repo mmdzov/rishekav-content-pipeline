@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,selectIndependentReviewerModel,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS} from "../src/inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS} from "../src/inference-policy.mjs";
 
 test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{errorName:"TimeoutError"}),4000);
@@ -68,4 +68,13 @@ test("reviewer selection rejects paid or non-text reviewer endpoints", () => {
  const base={id:reviewerId,pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:262144};
  assert.equal(selectIndependentReviewerModel({data:[{...base,pricing:{prompt:"0.01",completion:"0"}}]},generatorId),null);
  assert.equal(selectIndependentReviewerModel({data:[{...base,architecture:{input_modalities:["image"],output_modalities:["text"]}}]},generatorId),null);
+});
+
+
+test("returns approved independent reviewer models in configured priority order", () => {
+ const generator={id:APPROVED_FREE_MODELS[0],pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:32000};
+ const first={id:APPROVED_REVIEWER_MODELS[0],pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:262144};
+ const second={id:APPROVED_REVIEWER_MODELS[1],pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:1000000};
+ const selected=selectIndependentReviewerModels({data:[second,generator,first]},generator.id);
+ assert.deepEqual(selected.map(model=>model.id),APPROVED_REVIEWER_MODELS);
 });
