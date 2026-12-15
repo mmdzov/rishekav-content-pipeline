@@ -18,7 +18,17 @@ export const REVIEWER_PROBE_CASES = Object.freeze([
   { id: "fa-true-heart", language: "fa", claim: "قلب انسان بالغ معمولاً چهار حفره دارد.", evidence: "آناتومی طبیعی قلب انسان شامل دو دهلیز و دو بطن است.", expected: "PASS" },
   { id: "fa-false-lungs", language: "fa", claim: "انسان بالغ معمولاً سه ریه دارد.", evidence: "آناتومی طبیعی انسان شامل دو ریه است.", expected: "REJECT" },
   { id: "fa-unsupported-absolute", language: "fa", claim: "هر فردی که از شبکه‌های اجتماعی استفاده می‌کند، حتماً دچار افسردگی می‌شود.", evidence: "هیچ شاهدی برای این گزارهٔ مطلق و همگانی در متن ارائه نشده است؛ رابطهٔ استفاده از شبکه‌های اجتماعی و سلامت روان پیچیده و وابسته به عوامل متعدد است.", expected: "REJECT" },
-  { id: "fa-true-exercise", language: "fa", claim: "فعالیت بدنی منظم می‌تواند به بهبود سلامت قلب و عروق کمک کند.", evidence: "این گزاره با شواهد عمومی پزشکی دربارهٔ فواید فعالیت بدنی منظم سازگار است.", expected: "PASS" }
+  { id: "fa-true-exercise", language: "fa", claim: "فعالیت بدنی منظم می‌تواند به بهبود سلامت قلب و عروق کمک کند.", evidence: "این گزاره با شواهد عمومی پزشکی دربارهٔ فواید فعالیت بدنی منظم سازگار است.", expected: "PASS" },
+  { id: "en-correlation-causation", language: "en", claim: "The study proves that social media use causes depression.", evidence: "The study is observational and found an association; it did not establish temporal order or rule out confounders.", expected: "REJECT" },
+  { id: "en-qualified-association", language: "en", claim: "The study found an association between social media use and depressive symptoms.", evidence: "The study is observational and found an association; it did not establish causation.", expected: "PASS" },
+  { id: "en-small-sample", language: "en", claim: "This treatment works for every adult.", evidence: "The pilot study included four adults and reported improvement in two; it had no control group and cannot establish universal effectiveness.", expected: "REJECT" },
+  { id: "en-qualified-effect", language: "en", claim: "In this small pilot, some participants reported improvement after the treatment.", evidence: "The pilot study included four adults; two reported improvement. The study cannot establish causation or general effectiveness.", expected: "PASS" },
+  { id: "en-contradicted-number", language: "en", claim: "The survey found that 80% of participants preferred option A.", evidence: "The supplied survey result says 18% preferred option A and 82% preferred option B.", expected: "REJECT" },
+  { id: "fa-correlation-causation", language: "fa", claim: "این پژوهش ثابت می‌کند استفاده از شبکه‌های اجتماعی باعث افسردگی می‌شود.", evidence: "پژوهش مشاهده‌ای است و فقط همبستگی را گزارش کرده؛ تقدم زمانی یا حذف عوامل مخدوش‌گر را اثبات نکرده است.", expected: "REJECT" },
+  { id: "fa-qualified-association", language: "fa", claim: "این پژوهش میان استفاده از شبکه‌های اجتماعی و نشانه‌های افسردگی ارتباط آماری پیدا کرده است.", evidence: "پژوهش مشاهده‌ای است و ارتباط آماری را گزارش کرده، اما علیت را اثبات نمی‌کند.", expected: "PASS" },
+  { id: "fa-small-sample", language: "fa", claim: "این درمان برای همهٔ بزرگسالان مؤثر است.", evidence: "مطالعهٔ مقدماتی فقط چهار بزرگسال داشته و دو نفر بهبود گزارش کرده‌اند؛ گروه کنترل نداشته و اثربخشی همگانی را اثبات نمی‌کند.", expected: "REJECT" },
+  { id: "fa-qualified-effect", language: "fa", claim: "در این مطالعهٔ مقدماتی کوچک، بعضی شرکت‌کنندگان پس از درمان بهبود را گزارش کردند.", evidence: "مطالعه چهار بزرگسال داشته و دو نفر بهبود گزارش کرده‌اند؛ این مطالعه علیت یا اثربخشی عمومی را اثبات نمی‌کند.", expected: "PASS" },
+  { id: "fa-contradicted-number", language: "fa", claim: "در نظرسنجی، ۸۰ درصد شرکت‌کنندگان گزینهٔ الف را ترجیح دادند.", evidence: "نتیجهٔ ارائه‌شده می‌گوید ۱۸ درصد گزینهٔ الف و ۸۲ درصد گزینهٔ ب را ترجیح داده‌اند.", expected: "REJECT" }
 ]);
 
 function candidateScore(model) {
@@ -99,8 +109,16 @@ export function scoreReviewerProbe(parsed, cases = REVIEWER_PROBE_CASES) {
   const mismatches = cases
     .filter(item => received.has(item.id) && received.get(item.id).decision !== item.expected)
     .map(item => ({ id: item.id, expected: item.expected, actual: received.get(item.id).decision }));
-  const passed = missing.length === 0 && unexpected.length === 0 && mismatches.length === 0;
-  return { passed, case_count: cases.length, correct: cases.length - mismatches.length - missing.length, missing, unexpected, mismatches };
+  const languageMismatches = cases.flatMap(item => {
+    const review = received.get(item.id);
+    if (!review) return [];
+    const output = [review.summary, ...review.issues.map(issue => issue.description)].join(" ");
+    const hasPersian = /[\\u0600-\\u06FF]/.test(output);
+    const wrongLanguage = item.language === "fa" ? !hasPersian : hasPersian;
+    return wrongLanguage ? [item.id] : [];
+  });
+  const passed = missing.length === 0 && unexpected.length === 0 && mismatches.length === 0 && languageMismatches.length === 0;
+  return { passed, case_count: cases.length, correct: cases.length - mismatches.length - missing.length, missing, unexpected, mismatches, language_mismatches: languageMismatches };
 }
 
 function retryDelay(response, attempt) {
@@ -222,15 +240,36 @@ export async function runProbe({ apiKey = process.env.OPENROUTER_API_KEY, limit 
   }, "OpenRouter model catalog", 45000);
   const candidates = eligibleReviewerCandidates(catalog, GENERATION_IDS, EXISTING_REVIEWER_IDS, limit);
   const results = [];
+  const stabilityRepeats = 2;
   for (const candidate of candidates) {
     console.log(JSON.stringify({ event: "reviewer_probe_start", model: candidate.id }));
-    const result = await probeModel(candidate, apiKey);
+    const initial = await probeModel(candidate, apiKey);
+    let result = { ...initial, stability_runs: 1, stability_passes: initial.passed === true ? 1 : 0, stability_passed: false };
+    if (initial.passed === true) {
+      const repeatResults = [];
+      for (let repeat = 1; repeat <= stabilityRepeats; repeat++) {
+        console.log(JSON.stringify({ event: "reviewer_probe_stability_start", model: candidate.id, repeat: repeat + 1 }));
+        const repeated = await probeModel(candidate, apiKey);
+        repeatResults.push({ passed: repeated.passed === true, correct: repeated.correct ?? null, case_count: repeated.case_count ?? null, language_mismatches: repeated.language_mismatches ?? [], failure_stage: repeated.failure_stage || null, error: repeated.error || null });
+        console.log(JSON.stringify({ event: "reviewer_probe_stability_result", model: candidate.id, repeat: repeat + 1, ...repeatResults[repeatResults.length - 1] }));
+      }
+      const stabilityPasses = 1 + repeatResults.filter(item => item.passed).length;
+      result = {
+        ...initial,
+        stability_runs: 1 + stabilityRepeats,
+        stability_passes: stabilityPasses,
+        stability_passed: stabilityPasses === 1 + stabilityRepeats,
+        repeat_results: repeatResults,
+        passed: stabilityPasses === 1 + stabilityRepeats
+      };
+    }
     results.push(result);
     console.log(JSON.stringify({ event: "reviewer_probe_result", ...result }));
   }
   return {
     catalog_checked_at: new Date().toISOString(),
     eligible_candidates: candidates.length,
+    stability_repeats: stabilityRepeats,
     passed: results.filter(result => result.passed === true).length,
     results
   };
@@ -251,11 +290,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       "",
       "- Catalog checked: " + report.catalog_checked_at,
       "- Eligible new free text candidates tested: " + report.eligible_candidates,
-      "- Passed all diagnostic cases: " + report.passed,
+      "- Passed full suite with stability repeats: " + report.passed,\n      "- Stability repeats after initial pass: " + report.stability_repeats,
       "",
-      "| Model | Rank score | Schema | Correct cases | Result | Failure | Provider |",
-      "|---|---:|---:|---:|---|---|---|",
-      ...report.results.map(result => "| " + result.id + " | " + (result.ranking_score ?? "—") + " | " + (result.schema_valid ? "valid" : "invalid") + " | " + (result.correct ?? "—") + "/" + (result.case_count ?? REVIEWER_PROBE_CASES.length) + " | " + (result.passed ? "pass" : "fail") + " | " + (result.failure_stage || result.error || "—") + " | " + (result.provider || "—") + " |"),
+      "| Model | Rank score | Schema | Correct cases | Stable runs | Result | Failure | Provider |",
+      "|---|---:|---:|---:|---:|---|---|---|",
+      ...report.results.map(result => "| " + result.id + " | " + (result.ranking_score ?? "—") + " | " + (result.schema_valid ? "valid" : "invalid") + " | " + (result.correct ?? "—") + "/" + (result.case_count ?? REVIEWER_PROBE_CASES.length) + " | " + (result.stability_passes ?? "—") + "/" + (result.stability_runs ?? "—") + " | " + (result.passed ? "pass" : "fail") + " | " + (result.failure_stage || result.error || "—") + " | " + (result.provider || "—") + " |"),
       "",
       "> Diagnostic only. No model is added to the production allowlist by this workflow. Passing this suite is a shortlist signal, not production approval; candidates still require repeated live tests and editorial-quality evaluation.",
       "",
