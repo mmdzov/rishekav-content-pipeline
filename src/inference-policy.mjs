@@ -3,7 +3,8 @@ export const APPROVED_FREE_MODELS = Object.freeze([
 ]);
 
 export const APPROVED_REVIEWER_MODELS = Object.freeze([
-  "google/gemma-4-26b-a4b-it:free"
+  "google/gemma-4-26b-a4b-it:free",
+  "nvidia/nemotron-3.5-lightning:free"
 ]);
 
 export function selectApprovedFreeModel(catalog, allowlist = APPROVED_FREE_MODELS) {
@@ -45,4 +46,17 @@ export function selectIndependentReviewerModel(catalog, generatorModelId, allowl
   const reviewer = selectApprovedFreeModel(catalog, allowlist);
   if (!reviewer || reviewer.id === generatorModelId) return null;
   return reviewer;
+}
+
+export function selectIndependentReviewerModels(catalog, generatorModelId, allowlist = APPROVED_REVIEWER_MODELS) {
+  const models = Array.isArray(catalog?.data) ? catalog.data : [];
+  const selected = [];
+  for (const id of allowlist) {
+    if (id === generatorModelId) continue;
+    const candidate = models.find(model => model?.id === id);
+    if (!candidate) continue;
+    const approved = selectApprovedFreeModel({ data: [candidate] }, [id]);
+    if (approved) selected.push(approved);
+  }
+  return selected;
 }
