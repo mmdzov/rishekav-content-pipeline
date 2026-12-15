@@ -4,8 +4,8 @@ export function nextInferenceTokenBudget(current,details={}){
  if(details.status===400&&/(?:max[_ -]?tokens|context length|token limit|maximum.{0,24}tokens)/i.test(message)){
   return Math.max(3000,Math.floor(budget*.75));
  }
- if(details.kind==="empty"&&(details.finishReason==="length"||(Number.isFinite(Number(details.reasoningTokens))&&Number(details.reasoningTokens)>=budget*.9))){
-  return Math.min(16000,Math.max(budget*2,12000));
+ if(details.kind==="empty"&&(details.finishReason==="length"||(Number.isFinite(Number(details.reasoningTokens))&&Number(details.reasoningTokens)>=budget*.5))){
+  return Math.max(6000,Math.floor(budget*.75));
  }
  return budget;
 }
