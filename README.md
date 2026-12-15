@@ -11,8 +11,6 @@ A ChatGPT-led Persian content workflow. Notion is the source of truth for ideas,
 - **GitHub Actions:** render, JPEG validation, publication locking, Windsor upload/publish, and scheduled metrics checkpoints.
 - **Windsor.ai:** connected Instagram account for carousel media upload, publication, and read-only metrics retrieval.
 
-The legacy GitHub-side OpenRouter content generator is not part of the active production path.
-
 ## Active workflows
 
 | Workflow | Purpose |
