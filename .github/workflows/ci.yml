@@ -15,6 +15,7 @@ on:
       - ".github/workflows/windsor-readonly-probe.yml"
       - ".github/workflows/publish.yml"
       - ".github/workflows/queue-preflight.yml"
+      - ".github/workflows/daily-content-generator.yml"
   pull_request:
     branches: [main]
     paths:
@@ -29,6 +30,7 @@ on:
       - ".github/workflows/windsor-readonly-probe.yml"
       - ".github/workflows/publish.yml"
       - ".github/workflows/queue-preflight.yml"
+      - ".github/workflows/daily-content-generator.yml"
 
 permissions:
   contents: read
