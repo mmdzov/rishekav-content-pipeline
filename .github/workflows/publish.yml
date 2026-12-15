@@ -67,7 +67,7 @@ jobs:
       - name: Publish to Instagram with Notion lock
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
-          NOTION_PAGE_ID: ${{ inputs.page_id }}
+          NOTION_PAGE_ID: ${{ inputs.page_id || '4375db9b-2d46-81ac-bfb1-e59416f1a98b' }}
           WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
           WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
           GITHUB_RUN_ID: ${{ github.run_id }}
