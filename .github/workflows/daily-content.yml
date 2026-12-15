@@ -36,6 +36,7 @@ jobs:
           node --check src/mark-ready.mjs
           node --check src/render.mjs
           node --check src/validate.mjs
+          node --test
       - name: Check whether the OpenRouter secret is configured
         id: config
         env:
