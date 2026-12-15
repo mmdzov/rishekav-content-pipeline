@@ -1,8 +1,8 @@
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
-import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,validFreeModel,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
+import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter} from "./inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,APPROVED_FREE_MODELS} from "./inference-policy.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
@@ -12,24 +12,25 @@ async function notion(method,path,body){return req("https://api.notion.com/v1"+p
 console.log(JSON.stringify({event:"stage_start",stage:"openrouter_catalog"}));
 const cat=await req(OR+"/models",{headers:{Authorization:"Bearer "+key}},"OpenRouter catalog",45000);
 console.log(JSON.stringify({event:"stage_complete",stage:"openrouter_catalog",free_models:(cat.data||[]).filter(m=>String(m.id).endsWith(":free")&&Number(m.pricing?.prompt)===0&&Number(m.pricing?.completion)===0).length}));
-const freeIds=new Set((cat.data||[]).filter(m=>String(m.id).endsWith(":free")&&Number(m.pricing?.prompt)===0&&Number(m.pricing?.completion)===0).map(m=>m.id));
-if(!freeIds.size)throw Error("No zero-priced :free models; stop without paid fallback.");
+const selectedModel=selectApprovedFreeModel(cat);
+console.log(JSON.stringify({event:"model_selection",approved_models:APPROVED_FREE_MODELS,selected_model:selectedModel?.id||null,policy:"exact_allowlist_zero_price_text_only"}));
+if(!selectedModel)throw Error("No approved zero-priced text model is currently available; stop without router selection or paid fallback.");
 async function infer(messages,max_tokens,{jsonMode=false}={}){
  const base={method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","HTTP-Referer":"https://github.com/mmdzov/rishekav-content-pipeline","X-Title":"Rishekav"}};
  let last,nextTokenBudget=max_tokens,jsonModeActive=jsonMode,reasoningActive=true;
  for(let attempt=0;attempt<4;attempt++){
   const tokenBudget=nextTokenBudget;
-  const body={model:"openrouter/free",messages,max_tokens:tokenBudget,temperature:.55,provider:{allow_fallbacks:true}};
+  const body={model:selectedModel.id,messages,max_tokens:tokenBudget,temperature:.55,provider:{allow_fallbacks:false}};
   if(jsonModeActive)body.response_format={type:"json_object"};
-  body.reasoning=reasoningActive?{effort:"low"}:{enabled:false};
+  body.reasoning=reasoningActive?{effort:"none"}:{enabled:false};
   try{
-   console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,timeout_ms:120000,max_tokens:tokenBudget,reasoning_effort:reasoningActive?"low":"disabled",json_mode:jsonModeActive}));
+   console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,model:selectedModel.id,timeout_ms:120000,max_tokens:tokenBudget,reasoning_effort:reasoningActive?"none":"disabled",json_mode:jsonModeActive,provider_fallbacks:false}));
    const d=await req(OR+"/chat/completions",{...base,body:JSON.stringify(body)},"OpenRouter inference",120000);
    if(d.error){
     const e=Error("OpenRouter generation error: "+String(d.error.message||"unknown").slice(0,200));
     e.status=Number(d.error.code)||null;e.metadata=d.error.metadata||{};throw e;
    }
-   if(!validFreeModel(d.model,freeIds))throw Error("Cost guard rejected model "+(d.model||"unknown"));
+   if(d.model!==selectedModel.id)throw Error("Model identity guard rejected response: expected "+selectedModel.id+", received "+(d.model||"unknown"));
    const choice=d.choices?.[0],message=choice?.message;
    const content=extractAssistantText(d);
    if(content){
