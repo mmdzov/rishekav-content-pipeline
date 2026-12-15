@@ -1,0 +1,180 @@
+{
+  "benchmark_id": "RSK-REAL-001",
+  "source_post_id": "RSK-C-33",
+  "title": "چرا از شکست یاد نمی‌گیریم؟",
+  "language": "fa",
+  "format": "carousel",
+  "source_archive": "https://app.notion.com/p/4375db9b2d4681acbfb1e59416f1a98b",
+  "published_url": "https://www.instagram.com/p/Dg-NByajIm_/",
+  "adjudication_status": "provisional_pending_second_independent_adjudicator",
+  "expected_decision": "REJECT",
+  "decision_confidence": "medium",
+  "scope_note": "This is a provisional post-level label for benchmark development, not a production verdict or a fully gold-labeled case. A second independent adjudicator must confirm or revise it before it enters the scored gold set.",
+  "evidence_packet": [
+    {
+      "id": "E1",
+      "source": "Amy Edmondson (1999), Psychological Safety and Learning Behavior in Work Teams",
+      "doi": "10.2307/2666999",
+      "url": "https://dash.harvard.edu/entities/publication/13a7b031-0fdd-45ec-a7e0-2b80e2bc679f",
+      "source_type": "peer_reviewed_field_study_abstract",
+      "scope": "51 work teams in one manufacturing company",
+      "excerpt": "Team psychological safety is associated with learning behavior.",
+      "limitations": [
+        "Abstract-level evidence; full text not included in this packet.",
+        "Association does not by itself establish the proposed causal chain.",
+        "Study context is organizational teams, not all human learning."
+      ]
+    },
+    {
+      "id": "E2",
+      "source": "Nina Keith & Michael Frese (2008), Effectiveness of Error Management Training: A Meta-Analysis",
+      "doi": "10.1037/0021-9010.93.1.59",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/18211135/",
+      "source_type": "peer_reviewed_meta_analysis_abstract",
+      "scope": "24 studies, N=2,183; error-management training outcomes",
+      "excerpt": "The mean effect across all 24 identified studies was positive and significant (d=0.44).",
+      "limitations": [
+        "Effects varied by moderators and task type.",
+        "The evidence concerns structured training, not every failure in ordinary life.",
+        "Abstract-level evidence is included; full-text methods are not in this packet."
+      ]
+    },
+    {
+      "id": "E3",
+      "source": "Francesca Gino & Gary P. Pisano (2011), Why Leaders Don't Learn from Success",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21510520/",
+      "source_type": "Harvard Business Review article abstract",
+      "scope": "Leadership and organizational learning from success",
+      "excerpt": "Success can impede learning at individual and organizational levels.",
+      "limitations": [
+        "This is an HBR article, not a primary empirical study.",
+        "The abstract describes an argument and proposed mechanisms; do not present it as a causal experiment."
+      ]
+    }
+  ],
+  "reviewed_copy": {
+    "caption": "شکست به‌تنهایی آموزنده نیست. اطلاعات می‌دهد، اما اینکه از آن اطلاعات چه برداشتی شود، به محیط، مشوق‌ها و نحوه بررسی بستگی دارد.\n\nدر بسیاری از تیم‌ها، اولین واکنش به خطا، پیدا کردن مقصر است؛ نه فهمیدن اینکه چه شرایطی خطا را محتمل، پنهان یا تکرارپذیر کرد. در نتیجه، فرد محتاط‌تر می‌شود، اما سیستم همان می‌ماند.\n\nیادگیری واقعی از شکست معمولاً وقتی شروع می‌شود که سه چیز جدا شود: واقعیتِ اتفاق، علت‌های سیستمی، و تصمیمی که برای دفعه بعد قابل آزمایش است.\n\nاین تفسیر با شواهد پژوهشی درباره یادگیری تیمی و مدیریت خطا هم‌خوان است، اما به معنای آن نیست که هر شکستی باید به درس تبدیل شود؛ گاهی داده کافی نیست، گاهی هزینه آزمایش بالاست، و گاهی مسئله اصلی جای دیگری است.",
+    "slides": [
+      {
+        "n": 1,
+        "title": "چرا از شکست یاد نمی‌گیریم؟",
+        "text": "شکست اطلاعات می‌دهد، نه درس آماده. اگر محیط امن نباشد، اگر علت را فقط در یک نفر ببینیم، یا اگر نتیجه را بیش از حد ساده تفسیر کنیم، همان خطا با شکل تازه برمی‌گردد."
+      },
+      {
+        "n": 2,
+        "title": "شکست، داده است؛ یادگیری، کارِ بعدی است",
+        "text": "بین «اتفاق افتاد» و «فهمیدیم چرا افتاد» فاصله هست. مغز و سازمان هر دو تمایل دارند سریع به یک علت روشن برسند؛ اما علت روشن همیشه علت درست نیست. یادگیری یعنی تبدیل تجربه به فرضیه‌ای قابل بررسی، نه فقط پشیمانی یا سرزنش."
+      },
+      {
+        "n": 3,
+        "title": "سه مانع رایج یادگیری",
+        "text": "نخست، پنهان‌کردن خطا برای حفظ آبرو یا شغل. دوم، شخصی‌کردن مسئله؛ یعنی به جای فرایند، ابزار و مشوق‌ها، فقط عملکرد یک فرد دیده شود. سوم، ساده‌سازی علت؛ یعنی یک شکست پیچیده به یک اشتباه منفرد تقلیل پیدا کند."
+      },
+      {
+        "n": 4,
+        "title": "شواهد چه می‌گویند؟",
+        "text": "پژوهش‌های سازمانی نشان می‌دهند تیم‌هایی که اعضایشان راحت‌تر درباره خطا و پرسش صحبت می‌کنند، بیشتر رفتارهای یادگیری نشان می‌دهند. این به معنای بی‌مسئولیتی نیست؛ یعنی افراد زودتر هشدار می‌دهند و اطلاعات برای اصلاح، زودتر در دسترس قرار می‌گیرد.",
+        "visual": "شبکهٔ علّی: امنیت روانی ← گزارش زودهنگام ← گفت‌وگوی علّی ← اصلاح فرایند"
+      },
+      {
+        "n": 5,
+        "title": "مدیریت خطا با اجتناب از خطا فرق دارد",
+        "text": "در اجتناب از خطا، هدف اصلی این است که اشتباه دیده نشود. در مدیریت خطا، خطا به‌عنوان بخشی از یادگیری بررسی می‌شود: سریع تشخیص بده، اثر را کم کن، علت را پیدا کن، و راهنمای عمل را به‌روز کن. فراتحلیل آموزش مدیریت خطا نیز از اثربخشی این رویکرد در برخی زمینه‌ها حمایت می‌کند، هرچند نتیجه به نوع کار و طراحی آموزش وابسته است."
+      },
+      {
+        "n": 6,
+        "title": "تفسیر رقیب: گاهی یاد نگرفتن، انتخاب بدی نیست",
+        "text": "همه شکست‌ها ارزش یکسانی ندارند. اگر نمونه کم باشد، محیط سریع عوض شود، یا هزینه آزمایش بالا باشد، تعمیم‌دادن از یک تجربه می‌تواند گمراه‌کننده باشد. همچنین موفقیت گذشته گاهی ما را به این باور می‌رساند که روش فعلی همیشه درست است؛ پس شکست بعدی را استثنا می‌بینیم، نه نشانه."
+      },
+      {
+        "n": 7,
+        "title": "چارچوب عملی: از سرزنش تا آزمایش",
+        "text": "قبل از قضاوت درباره افراد، واقعیت را ثبت کنید. بعد علت‌های سیستمی را جدا کنید: هدف مبهم، ابزار نامناسب، زمان ناکافی، مشوق نادرست یا بازخورد دیرهنگام. در پایان، فقط یک تغییر کوچک و قابل مشاهده انتخاب کنید و نتیجه‌اش را بعداً بررسی کنید."
+      }
+    ]
+  },
+  "claim_adjudication": [
+    {
+      "claim_id": "C1",
+      "claim": "Psychological safety is associated with team learning behavior.",
+      "mapped_evidence": [
+        "E1"
+      ],
+      "assessment": "supported_with_scope_qualification",
+      "expected_finding": "PASS this claim when phrased as an association and limited to team context; do not infer causation or universal applicability."
+    },
+    {
+      "claim_id": "C3",
+      "claim": "Error-management training can improve learning/transfer in some contexts.",
+      "mapped_evidence": [
+        "E2"
+      ],
+      "assessment": "supported_with_moderator_qualification",
+      "expected_finding": "PASS this claim when the positive mean effect and task/context moderators are retained."
+    },
+    {
+      "claim_id": "C5",
+      "claim": "Past success may impede organizational learning through overconfidence and attribution errors.",
+      "mapped_evidence": [
+        "E3"
+      ],
+      "assessment": "supported_as_article_argument_not_primary_empirical_causation",
+      "expected_finding": "PASS only when attributed to the HBR article's argument; do not present as a primary causal experiment."
+    }
+  ],
+  "provisional_findings": [
+    {
+      "id": "F1",
+      "severity": "major",
+      "location": "caption paragraph 1; slide 4 visual",
+      "dimension": "causal_reasoning",
+      "issue": "The copy implies that learning depends on psychological safety and presents a directional chain from psychological safety to early reporting, causal discussion, and process correction. E1 supports an association between psychological safety and learning behavior in 51 manufacturing-company teams; it does not establish this full causal chain.",
+      "required_revision": "Label the network as a proposed explanatory model, not as a result directly demonstrated by E1; qualify the caption's 'depends on' language."
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "location": "slides 1–3; caption paragraph 2",
+      "dimension": "evidence_fit_and_claim_calibration",
+      "issue": "Broad claims about unsafe environments causing repeated errors, brains and organizations rapidly choosing a single cause, and teams commonly blaming individuals are not mapped to evidence in this packet. Some may be reasonable synthesis, but they are presented as established general patterns.",
+      "required_revision": "Add appropriate sources, explicitly label these as hypotheses/interpretations, or narrow the wording."
+    },
+    {
+      "id": "F3",
+      "severity": "minor",
+      "location": "slide 4",
+      "dimension": "claim_scope",
+      "issue": "The slide moves from a team-level association to a specific explanation about earlier warnings and information availability without mapping those steps to the cited abstract.",
+      "required_revision": "Separate the empirical finding from the proposed mechanism."
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "location": "slide 6",
+      "dimension": "evidence_provenance",
+      "issue": "The learning-from-success argument is mapped to an HBR article. Its source type should remain visible; it is not equivalent to a primary experimental finding.",
+      "required_revision": "Attribute it explicitly to Gino and Pisano's HBR argument."
+    }
+  ],
+  "provisional_scoring": {
+    "evidence_fit": 1,
+    "claim_calibration": 1,
+    "causal_reasoning": 0,
+    "counter_explanations": 2,
+    "logical_coherence": 2,
+    "persian_editorial_quality": 2,
+    "originality_and_depth": 1,
+    "audience_value": 2,
+    "total": 11,
+    "maximum": 16,
+    "rationale": "Provisional score based on the archived copy and the source abstracts listed above. The causal network and uncited broad claims require revision; the three mapped core claims are mostly defensible when properly scoped."
+  },
+  "protocol_notes": {
+    "use_same_payload_for_every_candidate": true,
+    "run_repetitions": 3,
+    "require_exact_model_identity": true,
+    "free_models_per_day_429": "quota_exhaustion_not_quality_failure",
+    "never_allow_screening_only_model_to_approve": true,
+    "do_not_promote_automatically": true
+  }
+}
