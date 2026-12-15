@@ -31,3 +31,25 @@ test("enforces realistic age windows for 24h, 72h and 7d checkpoints", async () 
   assert.equal(checkpointAgeValid("7d", 168), true);
   assert.equal(checkpointAgeValid("7d", null), false);
 });
+
+test("maps single-image metrics using media-level fields, not carousel fields", () => {
+  const m = mapMetrics({
+    media_type: "IMAGE",
+    media_views: 12,
+    media_reach: 10,
+    media_total_like_count: 3,
+    media_total_comments_count: 2,
+    media_saved: 4,
+    media_shares: 1,
+    media_engagement: 10,
+    media_profile_visits: 1,
+    media_follows: 0,
+    carousel_album_reach: 999,
+    carousel_album_saved: 999,
+    carousel_album_engagement: 999
+  });
+  assert.deepEqual(m, {
+    Views: 12, Reach: 10, Likes: 3, Comments: 2, Saves: 4,
+    Shares: 1, Engagement: 10, "Profile Visits": 1, Follows: 0
+  });
+});
