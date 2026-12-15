@@ -29,7 +29,7 @@ A ChatGPT-led Persian content workflow. Notion is the source of truth for ideas,
 
 The content generator runs daily at **08:00 UTC / 11:30 Asia/Tehran**. It first checks whether an approved post is already waiting for publication; if so, it skips generation to avoid creating a backlog.
 
-When the queue is empty, it uses the exact zero-priced OpenRouter model allowlist with provider fallbacks disabled, generates one Persian carousel, retrieves and validates source evidence, and performs a second-pass review using a different model from a separate exact free-model allowlist. A rejected candidate is saved to Notion as `نیازمند بازنگری` / `نیازمند بررسی` and is never marked ready. A passing candidate is rendered and JPEG-validated; only then does `src/mark-ready.mjs` move it to `آماده انتشار`.
+When the queue is empty, it uses the exact zero-priced OpenRouter model allowlist with provider fallbacks disabled, generates one Persian carousel, retrieves and validates source evidence, and performs a second-pass review using a distinct, faster free reviewer model from a separate exact allowlist; if unavailable, generation fails closed. A rejected candidate is saved to Notion as `نیازمند بازنگری` / `نیازمند بررسی` and is never marked ready. A passing candidate is rendered and JPEG-validated; only then does `src/mark-ready.mjs` move it to `آماده انتشار`.
 
 The publisher runs separately at **16:15 UTC / 19:45 Asia/Tehran** and publishes at most one oldest eligible item. Generation and publication therefore remain separate fail-closed stages.
 
