@@ -8,6 +8,10 @@ on:
       - "src/fetch-notion.mjs"
       - "src/render.mjs"
       - "src/validate.mjs"
+      - "src/render-single-image.mjs"
+      - "src/validate-single-image.mjs"
+      - "src/render-selected.mjs"
+      - "src/validate-selected.mjs"
       - "package.json"
       - "package-lock.json"
   workflow_dispatch:
@@ -56,6 +60,8 @@ jobs:
           node --check src/fetch-notion.mjs
           node --check src/render.mjs
           node --check src/validate.mjs
+          node --check src/render-single-image.mjs
+          node --check src/validate-single-image.mjs
           node --test
 
       - name: Fetch approved Notion payload (read-only)
@@ -69,10 +75,10 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Render carousel
-        run: npm run render -- --input /tmp/rishekav-notion-post.json --out dist
+        run: npm run render:auto -- --input /tmp/rishekav-notion-post.json --out dist
 
       - name: Validate JPEG output
-        run: npm run validate -- --dir dist
+        run: npm run validate:auto -- --dir dist
 
       - name: Include exact source payload in audit artifact
         run: cp /tmp/rishekav-notion-post.json dist/post-payload.json
