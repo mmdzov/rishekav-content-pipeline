@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,validFreeModel,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,shouldTryAcademicFallback} from "./source-evidence.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter} from "./inference-policy.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
@@ -15,15 +16,14 @@ const freeIds=new Set((cat.data||[]).filter(m=>String(m.id).endsWith(":free")&&N
 if(!freeIds.size)throw Error("No zero-priced :free models; stop without paid fallback.");
 async function infer(messages,max_tokens,{jsonMode=false}={}){
  const base={method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","HTTP-Referer":"https://github.com/mmdzov/rishekav-content-pipeline","X-Title":"Rishekav"}};
- let last;
+ let last,nextTokenBudget=max_tokens,jsonModeActive=jsonMode,reasoningActive=true;
  for(let attempt=0;attempt<4;attempt++){
-  const retrying=attempt>0;
-  const tokenBudget=attempt===0?max_tokens:Math.min(16000,Math.max(max_tokens*2,12000));
+  const tokenBudget=nextTokenBudget;
   const body={model:"openrouter/free",messages,max_tokens:tokenBudget,temperature:.55,provider:{allow_fallbacks:true}};
-  if(jsonMode)body.response_format={type:"json_object"};
-  body.reasoning={effort:"low"};
+  if(jsonModeActive)body.response_format={type:"json_object"};
+  if(reasoningActive)body.reasoning={effort:"low"};
   try{
-   console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,timeout_ms:120000,max_tokens:tokenBudget,reasoning_effort:"low"}));
+   console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,timeout_ms:120000,max_tokens:tokenBudget,reasoning_effort:reasoningActive?"low":"disabled",json_mode:jsonModeActive}));
    const d=await req(OR+"/chat/completions",{...base,body:JSON.stringify(body)},"OpenRouter inference",120000);
    if(d.error){
     const e=Error("OpenRouter generation error: "+String(d.error.message||"unknown").slice(0,200));
@@ -41,17 +41,30 @@ async function infer(messages,max_tokens,{jsonMode=false}={}){
    console.warn(JSON.stringify(diagnostic));
    last=Error("OpenRouter returned no assistant text (finish_reason="+(choice?.finish_reason||"missing")+", generation_id="+(d.id||"unknown")+")");
    last.name="EmptyModelResponse";
+   nextTokenBudget=nextInferenceTokenBudget(tokenBudget,{kind:"empty",finishReason:choice?.finish_reason,reasoningTokens:details.reasoning_tokens});
    if(attempt===3)throw last;
    const delay=Math.min(30000,3000*(2**attempt));
-   console.warn(JSON.stringify({event:"openrouter_retry",attempt:attempt+1,error_name:last.name,status:null,wait_ms:delay,reason:"empty_assistant_content"}));
+   console.warn(JSON.stringify({event:"openrouter_retry",attempt:attempt+1,error_name:last.name,status:null,next_max_tokens:nextTokenBudget,wait_ms:delay,reason:"empty_assistant_content"}));
    await new Promise(resolve=>setTimeout(resolve,delay));
   }catch(e){
    last=e;
+   const compatibility=unsupportedInferenceParameter({status:e.status,message:e.message,jsonMode:jsonModeActive,reasoning:reasoningActive});
+   if(compatibility==="disable_reasoning")reasoningActive=false;
+   else if(compatibility==="disable_json_mode")jsonModeActive=false;
+   const adjustedBudget=nextInferenceTokenBudget(tokenBudget,{status:e.status,errorMessage:e.message});
+   const budgetAdjusted=adjustedBudget!==tokenBudget;
+   if(budgetAdjusted)nextTokenBudget=adjustedBudget;
+   if(compatibility||budgetAdjusted){
+    if(attempt===3){console.error(JSON.stringify({event:"openrouter_failure",attempt:attempt+1,error_name:e.name||null,status:e.status||null,message:String(e.message||"").slice(0,240)}));throw e}
+    console.warn(JSON.stringify({event:"openrouter_compatibility_retry",attempt:attempt+1,action:compatibility||"reduce_token_budget",next_max_tokens:nextTokenBudget,message:String(e.message||"").slice(0,180)}));
+    await new Promise(resolve=>setTimeout(resolve,1500));
+    continue;
+   }
    const retryable=[429,502,503,504].includes(e.status)||e.name==="TimeoutError";
    if(!retryable||attempt===3){console.error(JSON.stringify({event:"openrouter_failure",attempt:attempt+1,error_name:e.name||null,status:e.status||null,message:String(e.message||"").slice(0,240)}));throw e}
    const retry=Number(e.retryAfter);
    const delay=Number.isFinite(retry)&&retry>0?Math.min(120000,retry*1000):Math.min(60000,5000*(2**attempt));
-   console.warn(JSON.stringify({event:"openrouter_retry",attempt:attempt+1,error_name:e.name||null,status:e.status||null,provider_code:e.metadata?.provider_code||null,retry_after:e.retryAfter||null,rate_limit:e.rateLimit||null,wait_ms:delay}));
+   console.warn(JSON.stringify({event:"openrouter_retry",attempt:attempt+1,error_name:e.name||null,status:e.status||null,next_max_tokens:nextTokenBudget,provider_code:e.metadata?.provider_code||null,retry_after:e.retryAfter||null,rate_limit:e.rateLimit||null,wait_ms:delay}));
    await new Promise(resolve=>setTimeout(resolve,delay));
   }
  }
