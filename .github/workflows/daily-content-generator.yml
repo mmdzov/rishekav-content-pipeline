@@ -1,6 +1,8 @@
 name: Rishekav daily content generation and QA
 
 on:
+  schedule:
+    - cron: '0 8 * * *'
   workflow_dispatch:
     inputs:
       topic:
@@ -54,9 +56,36 @@ jobs:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
         run: node src/check-generation-lock.mjs
 
-      - name: Skip generation while an earlier candidate is unfinished
-        if: ${{ steps.generation_guard.outputs.has_in_progress == 'true' }}
-        run: echo "An earlier candidate is still in production; recover its render/QA before creating another."
+      - name: Recover an unfinished candidate before generating anything new
+        if: ${{ steps.queue.outputs.has_candidate != 'true' && steps.generation_guard.outputs.has_in_progress == 'true' }}
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ steps.generation_guard.outputs.page_id }}
+          EXPECTED_CONTENT_STATUS: "در حال تولید"
+        run: node src/fetch-notion.mjs --out /tmp/rishekav-generated-post.json
+
+      - name: Install Chromium for recovered candidate
+        if: ${{ steps.queue.outputs.has_candidate != 'true' && steps.generation_guard.outputs.has_in_progress == 'true' }}
+        run: npx playwright install --with-deps chromium
+
+      - name: Render and validate recovered candidate
+        if: ${{ steps.queue.outputs.has_candidate != 'true' && steps.generation_guard.outputs.has_in_progress == 'true' }}
+        run: |
+          npm run render -- --input /tmp/rishekav-generated-post.json --out dist
+          cp /tmp/rishekav-generated-post.json dist/post-payload.json
+          npm run validate -- --dir dist
+
+      - name: Mark recovered candidate ready only after QA
+        if: ${{ steps.queue.outputs.has_candidate != 'true' && steps.generation_guard.outputs.has_in_progress == 'true' }}
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ steps.generation_guard.outputs.page_id }}
+          DIST_DIR: dist
+        run: node src/mark-ready.mjs
+
+      - name: Skip generation when queue or recovery has priority
+        if: ${{ steps.queue.outputs.has_candidate == 'true' || steps.generation_guard.outputs.has_in_progress == 'true' }}
+        run: echo "Existing approved or recoverable content has priority; no duplicate candidate will be generated."
 
       - name: Generate, research, and review one new post
         id: generation
