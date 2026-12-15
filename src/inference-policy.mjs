@@ -2,8 +2,10 @@ export const APPROVED_FREE_MODELS = Object.freeze([
   "meta/muse-ember-1.1:free"
 ]);
 
+export const PRIMARY_REVIEWER_MODEL_ID = "google/gemma-4-26b-a4b-it:free";
+
 export const APPROVED_REVIEWER_MODELS = Object.freeze([
-  "google/gemma-4-26b-a4b-it:free",
+  PRIMARY_REVIEWER_MODEL_ID,
   "nvidia/nemotron-3.5-lightning:free"
 ]);
 
@@ -59,4 +61,21 @@ export function selectIndependentReviewerModels(catalog, generatorModelId, allow
     if (approved) selected.push(approved);
   }
   return selected;
+}
+
+// Only the explicitly designated primary reviewer may issue a final PASS.
+export function enforcePrimaryReviewerDecision(modelId, review) {
+  if (modelId === PRIMARY_REVIEWER_MODEL_ID || review?.decision !== "PASS") return review;
+  return {
+    ...review,
+    decision: "REJECT",
+    issues: [
+      ...(Array.isArray(review.issues) ? review.issues : []),
+      {
+        severity: "major",
+        description: "The primary independent reviewer was unavailable; fallback model is screening-only and cannot approve publication."
+      }
+    ],
+    summary: "Screening-only review completed. Primary-reviewer approval is still required."
+  };
 }
