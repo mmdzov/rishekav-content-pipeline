@@ -83,8 +83,8 @@ jobs:
       - name: Render and validate
         if: ${{ steps.selected.outputs.page_id != '' }}
         run: |
-          npm run render -- --input /tmp/rishekav-notion-post.json --out dist
-          npm run validate -- --dir dist
+          npm run render:auto -- --input /tmp/rishekav-notion-post.json --out dist
+          npm run validate:auto -- --dir dist
           cp /tmp/rishekav-notion-post.json dist/post-payload.json
 
       - name: Publish exactly one carousel with Notion lock
