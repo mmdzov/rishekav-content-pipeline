@@ -1,6 +1,13 @@
 name: Windsor read-only Instagram metrics probe
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windsor-readonly-probe.yml"
+      - "src/windsor-readonly-probe.mjs"
+      - "src/windsor-response.mjs"
+      - "test/windsor-readonly-probe.test.mjs"
   workflow_dispatch:
     inputs:
       media_id:
