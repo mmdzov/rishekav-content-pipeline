@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,APPROVED_FREE_MODELS} from "../src/inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,selectIndependentReviewerModel,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS} from "../src/inference-policy.mjs";
 
 test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{errorName:"TimeoutError"}),4000);
@@ -49,4 +49,22 @@ test("fails closed when the approved model is missing, paid, multimodal-only or 
 test("never accepts a different model even if the catalog marks it free",()=>{
  const other={id:"other/model:free",pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:32000};
  assert.equal(selectApprovedFreeModel({data:[other]}),null);
+});
+
+
+test("selects a distinct explicitly approved zero-priced reviewer model", () => {
+ const generator={id:APPROVED_FREE_MODELS[0],pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:32000};
+ const reviewer={id:APPROVED_REVIEWER_MODELS[0],pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:262144};
+ const catalog={data:[generator,reviewer]};
+ assert.equal(selectIndependentReviewerModel(catalog,generator.id)?.id,reviewer.id);
+ assert.equal(selectIndependentReviewerModel({data:[generator]},generator.id),null);
+ assert.equal(selectIndependentReviewerModel(catalog,reviewer.id,APPROVED_FREE_MODELS),null);
+});
+
+test("reviewer selection rejects paid or non-text reviewer endpoints", () => {
+ const generatorId=APPROVED_FREE_MODELS[0];
+ const reviewerId=APPROVED_REVIEWER_MODELS[0];
+ const base={id:reviewerId,pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:262144};
+ assert.equal(selectIndependentReviewerModel({data:[{...base,pricing:{prompt:"0.01",completion:"0"}}]},generatorId),null);
+ assert.equal(selectIndependentReviewerModel({data:[{...base,architecture:{input_modalities:["image"],output_modalities:["text"]}}]},generatorId),null);
 });
