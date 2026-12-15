@@ -95,3 +95,5 @@ jobs:
             dist/post-payload.json
           if-no-files-found: ignore
           retention-days: 14
+
+# Read-only integration probe; deliberately never marks content ready or publishes.
