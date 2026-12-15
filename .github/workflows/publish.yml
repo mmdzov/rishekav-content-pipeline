@@ -1,4 +1,4 @@
-name: Manual publish of an explicitly selected Rishekav carousel
+name: Manual publish of an explicitly selected Rishekav post
 
 on:
   workflow_dispatch:
