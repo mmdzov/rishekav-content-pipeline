@@ -178,9 +178,37 @@ for(const s of p.research.sources){
   }
  }
 }
-const sourceAudit=retainVerifiedSources(p,new Set(ev.map(x=>x.title)));
+let sourceAudit=retainVerifiedSources(p,new Set(ev.map(x=>x.title)));
 console.log(JSON.stringify({event:"source_verification_summary",verified_sources:sourceAudit.verifiedSources,excluded_sources:sourceAudit.excludedSources,remaining_claims:sourceAudit.remainingClaims}));
-if(sourceAudit.unsupportedClaims.length){throw Error("Source verification gate failed: one or more claims lost all verified source support: "+sourceAudit.unsupportedClaims.map(c=>c.id).join(", ")+". Regenerate the carousel; do not silently keep unsupported slide copy.");}
+if(sourceAudit.unsupportedClaims.length){
+ console.warn(JSON.stringify({event:"source_support_gap",unsupported_claims:sourceAudit.unsupportedClaims.map(x=>x.id),action:"one_evidence_constrained_regeneration"}));
+ const verifiedEvidence=ev.map(source=>({title:source.title,url:source.url,evidence_type:source.evidence_type||"publisher_page",evidence_origin:source.evidence_origin||null,excerpt:source.excerpt,claims_supported:source.claims_supported||[]}));
+ const recovery=await infer([
+  {role:"system",content:"You are repairing a Persian educational carousel after source verification. Rewrite the COMPLETE carousel JSON using ONLY the verified evidence supplied. The original carousel has claims whose mapped sources were inaccessible. Remove, narrow or rewrite every unsupported claim and every dependent slide sentence. Do not preserve a claim merely because it sounds plausible. You may use only the exact verified source titles and URLs supplied; never add, guess, or alter a source. Map each remaining claim ID to at least one verified source whose excerpt directly supports it. Every source must map to at least one claim. Abstract evidence is only an abstract, not full-text evidence. Keep the original topic and editorial voice where evidence allows. Return the same strict schema: title,category,goal,caption,slides,research. 6–8 slides, Persian reader-facing text, first slide cover and all others content. Research claims must each have a unique ID; sources must use exact title/url from the verified evidence and claims_supported mappings. Keep counterpoints, limitations and confidence honest. Output only valid JSON."},
+  {role:"user",content:JSON.stringify({original_post:p,unsupported_claim_ids:sourceAudit.unsupportedClaims.map(x=>x.id),verified_evidence:verifiedEvidence})}
+ ],12000,{jsonMode:true,model:selectedModel});
+ const revised=parseJson(recovery.content);
+ normalizeVisuals(revised,({slide,type,reason})=>console.warn(JSON.stringify({event:"visual_normalized",slide,received_type:type,reason,action:"visual_removed_text_preserved"})));
+ normalizeSlideTypes(revised,details=>console.warn(JSON.stringify({event:"slide_type_normalized",...details,action:"position_based_schema_repair"})));
+ validatePersianLanguage(revised);
+ validate(revised);
+ const verifiedByTitle=new Map(ev.map(source=>[source.title,source]));
+ const revisedSources=revised.research.sources||[];
+ if(revisedSources.length<3||revisedSources.some(source=>!verifiedByTitle.has(source.title)||verifiedByTitle.get(source.title).url!==source.url)){
+  throw Error("Evidence-constrained regeneration attempted to use unverified or insufficient sources; refusing to continue.");
+ }
+ const allowedTitles=new Set(revisedSources.map(source=>source.title));
+ const revisedEvidence=ev.filter(source=>allowedTitles.has(source.title));
+ for(const source of revisedEvidence){
+  const mapped=revisedSources.find(item=>item.title===source.title);
+  source.claims_supported=mapped.claims_supported;
+ }
+ ev.splice(0,ev.length,...revisedEvidence);
+ Object.assign(p,revised);
+ sourceAudit=retainVerifiedSources(p,new Set(ev.map(x=>x.title)));
+ console.log(JSON.stringify({event:"source_verification_recovery_summary",verified_sources:sourceAudit.verifiedSources,unsupported_claims:sourceAudit.unsupportedClaims.map(x=>x.id),model:recovery.model}));
+}
+if(sourceAudit.unsupportedClaims.length)throw Error("Source verification gate failed after one evidence-constrained regeneration: "+sourceAudit.unsupportedClaims.map(c=>c.id).join(", "));
 if(ev.length<3)throw Error("Source verification gate failed: only "+ev.length+" reachable sources; minimum is 3.");
 validate(p);
 console.log(JSON.stringify({event:"stage_start",stage:"second_pass_review"}));
