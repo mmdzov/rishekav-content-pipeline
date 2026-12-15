@@ -95,3 +95,10 @@ Do not put tokens in source code, workflow inputs, logs or chat. Do not reuse th
 - No minimum-source, editorial, visual-QA or publication-lock gate is relaxed.
 - No paid model fallback or new paid service is introduced.
 - Do not merge this migration until the new render workflow passes CI and a real Notion page in status `در حال تولید` completes render/QA without publishing.
+
+
+## Daily approved-content queue
+
+The scheduled workflow `.github/workflows/daily-approved-publisher.yml` checks the existing Notion content data source once per day (16:15 UTC / 19:45 Asia/Tehran). It selects at most the oldest page whose editorial status is `آماده انتشار` and publication status is `آماده`, with no recorded media ID or permalink. It then fetches that page, renders and validates every JPEG, and delegates publication to the existing Windsor publisher with its Notion publication lock. Only one carousel can be published by this schedule per day. An empty queue is a successful no-op. Failed or ambiguous publication is moved to `نیازمند بررسی` and must never be retried blindly.
+
+The workflow requires the existing repository Actions secrets `NOTION_API_KEY` and `WINDSOR_API_KEY`. New Notion records created by the connected integration in the existing content data source are eligible; no per-page sharing action is part of this queue workflow. Manual dispatch may optionally specify one exact page ID, but it still passes all editorial, render, QA, and publication-lock checks.
