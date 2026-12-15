@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter} from "../src/inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,APPROVED_FREE_MODELS} from "../src/inference-policy.mjs";
 
 test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{errorName:"TimeoutError"}),4000);
@@ -26,4 +26,26 @@ test("falls back only for explicitly unsupported reasoning or JSON parameters",(
  assert.equal(unsupportedInferenceParameter({status:400,message:"response_format json_object not supported",jsonMode:true}),"disable_json_mode");
  assert.equal(unsupportedInferenceParameter({status:429,message:"reasoning unsupported",reasoning:true}),null);
  assert.equal(unsupportedInferenceParameter({status:400,message:"invalid model id",reasoning:true,jsonMode:true}),null);
+});
+
+
+const approvedId=APPROVED_FREE_MODELS[0];
+test("selects only the explicitly approved, zero-priced text model",()=>{
+ const catalog={data:[
+  {id:"openrouter/free",pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:100000},
+  {id:"nvidia/nemotron-3.5-lightning:free",pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:100000},
+  {id:approvedId,pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:32000}
+ ]};
+ assert.equal(selectApprovedFreeModel(catalog)?.id,approvedId);
+});
+test("fails closed when the approved model is missing, paid, multimodal-only or too small",()=>{
+ const base={id:approvedId,pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:32000};
+ assert.equal(selectApprovedFreeModel({data:[]}),null);
+ assert.equal(selectApprovedFreeModel({data:[{...base,pricing:{prompt:"0.000001",completion:"0"}}]}),null);
+ assert.equal(selectApprovedFreeModel({data:[{...base,architecture:{input_modalities:["image"],output_modalities:["text"]}}]}),null);
+ assert.equal(selectApprovedFreeModel({data:[{...base,context_length:8000}]}),null);
+});
+test("never accepts a different model even if the catalog marks it free",()=>{
+ const other={id:"other/model:free",pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:32000};
+ assert.equal(selectApprovedFreeModel({data:[other]}),null);
 });
