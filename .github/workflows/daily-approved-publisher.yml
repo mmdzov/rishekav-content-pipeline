@@ -87,7 +87,7 @@ jobs:
           npm run validate:auto -- --dir dist
           cp /tmp/rishekav-notion-post.json dist/post-payload.json
 
-      - name: Publish exactly one carousel with Notion lock
+      - name: Publish exactly one feed post with Notion lock
         if: ${{ steps.selected.outputs.page_id != '' }}
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
