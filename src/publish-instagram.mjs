@@ -3,6 +3,7 @@ import path from "node:path";
 import { validateCarouselPayload } from "./content-guards.mjs";
 import { findExactPublishedPost } from "./windsor-publish-reconciliation.mjs";
 import { extractContentId } from "./metrics-queue-reconcile.mjs";
+import { buildInstagramPublishAction } from "./instagram-publish-plan.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const windsorKey = process.env.WINDSOR_API_KEY?.trim();
@@ -143,7 +144,7 @@ async function windsorRequest(url, init, timeoutMs = 180000) {
   return data;
 }
 
-async function reconcilePublishedPost(caption, attemptedAt) {
+async function reconcilePublishedPost(caption, attemptedAt, expectedMediaType = "CAROUSEL_ALBUM") {
   const fields = ["date", "media_id", "media_caption", "media_permalink", "media_type", "timestamp"];
   const dateFrom = new Date(attemptedAt).toISOString().slice(0, 10);
   const dateTo = new Date().toISOString().slice(0, 10);
@@ -169,7 +170,7 @@ async function reconcilePublishedPost(caption, attemptedAt) {
     throw new Error(`Windsor reconciliation failed (HTTP ${response.status}).`);
   }
   const rows = Array.isArray(payload.data) ? payload.data : Array.isArray(payload) ? payload : [];
-  const matches = findExactPublishedPost(rows, caption, attemptedAt, Date.now());
+  const matches = findExactPublishedPost(rows, caption, attemptedAt, Date.now(), expectedMediaType);
   if (matches.length > 1) {
     throw new Error("Ambiguous publish recovery: multiple recent Instagram posts match this exact caption. Manual review is required.");
   }
@@ -205,20 +206,27 @@ try {
   }
   const payloadPath = path.join(dist, "post-payload.json");
   const payload = JSON.parse(await fs.readFile(payloadPath, "utf8"));
-  validateCarouselPayload(payload);
+  const singleImage = payload?.format === "single_image";
+  const notionFormat = page.properties?.["قالب"]?.select?.name ?? null;
+  if ((singleImage && notionFormat !== "تک‌تصویری") || (!singleImage && notionFormat !== "اسلایدی")) throw new Error("Notion قالب does not match the renderer payload; refusing to publish.");
+  if (singleImage) {
+    const { validateSingleImagePayload } = await import("./single-image-contract.mjs");
+    validateSingleImagePayload(payload);
+  } else validateCarouselPayload(payload);
+  const expectedMediaType = singleImage ? "IMAGE" : "CAROUSEL_ALBUM";
   const postId = payload.postId.trim();
   const metricsContentId = extractContentId(page);
   if (!metricsContentId) throw new Error("Notion auto-increment content ID is missing; refusing to register ambiguous metrics checkpoints.");
-  const slideCount = payload.slides.length;
+  const imageCount = singleImage ? 1 : payload.slides.length;
   if (typeof payload.caption !== "string" || payload.caption.length > 2200) {
     throw new Error("Caption is missing or exceeds Instagram's 2200-character limit.");
   }
 
   const qa = JSON.parse(await fs.readFile(path.join(dist, "qa-report.json"), "utf8"));
   const render = JSON.parse(await fs.readFile(path.join(dist, "render-report.json"), "utf8"));
-  if (qa.passed !== true || qa.slideCount !== slideCount || render.postId !== postId || render.slideCount !== slideCount) {
-    throw new Error("Render/QA reports do not pass the publication gate.");
-  }
+  if (singleImage) {
+    if (qa.passed !== true || qa.format !== "single_image" || qa.imageCount !== 1 || render.postId !== postId || render.format !== "single_image" || render.file !== "image.jpg" || render.width !== 1080 || render.height !== 1350) throw new Error("Single-image render/QA reports do not pass the publication gate.");
+  } else if (qa.passed !== true || qa.slideCount !== imageCount || render.postId !== postId || render.slideCount !== imageCount) throw new Error("Carousel render/QA reports do not pass the publication gate.");
 
   await updateNotion("در حال انتشار", {
     "شناسه اجرای انتشار": { rich_text: [{ text: { content: runId } }] }
@@ -230,19 +238,22 @@ try {
   form.append("account", account);
   form.append("action", "upload_image");
   form.append("params", "{}");
-  for (let i = 1; i <= slideCount; i++) {
-    const filename = `slide-${String(i).padStart(2, "0")}.jpg`;
-    const bytes = await fs.readFile(path.join(dist, filename));
-    form.append("file", new Blob([bytes], { type: "image/jpeg" }), filename);
+  if (singleImage) {
+    const bytes = await fs.readFile(path.join(dist, "image.jpg"));
+    form.append("file", new Blob([bytes], { type: "image/jpeg" }), "image.jpg");
+  } else {
+    for (let i = 1; i <= imageCount; i++) {
+      const filename = `slide-${String(i).padStart(2, "0")}.jpg`;
+      const bytes = await fs.readFile(path.join(dist, filename));
+      form.append("file", new Blob([bytes], { type: "image/jpeg" }), filename);
+    }
   }
 
   const uploadUrl = `https://connectors.windsor.ai/instagram/actions?api_key=${encodeURIComponent(windsorKey)}`;
   const uploadResult = await windsorRequest(uploadUrl, { method: "POST", body: form }, 60000);
   const imageUrls = [...new Set(collectUrls(uploadResult.data ?? uploadResult))];
-  if (imageUrls.length !== slideCount) {
-    throw new Error(`Windsor image upload returned ${imageUrls.length} JPEG URLs; expected ${slideCount}. No carousel was published.`);
-  }
-  console.log(`Windsor accepted all ${slideCount} images; temporary URLs are ready.`);
+  if (imageUrls.length !== imageCount) throw new Error("Windsor image upload returned " + imageUrls.length + " JPEG URLs; expected " + imageCount + ". Nothing was published.");
+  console.log("Windsor accepted all " + imageCount + " image(s); temporary URLs are ready.");
 
   const publishUrl = `https://connectors.windsor.ai/instagram/actions?api_key=${encodeURIComponent(windsorKey)}`;
   const publishAttemptedAt = new Date().toISOString();
@@ -252,15 +263,11 @@ try {
     publishResult = await windsorRequest(publishUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        account,
-        action: "create_carousel_post",
-        params: { image_urls: imageUrls, caption: payload.caption }
-      })
+      body: JSON.stringify(buildInstagramPublishAction(payload, imageUrls, account))
     }, 180000);
   } catch (publishError) {
     console.error("Windsor publish response failed; checking Instagram read-only before treating this as a failed publication.");
-    const reconciled = await reconcilePublishedPost(payload.caption, publishAttemptedAt);
+    const reconciled = await reconcilePublishedPost(payload.caption, publishAttemptedAt, expectedMediaType);
     if (!reconciled) throw publishError;
     reconciledPublishedAt = reconciled.publishedAt;
     publishResult = {
@@ -273,7 +280,7 @@ try {
   let permalink = findInstagramPermalink(publishResult.data ?? publishResult);
   if (!mediaId || !permalink) {
     console.error("Windsor returned incomplete publication metadata; attempting exact read-only reconciliation.");
-    const reconciled = await reconcilePublishedPost(payload.caption, publishAttemptedAt);
+    const reconciled = await reconcilePublishedPost(payload.caption, publishAttemptedAt, expectedMediaType);
     if (reconciled) {
       mediaId = reconciled.mediaId;
       permalink = reconciled.permalink;

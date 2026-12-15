@@ -1,1 +1,21 @@
-{"name":"rishekav-content-pipeline","version":"0.3.0","private":true,"type":"module","scripts":{"render":"node src/render.mjs","validate":"node src/validate.mjs","generate":"node src/generate-post.mjs","test":"node --test"},"dependencies":{"@fontsource-variable/estedad":"5.3.0","@fontsource/vazirmatn":"5.2.6","playwright":"1.57.0"}}
+{
+  "name": "rishekav-content-pipeline",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node src/render.mjs",
+    "validate": "node src/validate.mjs",
+    "generate": "node src/generate-post.mjs",
+    "test": "node --test",
+    "render:single": "node src/render-single-image.mjs",
+    "validate:single": "node src/validate-single-image.mjs",
+    "render:auto": "node src/render-selected.mjs",
+    "validate:auto": "node src/validate-selected.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/estedad": "5.3.0",
+    "@fontsource/vazirmatn": "5.2.6",
+    "playwright": "1.57.0"
+  }
+}

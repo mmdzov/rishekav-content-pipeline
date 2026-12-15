@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateSingleImagePayload, singleImageVisualType } from "../src/single-image-contract.mjs";
+
+const valid = {
+  postId: "RSK-I-001", format: "single_image",
+  title: "فروش بالا همیشه به معنی پول بیشتر نیست",
+  caption: "این کپشن برای آزمون قرارداد داده تک‌تصویری نوشته شده و بیش از سی نویسه دارد.",
+  image: {
+    headline: "فروش بالا، الزاماً یعنی پول بیشتر نیست.",
+    body: "سود و نقدینگی دو مفهوم متفاوت‌اند.",
+    altText: "پوستر درباره تفاوت فروش، سود و جریان نقدی.",
+    visual: { type: "statement", kicker: "یک تمایز مهم", emphasis: "فروش ≠ سود ≠ جریان نقدی" }
+  }
+};
+
+test("accepts a valid single-image payload", () => {
+  assert.equal(validateSingleImagePayload(structuredClone(valid)).format, "single_image");
+});
+test("rejects a carousel payload", () => {
+  const payload = structuredClone(valid); payload.format = "carousel";
+  assert.throws(() => validateSingleImagePayload(payload), /format must be/);
+});
+test("rejects missing alt text", () => {
+  const payload = structuredClone(valid); delete payload.image.altText;
+  assert.throws(() => validateSingleImagePayload(payload), /altText/);
+});
+test("rejects unsupported visual type", () => {
+  const payload = structuredClone(valid); payload.image.visual = { type: "network" };
+  assert.throws(() => validateSingleImagePayload(payload), /visual type/);
+});
+test("validates quote visual", () => {
+  const payload = structuredClone(valid);
+  payload.image.visual = { type: "quote", quote: "یک نقل‌قول آزمایشی معتبر برای بررسی قرارداد داده." };
+  assert.equal(singleImageVisualType(validateSingleImagePayload(payload)), "quote");
+});
+test("validates metric visual", () => {
+  const payload = structuredClone(valid);
+  payload.image.visual = { type: "metric", value: "۳۲٪", label: "نمونه شاخص", context: "زمینه اختیاری" };
+  assert.equal(singleImageVisualType(validateSingleImagePayload(payload)), "metric");
+});
+test("rejects oversized caption", () => {
+  const payload = structuredClone(valid); payload.caption = "ا".repeat(2201);
+  assert.throws(() => validateSingleImagePayload(payload), /Caption/);
+});

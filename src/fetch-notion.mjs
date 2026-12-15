@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { validateCarouselPayload } from "./content-guards.mjs";
+import { validateSingleImagePayload } from "./single-image-contract.mjs";
 
 function arg(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -62,6 +63,7 @@ console.log(`Authenticated Notion identity: type=${identity.type || "unknown"}, 
 const page = await notionGet(`/pages/${pageId}`);
 const statusProperty = page.properties?.["وضعیت"];
 const status = statusProperty?.select?.name ?? statusProperty?.status?.name ?? null;
+const notionFormat = page.properties?.["قالب"]?.select?.name ?? null;
 if (status !== expectedStatus) throw new Error(`Notion page status must be "${expectedStatus}"; current status is ${status || "missing"}.`);
 
 const blocks = await listAllChildren(pageId);
@@ -72,14 +74,24 @@ for (const block of jsonBlocks) {
   if (!source) continue;
   try {
     const parsed = JSON.parse(source);
-    if (parsed && typeof parsed.postId === "string" && Array.isArray(parsed.slides)) validPayloads.push(parsed);
+    if (parsed && typeof parsed.postId === "string" && (Array.isArray(parsed.slides) || parsed.format === "single_image")) validPayloads.push(parsed);
   } catch {
     // Unrelated JSON blocks are ignored; a matching renderer payload is validated below.
   }
 }
 if (validPayloads.length !== 1) throw new Error(`Expected exactly one valid renderer JSON block on the Notion page; found ${validPayloads.length}.`);
 
-const post = validateCarouselPayload(validPayloads[0]);
+const rawPost = validPayloads[0];
+let post;
+if (notionFormat === "تک‌تصویری") {
+  if (rawPost.format !== "single_image") throw new Error('Notion قالب is "تک‌تصویری" but the JSON payload is not format "single_image".');
+  post = validateSingleImagePayload(rawPost);
+} else if (notionFormat === "اسلایدی") {
+  if (rawPost.format === "single_image") throw new Error('Notion قالب is "اسلایدی" but the JSON payload is single_image.');
+  post = validateCarouselPayload(rawPost);
+} else {
+  throw new Error("Unsupported or missing Notion قالب: " + (notionFormat || "missing") + ". Only تک‌تصویری and اسلایدی are enabled.");
+}
 await fs.mkdir(path.dirname(outputPath), { recursive: true });
 await fs.writeFile(outputPath, JSON.stringify(post, null, 2) + "\n", "utf8");
-console.log(`Loaded Notion payload: postId=${post.postId}, slides=${post.slides.length}, captionChars=${post.caption.length}, expectedStatus=${expectedStatus}.`);
+console.log(`Loaded Notion payload: postId=${post.postId}, format=${post.format || "carousel"}, captionChars=${post.caption.length}, expectedStatus=${expectedStatus}.`);

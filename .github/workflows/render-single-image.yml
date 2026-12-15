@@ -1,0 +1,57 @@
+name: Single-image renderer fixture QA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/single-image-*"
+      - "src/render-single-image.mjs"
+      - "src/validate-single-image.mjs"
+      - "fixtures/single-image-01.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/render-single-image.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/single-image-*"
+      - "src/render-single-image.mjs"
+      - "src/validate-single-image.mjs"
+      - "fixtures/single-image-01.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/render-single-image.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-single-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-single-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Render single-image fixture
+        run: npm run render:single -- --input fixtures/single-image-01.json --out dist-single
+      - name: Validate single-image JPEG
+        run: npm run validate:single -- --dir dist-single
+      - name: Upload render and QA artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: rishekav-single-image-qa
+          path: |
+            dist-single/image.jpg
+            dist-single/render-report.json
+            dist-single/qa-report.json
+          if-no-files-found: error
+          retention-days: 7

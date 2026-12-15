@@ -1,4 +1,4 @@
-name: Manual publish of an explicitly selected Rishekav carousel
+name: Manual publish of an explicitly selected Rishekav post
 
 on:
   workflow_dispatch:
@@ -69,7 +69,7 @@ jobs:
 
       - name: Render approved Notion payload
         if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
-        run: npm run render -- --input /tmp/rishekav-notion-post.json --out dist
+        run: npm run render:auto -- --input /tmp/rishekav-notion-post.json --out dist
 
       - name: Include exact approved payload in private artifact
         if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
@@ -77,7 +77,7 @@ jobs:
 
       - name: Validate output
         if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}
-        run: npm run validate -- --dir dist
+        run: npm run validate:auto -- --dir dist
 
       - name: Publish to Instagram with Notion lock
         if: ${{ inputs.page_id != '' || steps.queue.outputs.has_candidate == 'true' }}

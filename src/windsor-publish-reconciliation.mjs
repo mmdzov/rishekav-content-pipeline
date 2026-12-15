@@ -1,6 +1,6 @@
 import { getField, normalizePermalink } from "./windsor-response.mjs";
 
-export function findExactPublishedPost(rows, expectedCaption, attemptedAt, now = Date.now()) {
+export function findExactPublishedPost(rows, expectedCaption, attemptedAt, now = Date.now(), expectedMediaType = "CAROUSEL_ALBUM") {
   const attemptMs = Date.parse(attemptedAt);
   if (!Number.isFinite(attemptMs)) throw new Error("A valid publish-attempt timestamp is required.");
   const earliest = attemptMs - 5 * 60 * 1000;
@@ -14,7 +14,7 @@ export function findExactPublishedPost(rows, expectedCaption, attemptedAt, now =
     return caption === expectedCaption &&
       /^\d+$/.test(mediaId) &&
       /^https:\/\/www\.instagram\.com\/p\/[^/?#]+$/i.test(permalink) &&
-      mediaType === "CAROUSEL_ALBUM" &&
+      mediaType === expectedMediaType &&
       Number.isFinite(timestamp) &&
       timestamp >= earliest &&
       timestamp <= latest;
