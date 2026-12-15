@@ -16,9 +16,13 @@ function propertyText(property) {
   return "";
 }
 
+export function extractContentId(page) {
+  return propertyText(page?.properties?.["شناسه"]).trim();
+}
+
 export function extractPublishedPost(page) {
   const properties = page?.properties ?? {};
-  const contentId = propertyText(properties["شناسه"]).trim();
+  const contentId = extractContentId(page);
   const mediaId = propertyText(properties["شناسه رسانه"]).trim();
   const publishedAt = properties["تاریخ انتشار واقعی"]?.date?.start ?? null;
   const permalink = properties["لینک انتشار"]?.url ?? null;
