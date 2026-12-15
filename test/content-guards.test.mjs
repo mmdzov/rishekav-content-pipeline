@@ -128,3 +128,9 @@ test("exports a shared visual contract for renderer and publisher preflight",()=
  assert.equal(isValidVisual({type:"network",items:[{title:"الف"}],result:"نتیجه"}),true);
  assert.equal(isValidVisual({type:"network",items:[{title:"الف"}]}),false);
 });
+
+test("detects additional non-Persian scripts such as Thai, Japanese and Korean",()=>{
+ const p=structuredClone(post);p.slides[2].body="ภาษาไทย 日本語 한국어";
+ const issues=findUnexpectedScripts(p);
+ assert.ok(issues.some(x=>x.path==="slides[2].body"));
+});

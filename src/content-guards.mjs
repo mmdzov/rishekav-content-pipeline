@@ -34,7 +34,7 @@ export function findUnexpectedScripts(post){
  const fields=[];
  const add=(path,value)=>{
   if(typeof value!=="string")return;
-  const matches=[...value.matchAll(/[\u0590-\u05FF\u0900-\u097F\u0400-\u052F\u0370-\u03FF\u4E00-\u9FFF]/gu)];
+  const matches=[...value.matchAll(/[\u0370-\u03FF\u0400-\u05FF\u0700-\u074F\u0780-\u085F\u0900-\u0DFF\u0E00-\u0FFF\u1000-\u109F\u10A0-\u10FF\u1200-\u137F\u1780-\u17FF\u3040-\u30FF\u3100-\u312F\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uA960-\uA97F\uAC00-\uD7AF\uF900-\uFAFF]/gu)];
   if(matches.length)fields.push({path,count:matches.length,samples:[...new Set(matches.slice(0,5).map(x=>x[0]))]});
  };
  add("title",post?.title);add("caption",post?.caption);
