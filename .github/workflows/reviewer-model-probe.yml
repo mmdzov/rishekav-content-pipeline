@@ -19,13 +19,13 @@ concurrency:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Run reviewer model discovery and smoke tests
+      - name: Run reviewer model discovery and multi-case diagnostic suite
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           REVIEWER_PROBE_LIMIT: ${{ inputs.candidate_limit }}
