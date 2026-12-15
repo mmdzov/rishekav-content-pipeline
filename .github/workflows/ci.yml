@@ -80,3 +80,5 @@ jobs:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
         run: node src/pick-publish-queue.mjs
+
+# Format-aware render and publication paths are covered by pull-request CI.
