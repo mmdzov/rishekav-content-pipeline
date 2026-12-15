@@ -3,6 +3,7 @@ import path from "node:path";
 import { validateCarouselPayload } from "./content-guards.mjs";
 import { findExactPublishedPost } from "./windsor-publish-reconciliation.mjs";
 import { extractContentId } from "./metrics-queue-reconcile.mjs";
+import { buildInstagramPublishAction } from "./instagram-publish-plan.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const windsorKey = process.env.WINDSOR_API_KEY?.trim();
@@ -262,15 +263,7 @@ try {
     publishResult = await windsorRequest(publishUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(singleImage ? {
-        account,
-        action: "create_image_post",
-        params: { image_url: imageUrls[0], caption: payload.caption, alt_text: payload.image.altText }
-      } : {
-        account,
-        action: "create_carousel_post",
-        params: { image_urls: imageUrls, caption: payload.caption }
-      })
+      body: JSON.stringify(buildInstagramPublishAction(payload, imageUrls, account))
     }, 180000);
   } catch (publishError) {
     console.error("Windsor publish response failed; checking Instagram read-only before treating this as a failed publication.");
