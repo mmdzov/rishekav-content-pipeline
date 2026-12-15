@@ -21,7 +21,7 @@ async function infer(messages,max_tokens,{jsonMode=false}={}){
   const tokenBudget=nextTokenBudget;
   const body={model:"openrouter/free",messages,max_tokens:tokenBudget,temperature:.55,provider:{allow_fallbacks:true}};
   if(jsonModeActive)body.response_format={type:"json_object"};
-  if(reasoningActive)body.reasoning={effort:"low"};
+  body.reasoning=reasoningActive?{effort:"low"}:{enabled:false};
   try{
    console.log(JSON.stringify({event:"stage_start",stage:"openrouter_inference",attempt:attempt+1,timeout_ms:120000,max_tokens:tokenBudget,reasoning_effort:reasoningActive?"low":"disabled",json_mode:jsonModeActive}));
    const d=await req(OR+"/chat/completions",{...base,body:JSON.stringify(body)},"OpenRouter inference",120000);
