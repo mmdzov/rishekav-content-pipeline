@@ -1,1 +1,3 @@
-Run a fresh no-publish content pipeline dry run from current main after PR #19.
+Run an immediate no-publish content pipeline dry run.
+Requested at: 2026-12-15T03:40+03:30
+Base: validated dry-run branch ops/content-pipeline-dry-run-v4 (commit c2a68c923c99f43fb0e8de8469d6c442d0efb6bd).
