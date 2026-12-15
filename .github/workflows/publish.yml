@@ -1,10 +1,6 @@
 name: Publish approved Rishekav carousel
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/publish.yml'
   schedule:
     - cron: '15 16 * * *'
   workflow_dispatch:
