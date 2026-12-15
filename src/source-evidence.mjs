@@ -32,10 +32,32 @@ function reconstruct(index){
  }
  return words.filter(Boolean).join(" ");
 }
-async function json(url){
- const r=await fetch(url,{headers,signal:AbortSignal.timeout(15000)});
- if(!r.ok){const e=Error("Academic metadata HTTP "+r.status);e.status=r.status;throw e;}
- return r.json();
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function retryDelay(response,attempt){
+ const value=Number(response?.headers?.get("retry-after"));
+ if(Number.isFinite(value)&&value>=0)return Math.min(30000,value*1000);
+ return Math.min(8000,1000*(2**attempt));
+}
+async function json(url,label="Academic metadata"){
+ let last;
+ for(let attempt=0;attempt<3;attempt++){
+  let response;
+  try{response=await fetch(url,{headers,signal:AbortSignal.timeout(15000)});}
+  catch(error){
+   last=error;
+   if(attempt===2)throw error;
+   await wait(Math.min(8000,1000*(2**attempt)));
+   continue;
+  }
+  if(response.ok)return response.json();
+  const error=Error(label+" HTTP "+response.status);
+  error.status=response.status;
+  error.retryAfter=response.headers.get("retry-after");
+  last=error;
+  if(![408,429,500,502,503,504].includes(response.status)||attempt===2)throw error;
+  await wait(retryDelay(response,attempt));
+ }
+ throw last||Error(label+" request failed");
 }
 function normalizeDoi(value){
  let doi=String(value||"").trim().toLowerCase();
@@ -51,7 +73,7 @@ async function resolveByDoi(sourceTitle,doi,claims){
  const lookup=new URL("https://api.openalex.org/works");
  lookup.searchParams.set("filter","doi:https://doi.org/"+doi);
  lookup.searchParams.set("per-page","1");
- const response=await json(lookup.toString());
+ const response=await json(lookup.toString(),"OpenAlex DOI lookup");
  const work=response.results?.[0];
  if(!work||normalizeDoi(work.doi)!==doi)return null;
  const match=titleMatch(sourceTitle,work.title||"");
@@ -65,26 +87,13 @@ async function resolveByDoi(sourceTitle,doi,claims){
   claims_supported:claims
  };
 }
-export async function resolveAcademicAbstract(source){
- if(!source||typeof source.title!=="string"||!source.title.trim())return null;
- const query=new URLSearchParams({"query.title":source.title,rows:"10",select:"DOI,title,type"});
- const crossref=await json("https://api.crossref.org/works?"+query);
- const candidates=(crossref.message?.items||[])
-  .map(item=>({item,match:titleMatch(source.title,(item.title||[]).join(" "))}))
-  .filter(x=>x.match.accepted&&validDoi(x.item.DOI))
-  .sort((a,b)=>b.match.score-a.match.score);
- for(const candidate of candidates){
-  const result=await resolveByDoi(source.title,validDoi(candidate.item.DOI),source.claims_supported);
-  if(result)return result;
- }
- // Crossref title search can miss records. OpenAlex search is a second discovery route,
- // but its candidate title must pass the same strict identity test before its abstract is used.
- const openAlexUrl=new URL("https://api.openalex.org/works");
- openAlexUrl.searchParams.set("search",source.title);
- openAlexUrl.searchParams.set("per-page","10");
- openAlexUrl.searchParams.set("select","id,doi,title,abstract_inverted_index");
- const openAlex=await json(openAlexUrl.toString());
- const works=(openAlex.results||[])
+async function searchOpenAlex(source){
+ const url=new URL("https://api.openalex.org/works");
+ url.searchParams.set("search",source.title);
+ url.searchParams.set("per-page","10");
+ url.searchParams.set("select","id,doi,title,abstract_inverted_index");
+ const response=await json(url.toString(),"OpenAlex title search");
+ const works=(response.results||[])
   .map(work=>({work,match:titleMatch(source.title,work.title||"")}))
   .filter(x=>x.match.accepted&&validDoi(x.work.doi))
   .sort((a,b)=>b.match.score-a.match.score);
@@ -98,6 +107,46 @@ export async function resolveAcademicAbstract(source){
    excerpt:"[Academic abstract only; full text was not accessible. Matched publication title: "+candidate.work.title+"; title match score: "+candidate.match.score.toFixed(2)+"; DOI: "+doi+"] "+abstract.slice(0,1800),
    claims_supported:source.claims_supported
   };
+ }
+ return null;
+}
+export async function resolveAcademicAbstract(source){
+ if(!source||typeof source.title!=="string"||!source.title.trim())return null;
+ let crossrefError=null;
+ try{
+  const query=new URLSearchParams({"query.title":source.title,rows:"10",select:"DOI,title,type"});
+  const crossref=await json("https://api.crossref.org/works?"+query,"Crossref title search");
+  const candidates=(crossref.message?.items||[])
+   .map(item=>({item,match:titleMatch(source.title,(item.title||[]).join(" "))}))
+   .filter(x=>x.match.accepted&&validDoi(x.item.DOI))
+   .sort((a,b)=>b.match.score-a.match.score);
+  for(const candidate of candidates){
+   try{
+    const result=await resolveByDoi(source.title,validDoi(candidate.item.DOI),source.claims_supported);
+    if(result)return result;
+   }catch(error){
+    // A DOI lookup failure must not prevent trying another exact-title candidate or OpenAlex search.
+    crossrefError=error;
+   }
+  }
+ }catch(error){
+  // Crossref outages/rate limits are isolated; OpenAlex remains an independent discovery route.
+  crossrefError=error;
+ }
+ try{
+  const result=await searchOpenAlex(source);
+  if(result)return result;
+ }catch(error){
+  if(crossrefError){
+   const combined=Error("Crossref and OpenAlex academic lookup failed ("+String(crossrefError.message||crossrefError).slice(0,100)+"; "+String(error.message||error).slice(0,100)+")");
+   combined.status=error.status||crossrefError.status;
+   throw combined;
+  }
+  throw error;
+ }
+ if(crossrefError&&[408,429,500,502,503,504].includes(crossrefError.status)){
+  // No verified record was found after transient provider failures. Do not invent evidence.
+  return null;
  }
  return null;
 }
