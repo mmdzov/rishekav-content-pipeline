@@ -47,6 +47,10 @@ jobs:
           node --check src/mark-ready.mjs
           node --check src/render.mjs
           node --check src/validate.mjs
+          node --check src/render-single-image.mjs
+          node --check src/validate-single-image.mjs
+          node --check src/render-selected.mjs
+          node --check src/validate-selected.mjs
           node --test
 
       - name: Fetch ChatGPT-approved Notion payload
@@ -71,10 +75,10 @@ jobs:
         run: npx playwright install chromium
 
       - name: Render
-        run: npm run render -- --input /tmp/rishekav-notion-post.json --out dist
+        run: npm run render:auto -- --input /tmp/rishekav-notion-post.json --out dist
 
       - name: Validate JPEG output
-        run: npm run validate -- --dir dist
+        run: npm run validate:auto -- --dir dist
 
       - name: Include exact payload in audit artifact
         run: cp /tmp/rishekav-notion-post.json dist/post-payload.json
