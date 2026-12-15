@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { validateCarouselPayload } from "./content-guards.mjs";
 import { findExactPublishedPost } from "./windsor-publish-reconciliation.mjs";
+import { extractContentId } from "./metrics-queue-reconcile.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const windsorKey = process.env.WINDSOR_API_KEY?.trim();
@@ -206,6 +207,8 @@ try {
   const payload = JSON.parse(await fs.readFile(payloadPath, "utf8"));
   validateCarouselPayload(payload);
   const postId = payload.postId.trim();
+  const metricsContentId = extractContentId(page);
+  if (!metricsContentId) throw new Error("Notion auto-increment content ID is missing; refusing to register ambiguous metrics checkpoints.");
   const slideCount = payload.slides.length;
   if (typeof payload.caption !== "string" || payload.caption.length > 2200) {
     throw new Error("Caption is missing or exceeds Instagram's 2200-character limit.");
@@ -291,7 +294,7 @@ try {
   if (permalink) extras["لینک انتشار"] = { url: permalink };
   await updateNotion("منتشرشده", extras);
   notionPublishedStatusSaved = true;
-  await registerMetricsQueue({ postId, mediaId, permalink, publishedAt });
+  await registerMetricsQueue({ postId: metricsContentId, mediaId, permalink, publishedAt });
 
   console.log(JSON.stringify({
     status: "published",
