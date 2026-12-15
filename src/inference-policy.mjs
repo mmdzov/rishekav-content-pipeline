@@ -3,7 +3,7 @@ export const APPROVED_FREE_MODELS = Object.freeze([
 ]);
 
 export const APPROVED_REVIEWER_MODELS = Object.freeze([
-  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+  "google/gemma-4-26b-a4b-it:free"
 ]);
 
 export function selectApprovedFreeModel(catalog, allowlist = APPROVED_FREE_MODELS) {
