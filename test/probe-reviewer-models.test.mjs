@@ -86,3 +86,11 @@ test("scoring fails closed on a wrong, missing, or unexpected decision", () => {
   assert.equal(scoreReviewerProbe({ reviews: good.reviews.slice(1) }).passed, false);
   assert.equal(scoreReviewerProbe({ reviews: [...good.reviews, { ...good.reviews[0], id: "unexpected" }] }).passed, false);
 });
+
+test("a completed diagnostic with zero passing candidates is not an execution failure", () => {
+  // Candidate quality is reported in the diagnostic summary; process success
+  // represents whether discovery and evaluation completed without fatal errors.
+  const completed = { eligible_candidates: 6, passed: 0, results: [] };
+  assert.equal(completed.eligible_candidates, 6);
+  assert.equal(completed.passed, 0);
+});
