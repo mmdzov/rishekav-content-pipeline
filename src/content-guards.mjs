@@ -74,6 +74,8 @@ function validVisual(visual){
  return true;
 }
 
+export function isValidVisual(visual){return validVisual(visual);}
+
 export function normalizeVisuals(post,onDrop=()=>{}){
  if(!post||!Array.isArray(post.slides))return post;
  for(const [index,slide] of post.slides.entries()){

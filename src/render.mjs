@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { chromium } from "playwright";
+import { isValidVisual, validatePersianLanguage } from "./content-guards.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -16,14 +17,33 @@ const inputPath = path.resolve(arg("--input", "fixtures/post-01.json"));
 const outDir = path.resolve(arg("--out", "dist"));
 const post = JSON.parse(await fs.readFile(inputPath, "utf8"));
 
+if (typeof post.title !== "string" || !post.title.trim()) {
+  throw new Error("The carousel is missing its title.");
+}
+if (typeof post.caption !== "string" || !post.caption.trim()) {
+  throw new Error("The carousel is missing its final caption.");
+}
 if (!Array.isArray(post.slides) || post.slides.length < 2 || post.slides.length > 10) {
   throw new Error("A carousel must contain between 2 and 10 slides.");
 }
 for (const [index, slide] of post.slides.entries()) {
-  if (!slide.title || typeof slide.title !== "string") {
+  if (!slide || typeof slide.title !== "string" || !slide.title.trim()) {
     throw new Error(`Slide ${index + 1} is missing a title.`);
   }
+  if (typeof slide.body !== "string" || !slide.body.trim()) {
+    throw new Error(`Slide ${index + 1} is missing its body.`);
+  }
+  if (index === 0 && slide.type !== "cover") {
+    throw new Error("The first slide must use type cover.");
+  }
+  if (index > 0 && slide.type !== "content") {
+    throw new Error(`Slide ${index + 1} must use type content.`);
+  }
+  if (slide.visual != null && !isValidVisual(slide.visual)) {
+    throw new Error(`Slide ${index + 1} contains an invalid visual payload.`);
+  }
 }
+validatePersianLanguage(post);
 
 await fs.rm(outDir, { recursive: true, force: true });
 await fs.mkdir(outDir, { recursive: true });
