@@ -9,6 +9,9 @@ on:
       - "tests/**"
       - "package.json"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/render-notion-qa.yml"
+      - ".github/workflows/render-approved-content.yml"
+      - ".github/workflows/daily-approved-publisher.yml"
   pull_request:
     branches: [main]
     paths:

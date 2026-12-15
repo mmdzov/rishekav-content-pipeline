@@ -8,6 +8,7 @@ on:
       - ".github/workflows/metrics-queue.yml"
       - ".github/workflows/metrics-queue-tests.yml"
       - ".github/workflows/daily-content.yml"
+      - ".github/workflows/daily-approved-publisher.yml"
   push:
     branches: [main]
     paths:
