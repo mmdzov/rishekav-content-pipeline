@@ -165,6 +165,9 @@ try {
         canvasHeight: canvas.clientHeight,
         contentOverflow: content.scrollHeight > content.clientHeight + 3,
         horizontalOverflow: title.scrollWidth > title.clientWidth + 3 || body.scrollWidth > body.clientWidth + 3,
+        visualHorizontalOverflow: !visual.matches(":empty") && (visual.scrollWidth > visual.clientWidth + 3 || v.left < c.left - 2 || v.right > c.right + 2),
+        toplineOverflow: topline.scrollWidth > topline.clientWidth + 3,
+        footerOverflow: footer.scrollWidth > footer.clientWidth + 3,
         belowContent: Math.max(b.bottom, v.bottom) > c.bottom + 2,
         visualOutsideFooter: !visual.matches(":empty") && v.bottom > contentBottomLimit + 2,
         titleOutside: t.top < c.top - 2 || t.bottom > c.bottom + 2,
@@ -175,8 +178,9 @@ try {
       };
     });
     if (layout.canvasWidth !== 1080 || layout.canvasHeight !== 1350 ||
-        layout.contentOverflow || layout.horizontalOverflow ||
-        layout.belowContent || layout.visualOutsideFooter || layout.titleOutside ||
+        layout.contentOverflow || layout.horizontalOverflow || layout.visualHorizontalOverflow ||
+        layout.toplineOverflow || layout.footerOverflow || layout.belowContent ||
+        layout.visualOutsideFooter || layout.titleOutside ||
         layout.bodyOutside || layout.contentOverlapsTopline || layout.footerMissing || layout.footerOutsideCanvas) {
       throw new Error(`Layout QA failed on slide ${i + 1}: ${JSON.stringify(layout)}`);
     }
