@@ -26,6 +26,7 @@ on:
       - ".github/workflows/render-approved-content.yml"
       - ".github/workflows/daily-approved-publisher.yml"
       - ".github/workflows/windsor-readonly-probe.yml"
+      - ".github/workflows/publish.yml"
 
 permissions:
   contents: read
