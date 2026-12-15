@@ -1,10 +1,6 @@
 name: Rishekav content pipeline dry run
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.ops/one-time-dry-run'
   workflow_dispatch:
     inputs:
       topic:
@@ -21,7 +17,6 @@ concurrency:
 
 jobs:
   generate-review-render:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message != 'Remove one-time dry run trigger'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
