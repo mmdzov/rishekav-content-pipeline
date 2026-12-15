@@ -58,7 +58,7 @@ function candidateScore(model) {
 export function eligibleReviewerCandidates(catalog, generatorIds = GENERATION_IDS, reviewerIds = EXISTING_REVIEWER_IDS, limit = 6, preferredIds = []) {
   const models = Array.isArray(catalog?.data) ? catalog.data : [];
   const excluded = new Set([...generatorIds, ...reviewerIds]);
-  return models
+  const eligible = models
     .filter(model => {
       if (!model?.id || excluded.has(model.id) || !String(model.id).endsWith(":free")) return false;
       // Tilde-prefixed catalog aliases can resolve to a different canonical model ID.
