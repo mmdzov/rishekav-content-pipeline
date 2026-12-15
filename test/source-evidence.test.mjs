@@ -5,7 +5,7 @@ import {resolveAcademicAbstract,shouldTryAcademicFallback,titleMatch} from "../s
 const title="Motivated closing of the mind: Seizing and freezing";
 const abstractText="Researchers often seek certainty when making judgments under uncertainty. This study examines psychological mechanisms behind that process in detail across several experimental conditions. The findings indicate that people may rapidly commit to an initial interpretation and subsequently resist information that challenges it. The authors discuss implications for decision making, motivated reasoning, information processing, and individual differences across social and cognitive contexts. These results should be interpreted within the limits of the study design and its sampled populations.";
 function invertedIndex(text){const out={};text.split(/\s+/).forEach((word,index)=>(out[word]??=[]).push(index));return out;}
-function response(body,status=200){return new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});}
+function response(body,status=200,headers={}){return new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json",...headers}});}
 
 test("rejects unrelated Crossref title matches",async()=>{
  const original=globalThis.fetch;
@@ -31,6 +31,23 @@ test("accepts a close Crossref title match and a DOI-matched OpenAlex abstract",
   assert.equal(result.url,"https://doi.org/10.1234/example");
   assert.ok(result.excerpt.includes("Academic abstract only"));
   assert.ok(result.excerpt.length>250);
+ }finally{globalThis.fetch=original;}
+});
+
+test("falls back to OpenAlex title search when Crossref is rate limited",async()=>{
+ const original=globalThis.fetch;let calls=0;
+ globalThis.fetch=async(url)=>{
+  calls++;
+  if(String(url).includes("api.crossref.org"))return response({message:"rate limited"},429,{"retry-after":"0"});
+  const parsed=new URL(String(url));
+  assert.equal(parsed.hostname,"api.openalex.org");
+  assert.equal(parsed.searchParams.get("search"),title);
+  return response({results:[{doi:"https://doi.org/10.1234/example",title,abstract_inverted_index:invertedIndex(abstractText)}]});
+ };
+ try{
+  const result=await resolveAcademicAbstract({title,claims_supported:["C1"]});
+  assert.equal(calls,4);
+  assert.equal(result.evidence_origin,"OpenAlex title search with strict title/DOI validation");
  }finally{globalThis.fetch=original;}
 });
 
