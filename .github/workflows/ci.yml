@@ -57,6 +57,12 @@ jobs:
           node --check src/single-image-contract.mjs
           node --check src/render-single-image.mjs
           node --check src/validate-single-image.mjs
+          node --check src/render-selected.mjs
+          node --check src/validate-selected.mjs
+          node --check src/fetch-notion.mjs
+          node --check src/mark-ready.mjs
+          node --check src/publish-instagram.mjs
+          node --check src/windsor-publish-reconciliation.mjs
       - name: Unit tests
         run: node --test
 
