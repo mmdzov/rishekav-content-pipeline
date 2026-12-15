@@ -1,0 +1,111 @@
+name: Rishekav daily approved-content publisher
+
+on:
+  schedule:
+    - cron: "15 16 * * *"
+  workflow_dispatch:
+    inputs:
+      page_id:
+        description: "Optional exact Notion page ID; leave empty to select the oldest approved item"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-daily-instagram-publication
+  cancel-in-progress: false
+
+jobs:
+  publish-oldest-approved:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Select oldest eligible Notion item
+        id: queue
+        if: ${{ github.event_name == 'schedule' || inputs.page_id == '' }}
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+        run: node src/pick-publish-queue.mjs
+
+      - name: Set manually selected page
+        id: manual
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.page_id != '' }}
+        env:
+          PAGE_ID: ${{ inputs.page_id }}
+        run: |
+          echo "page_id=$PAGE_ID" >> "$GITHUB_OUTPUT"
+          echo "has_candidate=true" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve selected page
+        id: selected
+        run: |
+          if [ -n "${{ steps.manual.outputs.page_id }}" ]; then
+            echo "page_id=${{ steps.manual.outputs.page_id }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "page_id=${{ steps.queue.outputs.page_id }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Stop cleanly when queue is empty
+        if: ${{ steps.queue.outputs.has_candidate != 'true' && steps.manual.outputs.has_candidate != 'true' }}
+        run: echo "No approved item to publish today."
+
+      - name: Syntax and unit tests
+        if: ${{ steps.selected.outputs.page_id != '' }}
+        run: |
+          node --check src/fetch-notion.mjs
+          node --check src/publish-instagram.mjs
+          node --check src/pick-publish-queue.mjs
+          node --test
+
+      - name: Fetch approved Notion payload
+        if: ${{ steps.selected.outputs.page_id != '' }}
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ steps.selected.outputs.page_id }}
+          EXPECTED_CONTENT_STATUS: "آماده انتشار"
+        run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
+
+      - name: Install Chromium
+        if: ${{ steps.selected.outputs.page_id != '' }}
+        run: npx playwright install --with-deps chromium
+
+      - name: Render and validate
+        if: ${{ steps.selected.outputs.page_id != '' }}
+        run: |
+          npm run render -- --input /tmp/rishekav-notion-post.json --out dist
+          npm run validate -- --dir dist
+          cp /tmp/rishekav-notion-post.json dist/post-payload.json
+
+      - name: Publish exactly one carousel with Notion lock
+        if: ${{ steps.selected.outputs.page_id != '' }}
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ steps.selected.outputs.page_id }}
+          WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
+          WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: node src/publish-instagram.mjs
+
+      - name: Upload publication evidence
+        if: always() && hashFiles('dist/render-report.json') != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: rishekav-daily-publication-${{ github.run_id }}
+          path: |
+            dist/render-report.json
+            dist/qa-report.json
+            dist/post-payload.json
+          if-no-files-found: ignore
+          retention-days: 30
