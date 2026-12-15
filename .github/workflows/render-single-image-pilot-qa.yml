@@ -1,0 +1,100 @@
+name: Render and QA the real Rishekav single-image pilot (read-only)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/render-single-image-pilot-qa.yml"
+  workflow_dispatch:
+    inputs:
+      page_id:
+        description: "Notion single-image content page ID"
+        type: string
+        required: false
+        default: "42e5db9b-2d46-819c-a040-c5585bfe63f2"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-single-image-pilot-qa
+  cancel-in-progress: false
+
+jobs:
+  render-and-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Require main branch and valid page ID
+        env:
+          NOTION_PAGE_ID: ${{ inputs.page_id || '42e5db9b-2d46-819c-a040-c5585bfe63f2' }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Pilot QA must run from main."
+            exit 1
+          fi
+          if ! [[ "$NOTION_PAGE_ID" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "A valid Notion page ID is required."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check and test pipeline
+        run: |
+          node --check src/fetch-notion.mjs
+          node --check src/render-selected.mjs
+          node --check src/validate-selected.mjs
+          node --check src/render-single-image.mjs
+          node --check src/validate-single-image.mjs
+          node --test
+
+      - name: Fetch real pilot payload from Notion (read-only)
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ inputs.page_id || '42e5db9b-2d46-819c-a040-c5585bfe63f2' }}
+          EXPECTED_CONTENT_STATUS: "در حال تولید"
+        run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Render and validate the real pilot payload
+        run: |
+          npm run render:auto -- --input /tmp/rishekav-notion-post.json --out dist
+          npm run validate:auto -- --dir dist
+          cp /tmp/rishekav-notion-post.json dist/post-payload.json
+
+      - name: Assert single-image QA evidence
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const render = JSON.parse(fs.readFileSync("dist/render-report.json", "utf8"));
+            const qa = JSON.parse(fs.readFileSync("dist/qa-report.json", "utf8"));
+            if (render.postId !== "RSK-C-15" || render.format !== "single_image" ||
+                qa.format !== "single_image" || qa.passed !== true || qa.imageCount !== 1) {
+              throw new Error("Real pilot did not produce exactly one validated single-image JPEG.");
+            }
+            console.log("Real pilot QA passed:", render.postId, render.width + "x" + render.height, qa.bytes + " bytes");
+          '
+
+      - name: Upload read-only pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rishekav-single-image-pilot-qa-${{ github.run_id }}
+          path: |
+            dist/image.jpg
+            dist/render-report.json
+            dist/qa-report.json
+            dist/post-payload.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+# Read-only pilot QA. Never changes Notion status and never publishes to Instagram.
