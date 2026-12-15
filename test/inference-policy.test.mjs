@@ -21,8 +21,9 @@ test("reduces budget after explicit context or max-token rejection",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{status:400,errorMessage:"invalid model id"}),4000);
 });
 
-test("falls back only for explicitly unsupported reasoning or JSON parameters",()=>{
- assert.equal(unsupportedInferenceParameter({status:400,message:"unsupported parameter: reasoning",reasoning:true}),"disable_reasoning");
+test("never disables reasoning; falls back only for explicitly unsupported JSON mode",()=>{
+ assert.equal(unsupportedInferenceParameter({status:400,message:"Reasoning is mandatory for this endpoint and cannot be disabled.",reasoning:true}),null);
+ assert.equal(unsupportedInferenceParameter({status:400,message:"unsupported parameter: reasoning",reasoning:true}),null);
  assert.equal(unsupportedInferenceParameter({status:400,message:"response_format json_object not supported",jsonMode:true}),"disable_json_mode");
  assert.equal(unsupportedInferenceParameter({status:429,message:"reasoning unsupported",reasoning:true}),null);
  assert.equal(unsupportedInferenceParameter({status:400,message:"invalid model id",reasoning:true,jsonMode:true}),null);
