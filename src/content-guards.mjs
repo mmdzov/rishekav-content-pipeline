@@ -4,7 +4,7 @@ export function parseJson(s){s=String(s).trim();const m=s.match(/```(?:json)?\s*
 export function validFreeModel(id,set){return typeof id==="string"&&set instanceof Set&&set.has(id);}
 export function findUnexpectedScripts(post) {
  const fields=[];
- const add=(path,value)=>{if(typeof value!=="string")return;const matches=[...value.matchAll(/[\\u0590-\\u05FF\\u0900-\\u097F\\u0400-\\u052F\\u0370-\\u03FF\\u4E00-\\u9FFF]/gu)];if(matches.length)fields.push({path,count:matches.length,samples:[...new Set(matches.slice(0,5).map(x=>x[0]))]});};
+ const add=(path,value)=>{if(typeof value!=="string")return;const matches=[...value.matchAll(/[\u0590-\u05FF\u0900-\u097F\u0400-\u052F\u0370-\u03FF\u4E00-\u9FFF]/gu)];if(matches.length)fields.push({path,count:matches.length,samples:[...new Set(matches.slice(0,5).map(x=>x[0]))]});};
  add("title",post?.title);add("caption",post?.caption);
  for(const [i,slide] of (post?.slides||[]).entries()){
   add("slides["+i+"].title",slide?.title);add("slides["+i+"].body",slide?.body);add("slides["+i+"].eyebrow",slide?.eyebrow);
