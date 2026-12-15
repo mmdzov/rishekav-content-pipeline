@@ -1,8 +1,6 @@
-name: Publish approved Rishekav carousel
+name: Manual publish of an explicitly selected Rishekav carousel
 
 on:
-  schedule:
-    - cron: '15 16 * * *'
   workflow_dispatch:
     inputs:
       page_id:
