@@ -36,7 +36,7 @@ function candidateScore(model) {
   if (context >= 32000 && context <= 262144) score += 20;
   else if (context >= MIN_CONTEXT && context < 32000) score += 10;
   else if (context > 262144) score -= 10;
-  if (!/(?:^|[\/_-])toolcall(?:$|[\/_-])/i.test(model.id)) score += 10;
+  if (!/(?:^|[\/_-])toolcall(?:$|[:\/_-])/i.test(model.id)) score += 10;
   return score;
 }
 
@@ -48,7 +48,7 @@ export function eligibleReviewerCandidates(catalog, generatorIds = GENERATION_ID
       if (!model?.id || excluded.has(model.id) || !String(model.id).endsWith(":free")) return false;
       // Tilde-prefixed catalog aliases can resolve to a different canonical model ID.
       if (String(model.id).startsWith("~")) return false;
-      if (/(?:^|[\/_-])toolcall(?:$|[\/_-])/i.test(model.id)) return false;
+      if (/(?:^|[\/_-])toolcall(?:$|[:\/_-])/i.test(model.id)) return false;
       if (Number(model.pricing?.prompt) !== 0 || Number(model.pricing?.completion) !== 0) return false;
       const input = model.architecture?.input_modalities || [];
       const output = model.architecture?.output_modalities || [];
