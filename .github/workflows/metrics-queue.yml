@@ -44,7 +44,7 @@ jobs:
         run: node src/metrics-queue-worker.mjs
       - name: Upload diagnostics
         if: always() && hashFiles('windsor-snapshot-report.json') != ''
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: rishekav-automated-metrics-${{ github.run_id }}
           path: windsor-snapshot-report.json

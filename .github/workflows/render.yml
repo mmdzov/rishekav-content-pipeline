@@ -95,7 +95,7 @@ jobs:
         run: npm run validate -- --dir dist
 
       - name: Upload preview artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: rishekav-carousel-preview
           path: |
