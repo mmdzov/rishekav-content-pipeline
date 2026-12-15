@@ -236,6 +236,12 @@ export async function runProbe({ apiKey = process.env.OPENROUTER_API_KEY, limit 
   };
 }
 
+export function diagnosticExitCode(_report) {
+  // A completed probe is operationally successful even when no model passes.
+  // Model eligibility remains explicit in the report; fatal errors throw.
+  return 0;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const limit = Math.max(1, Math.min(8, Number(process.env.REVIEWER_PROBE_LIMIT || 6)));
@@ -268,9 +274,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       diagnostic_status: report.passed > 0 ? "shortlist_candidate_found" : "no_candidate_passed",
       workflow_status: "completed"
     }));
-    // A completed diagnostic with zero passing models is a valid result, not an
-    // infrastructure failure. The summary retains the explicit zero-pass outcome.
-    // Fatal configuration/catalog/network errors still exit non-zero in catch below.
+    process.exitCode = diagnosticExitCode(report);
   } catch (error) {
     console.error(JSON.stringify({ event: "reviewer_probe_failed", message: String(error?.message || error).slice(0, 300) }));
     process.exitCode = 1;
