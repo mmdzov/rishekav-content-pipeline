@@ -35,6 +35,7 @@ jobs:
       - name: Syntax checks
         run: |
           node --check src/generate-post.mjs
+          node --check src/inference-policy.mjs
           node --check src/source-evidence.mjs
           node --check src/content-guards.mjs
           node --check src/mark-ready.mjs
