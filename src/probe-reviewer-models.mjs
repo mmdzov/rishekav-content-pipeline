@@ -170,7 +170,11 @@ async function probeModel(model, apiKey) {
         body: JSON.stringify({
           model: model.id,
           messages,
-          max_tokens: 1800,
+          // Ask for constrained JSON only when the catalog explicitly advertises support.
+          ...(Array.isArray(model.supported_parameters) && model.supported_parameters.includes("response_format")
+            ? { response_format: { type: "json_object" } }
+            : {}),
+          max_tokens: 3000,
           temperature: 0,
           provider: { allow_fallbacks: false }
         })
@@ -203,8 +207,10 @@ async function probeModel(model, apiKey) {
     id: model.id,
     name: model.name || null,
     context_length: model.context_length,
+    ranking_score: candidateScore(model),
     schema_valid: false,
     sanity_check_passed: false,
+    failure_stage: lastError?.status ? "provider_http" : (lastError?.name === "TimeoutError" ? "timeout" : "response_or_protocol"),
     error: String(lastError?.message || "unknown probe failure").slice(0, 240)
   };
 }
@@ -230,6 +236,12 @@ export async function runProbe({ apiKey = process.env.OPENROUTER_API_KEY, limit 
   };
 }
 
+export function diagnosticExitCode(_report) {
+  // A completed probe is operationally successful even when no model passes.
+  // Model eligibility remains explicit in the report; fatal errors throw.
+  return 0;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const limit = Math.max(1, Math.min(8, Number(process.env.REVIEWER_PROBE_LIMIT || 6)));
@@ -241,9 +253,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       "- Eligible new free text candidates tested: " + report.eligible_candidates,
       "- Passed all diagnostic cases: " + report.passed,
       "",
-      "| Model | Rank score | Schema | Correct cases | Result | Provider |",
-      "|---|---:|---:|---:|---|---|",
-      ...report.results.map(result => "| " + result.id + " | " + (result.ranking_score ?? "—") + " | " + (result.schema_valid ? "valid" : "invalid") + " | " + (result.correct ?? "—") + "/" + (result.case_count ?? REVIEWER_PROBE_CASES.length) + " | " + (result.passed ? "pass" : "fail") + " | " + (result.provider || "—") + " |"),
+      "| Model | Rank score | Schema | Correct cases | Result | Failure | Provider |",
+      "|---|---:|---:|---:|---|---|---|",
+      ...report.results.map(result => "| " + result.id + " | " + (result.ranking_score ?? "—") + " | " + (result.schema_valid ? "valid" : "invalid") + " | " + (result.correct ?? "—") + "/" + (result.case_count ?? REVIEWER_PROBE_CASES.length) + " | " + (result.passed ? "pass" : "fail") + " | " + (result.failure_stage || result.error || "—") + " | " + (result.provider || "—") + " |"),
       "",
       "> Diagnostic only. No model is added to the production allowlist by this workflow. Passing this suite is a shortlist signal, not production approval; candidates still require repeated live tests and editorial-quality evaluation.",
       "",
@@ -255,8 +267,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       const fs = await import("node:fs/promises");
       await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
     }
-    console.log(JSON.stringify({ event: "reviewer_probe_complete", eligible_candidates: report.eligible_candidates, passed: report.passed }));
-    if (report.passed === 0) process.exitCode = 1;
+    console.log(JSON.stringify({
+      event: "reviewer_probe_complete",
+      eligible_candidates: report.eligible_candidates,
+      passed: report.passed,
+      diagnostic_status: report.passed > 0 ? "shortlist_candidate_found" : "no_candidate_passed",
+      workflow_status: "completed"
+    }));
+    process.exitCode = diagnosticExitCode(report);
   } catch (error) {
     console.error(JSON.stringify({ event: "reviewer_probe_failed", message: String(error?.message || error).slice(0, 300) }));
     process.exitCode = 1;
