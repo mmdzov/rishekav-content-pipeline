@@ -71,9 +71,11 @@ Never paste a key into chat, commit it, put it in a workflow input, or print it 
 
 ### Hard free-only policy
 
-- Inference requests use OpenRouter's `openrouter/free` router with provider fallbacks disabled.
-- Before inference, the script reads the model catalog and records only models with an ID ending in `:free` and zero input/output prices.
-- Every inference response is rejected unless its actual model ID matches that zero-priced catalog set.
+- Inference uses an explicit allowlist of model IDs; it never delegates model choice to `openrouter/free`.
+- The currently approved candidate is `meta/muse-ember-1.1:free`. It is eligible only while the live catalog confirms the exact ID, `:free` suffix, zero input/output prices, text input/output, and at least 16K context.
+- Every inference response must report the exact selected model ID. Provider fallbacks are disabled, so the request cannot silently move to another provider/model.
+- The allowlist is a conservative operational gate, not a claim that a model is permanently reliable. Provider outages or an unavailable approved model stop the run; they do not trigger an untested model or paid fallback.
+- Free-model selection is not the same as quality certification. Keep editorial review, source verification, render and JPEG QA as mandatory gates.
 - No paid fallback, credit purchase, plan upgrade, or automatic top-up is configured.
 - The free-model tier is subject to provider availability and daily request caps. The current documented limit for accounts with less than $10 lifetime credits purchased is 50 free-model requests/day and 20/minute. Eight posts with one generation and one independent review use at least 16 requests/day before retries or other usage; daily quota exhaustion stops generation rather than switching to paid models.
 
