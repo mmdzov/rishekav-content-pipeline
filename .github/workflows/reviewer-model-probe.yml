@@ -1,15 +1,22 @@
 name: Rishekav independent reviewer model probe
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/probe-reviewer-models.mjs"
-      - ".github/workflows/reviewer-model-probe.yml"
+  # Run after the provider's daily free quota reset, focusing only on the
+  # previously passing shortlist. Discovery remains manually selectable.
+  schedule:
+    - cron: "17 1 * * *"
   workflow_dispatch:
     inputs:
+      probe_mode:
+        description: "Shortlist stability check or broad free-model discovery"
+        required: false
+        default: "shortlist"
+        type: choice
+        options:
+          - shortlist
+          - discover
       candidate_limit:
-        description: "Maximum new free text models to probe (1–8)"
+        description: "Maximum free text models to probe in discovery mode (1–8)"
         required: false
         default: "6"
         type: string
@@ -34,4 +41,5 @@ jobs:
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           REVIEWER_PROBE_LIMIT: ${{ inputs.candidate_limit }}
+          REVIEWER_PROBE_MODE: ${{ inputs.probe_mode || 'shortlist' }}
         run: node src/probe-reviewer-models.mjs
