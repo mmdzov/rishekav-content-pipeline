@@ -1,26 +1,12 @@
 name: Render and QA a specific approved Notion post (no publishing)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/render-notion-qa.yml"
-      - "src/fetch-notion.mjs"
-      - "src/render.mjs"
-      - "src/validate.mjs"
-      - "src/render-single-image.mjs"
-      - "src/validate-single-image.mjs"
-      - "src/render-selected.mjs"
-      - "src/validate-selected.mjs"
-      - "package.json"
-      - "package-lock.json"
   workflow_dispatch:
     inputs:
       page_id:
-        description: "Notion content page ID (must already be approved for publication)"
+        description: "Exact Notion page ID; it must currently have editorial status آماده انتشار"
         type: string
         required: true
-        default: "42e5db9b-2d46-8110-beba-c6de4d8bf958"
 
 permissions:
   contents: read
@@ -36,7 +22,7 @@ jobs:
     steps:
       - name: Require main branch and valid page ID
         env:
-          NOTION_PAGE_ID: ${{ inputs.page_id || '42e5db9b-2d46-8110-beba-c6de4d8bf958' }}
+          NOTION_PAGE_ID: ${{ inputs.page_id }}
         run: |
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "Notion render QA must run from main."
@@ -67,7 +53,7 @@ jobs:
       - name: Fetch approved Notion payload (read-only)
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
-          NOTION_PAGE_ID: ${{ inputs.page_id || '42e5db9b-2d46-8110-beba-c6de4d8bf958' }}
+          NOTION_PAGE_ID: ${{ inputs.page_id }}
           EXPECTED_CONTENT_STATUS: "آماده انتشار"
         run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
 
