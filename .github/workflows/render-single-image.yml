@@ -17,6 +17,7 @@ on:
     branches: [main]
     paths:
       - "src/single-image-*"
+      - "src/build-single-image-fixture.mjs"
       - "src/render-single-image.mjs"
       - "src/validate-single-image.mjs"
       - "fixtures/single-image-01.json"
