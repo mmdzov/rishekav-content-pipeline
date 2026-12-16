@@ -1,7 +1,6 @@
-// Bound the complete worst-case Shadow path: generation, JSON repair, one
-// structural repair, evidence recovery, and up to three primary-reviewer attempts.
-// The language-repair path uses one first pass plus one targeted retry instead
-// of structural repair, and remains below the same ceiling.
+// Bound the combined worst-case Shadow path: generation, JSON syntax repair,
+// first and retry Persian repair, structural repair, evidence recovery, and
+// up to three primary-reviewer attempts. The ceiling is deliberately finite.
 export const MAX_INFERENCE_REQUESTS_PER_RUN=9;
 export const MAX_REQUESTED_TOKENS_PER_RUN=52000;
 export function createInferenceBudget({maxRequests=MAX_INFERENCE_REQUESTS_PER_RUN,maxRequestedTokens=MAX_REQUESTED_TOKENS_PER_RUN}={}){return{maxRequests,maxRequestedTokens,requests:0,requestedTokens:0,promptTokens:0,completionTokens:0,totalTokens:0};}
