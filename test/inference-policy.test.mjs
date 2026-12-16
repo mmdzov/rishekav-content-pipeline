@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions} from "../src/inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions,languageRepairRetryRequestOptions} from "../src/inference-policy.mjs";
 
 test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{errorName:"TimeoutError"}),4000);
@@ -94,9 +94,9 @@ test("returns approved independent reviewer models in configured priority order"
 
 
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "../src/inference-budget.mjs";
-test("enforces four requests and 30,000 aggregate requested tokens",()=>{const b=createInferenceBudget();reserveInferenceRequest(b,12000);reserveInferenceRequest(b,7000);reserveInferenceRequest(b,7000);reserveInferenceRequest(b,4000);assert.equal(b.requests,4);assert.equal(b.requestedTokens,30000);assert.throws(()=>reserveInferenceRequest(b,1),/request budget exhausted/);});
-test("rejects request before exceeding aggregate requested tokens",()=>{const b=createInferenceBudget();reserveInferenceRequest(b,12000);reserveInferenceRequest(b,7000);reserveInferenceRequest(b,7000);assert.throws(()=>reserveInferenceRequest(b,4001),/requested-token budget exhausted/);assert.equal(b.requests,3);});
-test("records provider-reported token usage",()=>{const b=createInferenceBudget();recordInferenceUsage(b,{prompt_tokens:100,completion_tokens:40,total_tokens:140});recordInferenceUsage(b,{prompt_tokens:50,completion_tokens:20});assert.deepEqual(inferenceBudgetSnapshot(b),{requests:0,maxRequests:4,requestedTokens:0,maxRequestedTokens:30000,promptTokens:150,completionTokens:60,totalTokens:210});});
+test("enforces five requests and 33,000 aggregate requested tokens",()=>{const b=createInferenceBudget();reserveInferenceRequest(b,12000);reserveInferenceRequest(b,7000);reserveInferenceRequest(b,7000);reserveInferenceRequest(b,4000);reserveInferenceRequest(b,3000);assert.equal(b.requests,5);assert.equal(b.requestedTokens,33000);assert.throws(()=>reserveInferenceRequest(b,1),/request budget exhausted/);});
+test("rejects request before exceeding aggregate requested tokens",()=>{const b=createInferenceBudget();reserveInferenceRequest(b,12000);reserveInferenceRequest(b,7000);reserveInferenceRequest(b,7000);assert.throws(()=>reserveInferenceRequest(b,7001),/requested-token budget exhausted/);assert.equal(b.requests,3);});
+test("records provider-reported token usage",()=>{const b=createInferenceBudget();recordInferenceUsage(b,{prompt_tokens:100,completion_tokens:40,total_tokens:140});recordInferenceUsage(b,{prompt_tokens:50,completion_tokens:20});assert.deepEqual(inferenceBudgetSnapshot(b),{requests:0,maxRequests:5,requestedTokens:0,maxRequestedTokens:33000,promptTokens:150,completionTokens:60,totalTokens:210});});
 test("rejects invalid reservation without mutating budget",()=>{const b=createInferenceBudget();assert.throws(()=>reserveInferenceRequest(b,0),/positive integer/);assert.equal(b.requests,0);});
 test("classifies quota and timeout errors for fail-fast handling",()=>{assert.equal(classifyInferenceFailure({status:429,message:"Too Many Requests"}),"quota_or_rate_limit");assert.equal(classifyInferenceFailure({status:403,metadata:{provider_code:"free-models-per-day"}}),"quota_or_rate_limit");assert.equal(classifyInferenceFailure({name:"TimeoutError"}),"ambiguous_timeout");assert.equal(classifyInferenceFailure({status:503}),"non_retryable");});
 
@@ -113,4 +113,11 @@ test("uses tighter reasoning and no JSON mode for Nemotron repair requests",()=>
 });
 test("retains Muse repair request policy",()=>{
  assert.deepEqual(generationRepairRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
+});
+
+test("uses a tighter reasoning cap for a second targeted Persian repair",()=>{
+ assert.deepEqual(languageRepairRetryRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:512}});
+});
+test("preserves Muse JSON policy for a second targeted Persian repair",()=>{
+ assert.deepEqual(languageRepairRetryRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
 });

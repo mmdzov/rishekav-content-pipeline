@@ -1,5 +1,5 @@
-export const MAX_INFERENCE_REQUESTS_PER_RUN=4;
-export const MAX_REQUESTED_TOKENS_PER_RUN=30000;
+export const MAX_INFERENCE_REQUESTS_PER_RUN=5;
+export const MAX_REQUESTED_TOKENS_PER_RUN=33000;
 export function createInferenceBudget({maxRequests=MAX_INFERENCE_REQUESTS_PER_RUN,maxRequestedTokens=MAX_REQUESTED_TOKENS_PER_RUN}={}){return{maxRequests,maxRequestedTokens,requests:0,requestedTokens:0,promptTokens:0,completionTokens:0,totalTokens:0};}
 export function reserveInferenceRequest(budget,maxTokens,stage="unspecified"){
  const tokens=Number(maxTokens);if(!Number.isInteger(tokens)||tokens<1)throw new TypeError("Inference max_tokens must be a positive integer.");
