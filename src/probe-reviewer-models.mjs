@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { APPROVED_FREE_MODELS, APPROVED_REVIEWER_MODELS } from "./inference-policy.mjs";
 
 const API = "https://openrouter.ai/api/v1";
-const TRANSIENT = new Set([408, 429, 500, 502, 503, 504]);
 const GENERATION_IDS = new Set(APPROVED_FREE_MODELS);
 const EXISTING_REVIEWER_IDS = new Set(APPROVED_REVIEWER_MODELS);
 const MIN_CONTEXT = 16000;
@@ -135,21 +134,6 @@ export function isDailyFreeQuotaError(error) {
   return error?.status === 429 && /free-models-per-day|free model requests per day/i.test(String(error?.message || ""));
 }
 
-export function isRetryableProbeError(error) {
-  return !isDailyFreeQuotaError(error) && (TRANSIENT.has(error?.status) || error?.name === "TimeoutError");
-}
-
-function retryDelay(response, attempt) {
-  const raw = response.headers.get("retry-after");
-  if (raw) {
-    const seconds = Number(raw);
-    if (Number.isFinite(seconds) && seconds > 0) return Math.min(30000, seconds * 1000);
-    const dateDelay = Date.parse(raw) - Date.now();
-    if (Number.isFinite(dateDelay) && dateDelay > 0) return Math.min(30000, dateDelay);
-  }
-  return Math.min(15000, 2000 * (2 ** attempt));
-}
-
 async function requestJson(url, options, label, timeoutMs = 45000) {
   let response;
   try {
@@ -258,6 +242,7 @@ async function probeModel(model, apiKey, cases = REVIEWER_PROBE_CASES, maxTokens
     ranking_score: candidateScore(model),
     schema_valid: false,
     sanity_check_passed: false,
+    case_count: cases.length,
     failure_stage: isDailyFreeQuotaError(lastError) ? "provider_quota" : (lastError?.status ? "provider_http" : (lastError?.name === "TimeoutError" ? "timeout" : "response_or_protocol")),
     error: String(lastError?.message || "unknown probe failure").slice(0, 240),
     diagnostics
@@ -329,8 +314,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       "",
       "- Catalog checked: " + report.catalog_checked_at,
       "- Probe mode: " + report.probe_mode,
-      "- Eligible free text candidates tested: " + report.eligible_candidates,
-      "- Passed full suite with stability repeats: " + report.passed,
+      "- Candidates tested: " + report.eligible_candidates,
+      "- Passed diagnostic: " + report.passed,
       "- Stability repeats: " + report.stability_repeats,
       "",
       "| Model | Rank score | Schema | Correct cases | Stable runs | Result | Failure | Provider |",
