@@ -229,7 +229,8 @@ const blocks=[
  block("heading_2","منابع"),...p.research.sources.map((s,i)=>block("paragraph",(i+1)+". "+s.title+" — "+(s.verified_url||s.url)+" | "+s.claims_supported.join(", "))),
  block("heading_2","شواهد بازیابی‌شده"),...ev.map((s,i)=>block("paragraph",(i+1)+". "+(s.evidence_type==="academic_abstract"?"چکیدهٔ مقاله از Crossref/OpenAlex (API HTTP "+s.status+")":"متن صفحه (HTTP "+s.status+")")+" — "+s.url+"\n"+s.excerpt.slice(0,900))),
  block("heading_2","توضیح‌های رقیب و محدودیت‌ها"),...[...(p.research.counterpoints||[]),...(p.research.limitations||[])].map(x=>block("bulleted_list_item",x)),
- block("heading_2","بازبینی مستقل"),block("paragraph",v.decision+": "+(v.summary||"")+"\n"+(v.issues||[]).map(x=>"["+x.severity+"] "+x.description).join("\n")),\n block("heading_2","ارزیابی تک‌تک ادعاها"),...v.claim_assessments.map(item=>block("paragraph",item.claim_id+" — "+item.verdict+"\nمنابع: "+item.source_titles.join(" | ")+"\nاسلایدها: "+(item.slide_numbers.join(", ")||"ذکر نشده")+"\n"+item.rationale)),
+ block("heading_2","بازبینی مستقل"),block("paragraph",v.decision+": "+(v.summary||"")+"\n"+(v.issues||[]).map(x=>"["+x.severity+"] "+x.description).join("\n")),
+ block("heading_2","ارزیابی تک‌تک ادعاها"),...v.claim_assessments.map(item=>block("paragraph",item.claim_id+" — "+item.verdict+"\nمنابع: "+item.source_titles.join(" | ")+"\nاسلایدها: "+(item.slide_numbers.join(", ")||"ذکر نشده")+"\n"+item.rationale)),
  {object:"block",type:"code",code:{language:"json",rich_text:rich(JSON.stringify(payload,null,2))}}
 ];
 for(let i=0;i<blocks.length;i+=50)await notion("PATCH",`/blocks/${page.id}/children`,{children:blocks.slice(i,i+50)});
