@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions} from "../src/inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions,languageRepairRetryRequestOptions} from "../src/inference-policy.mjs";
 
 test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{errorName:"TimeoutError"}),4000);
@@ -113,4 +113,11 @@ test("uses tighter reasoning and no JSON mode for Nemotron repair requests",()=>
 });
 test("retains Muse repair request policy",()=>{
  assert.deepEqual(generationRepairRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
+});
+
+test("uses a tighter reasoning cap for a second targeted Persian repair",()=>{
+ assert.deepEqual(languageRepairRetryRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:512}});
+});
+test("preserves Muse JSON policy for a second targeted Persian repair",()=>{
+ assert.deepEqual(languageRepairRetryRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
 });
