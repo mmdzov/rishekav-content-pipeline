@@ -17,7 +17,7 @@ export function validateGoldBenchmarkDataset(dataset){
  for(const item of dataset.cases){
   if(!item||typeof item.case_id!=="string"||caseIds.has(item.case_id))throw new Error("Preflight blocked: missing or duplicate case_id.");
   caseIds.add(item.case_id);
-  if(item.adjudication_status!=="gold"||Number(item.adjudicator_count)<2)throw new Error("Preflight blocked: every case must be gold-labelled by at least two adjudicators ("+item.case_id+").");
+  if(item.adjudication_status!=="gold"||!Number.isInteger(Number(item.adjudicator_count))||Number(item.adjudicator_count)<2)throw new Error("Preflight blocked: every case must be gold-labelled by at least two adjudicators ("+item.case_id+").");
   if(!["PASS","REJECT"].includes(item.expected_decision))throw new Error("Preflight blocked: invalid expected decision ("+item.case_id+").");
   if(!item.post||!Array.isArray(item.post.research?.claims)||item.post.research.claims.length===0||!Array.isArray(item.post.slides)||item.post.slides.length<1||item.post.slides.length>8)throw new Error("Preflight blocked: case is missing its research claims or slides ("+item.case_id+").");
   if(!Array.isArray(item.source_evidence)||item.source_evidence.length===0)throw new Error("Preflight blocked: case has no source evidence ("+item.case_id+").");
@@ -32,7 +32,8 @@ export function validateGoldBenchmarkDataset(dataset){
    if(label.verdict==="not_supported")unsupportedCount++;
   }
   if(ids.some(id=>!labels.has(id)))throw new Error("Preflight blocked: missing gold claim label ("+item.case_id+").");
-  const mappedSources=new Set(item.source_evidence.filter(source=>source&&typeof source.title==="string"&&Array.isArray(source.claims_supported)&&typeof source.excerpt==="string"&&source.excerpt.trim()).flatMap(source=>source.claims_supported));
+  if(item.expected_decision==="PASS"&&[...labels.values()].includes("not_supported"))throw new Error("Preflight blocked: a gold PASS cannot contain a not_supported claim ("+item.case_id+").");
+  const mappedSources=new Set(item.source_evidence.filter(source=>source&&typeof source.title==="string"&&source.title.trim()&&Array.isArray(source.claims_supported)&&typeof source.excerpt==="string"&&source.excerpt.trim()).flatMap(source=>source.claims_supported));
   if(ids.some(id=>!mappedSources.has(id)))throw new Error("Preflight blocked: one or more claims lack mapped excerpt evidence ("+item.case_id+").");
   claimCount+=ids.length;
  }
