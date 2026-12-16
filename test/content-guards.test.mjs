@@ -231,3 +231,18 @@ test("builds one consistent ID-based contract for first and retry language repai
   assert.equal("path" in payload.fields[0],false);
  }
 });
+
+
+test("bounds Persian repair output and reasoning for one-field requests",async()=>{
+ const {LANGUAGE_REPAIR_MAX_TOKENS,buildLanguageRepairMessages}=await import("../src/language-repair.mjs");
+ const {languageRepairRequestOptions,languageRepairRetryRequestOptions}=await import("../src/inference-policy.mjs");
+ assert.equal(LANGUAGE_REPAIR_MAX_TOKENS,2500);
+ for(const retry of [false,true]){
+  const messages=buildLanguageRepairMessages([{path:"slides[3].title",text:"عنوان آلوده"}],{retry});
+  const payload=JSON.parse(messages[1].content);
+  assert.equal(payload.fields.length,1);
+  assert.match(messages[0].content,/no more than 600 Persian characters/);
+ }
+ assert.deepEqual(languageRepairRequestOptions("nvidia/nemotron-3.5-lightning:free").reasoning,{max_tokens:32});
+ assert.deepEqual(languageRepairRetryRequestOptions("nvidia/nemotron-3.5-lightning:free").reasoning,{max_tokens:32});
+});
