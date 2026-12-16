@@ -71,6 +71,27 @@ npm run benchmark:reviewer -- --input path/to/human-labelled-benchmark.json
 
 آزمون ۱۸ موردی `probe-reviewer-models.mjs` نیز مجموعه‌ای مصنوعی برای صحت ساختار تصمیم و زبان است؛ آن را با benchmark محتوای واقعی یا rubric هشت‌بعدی یکی نگیرید.
 
+## اجرای زندهٔ یک‌باره (فقط پس از تکمیل gold set)
+
+برای اجرای واقعی، runner جداگانه‌ای اضافه شده است:
+
+```bash
+npm run benchmark:reviewer:live -- --input path/to/gold-benchmark.json --out path/to/gemma-results.json --max-tokens 6000
+```
+
+این runner قبل از هر درخواست inference موارد زیر را بررسی می‌کند:
+- حداقل ۱۰ محتوای مستقل، ۳۰ ادعای برچسب‌خورده و ۵ ادعای `not_supported`.
+- تمام caseها باید `adjudication_status: "gold"` و حداقل دو adjudicator مستقل داشته باشند.
+- برای هر claim دقیقاً یک برچسب انسانی و حداقل یک excerpt بازیابی‌شده با mapping معتبر لازم است.
+- gold PASS نمی‌تواند شامل claim با برچسب `not_supported` باشد.
+- مدل باید دقیقاً `google/gemma-4-26b-a4b-it:free` و در catalog با قیمت prompt/completion صفر و پشتیبانی JSON معرفی شده باشد.
+
+پس از یک درخواست catalog برای بررسی قیمت و قابلیت مدل، دقیقاً **یک** درخواست `/chat/completions` برای کل مجموعه ارسال می‌شود. هیچ retry، repair، fallback یا stability repeat وجود ندارد. سقف `max_tokens` برابر ۶۰۰۰ است. برچسب‌های مرجع و فیلدهای adjudication عمداً از payload ارسالی به مدل حذف می‌شوند تا نشت پاسخ رخ ندهد. در صورت quota، timeout، پاسخ ناقص، مدل اشتباه یا JSON نامعتبر، اجرا fail-closed متوقف می‌شود و درخواست دوم ارسال نمی‌شود.
+
+بعد از تولید فایل نتیجه، معیارها را با دستور آفلاین `npm run benchmark:reviewer -- --input path/to/gemma-results.json` محاسبه کنید. runner و scorer هر دو تست واحد دارند؛ تست‌ها با transport شبیه‌سازی‌شده اجرا می‌شوند و هیچ OpenRouter inference واقعی ندارند.
+
+این runner فعلاً فقط آماده است؛ تا وقتی gold set کامل و مستقل adjudicate نشده، آن را اجرا نکنید.
+
 ## سیاست مصرف مدل
 
 تا وقتی مجموعهٔ مرجع انسانی آماده و بازبینی نشده، اجرای زنده ممنوع است. بعداً نیز باید تعداد درخواست‌ها، مدل ثابت، سقف token و معیار تصمیم قبل از اجرا ثبت شوند. شکست quota یا rate limit، شکست کیفیت مدل محسوب نمی‌شود و مجوز retry نیست.
