@@ -3,7 +3,6 @@ name: Rishekav daily approved-content publisher
 on:
   schedule:
     - cron: "15 16 * * *"
-    - cron: "30 17 16 12 *" # Temporary one-time recovery run; remove after verification.
   workflow_dispatch:
     inputs:
       page_id:
