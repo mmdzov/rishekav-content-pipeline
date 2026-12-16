@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,getUnexpectedScriptFields,mapLanguageRepairIds,applyLanguageRepair,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,discoverAcademicEvidence,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
-import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions,generationRepairRequestOptions,structuralRepairRequestOptions,STRUCTURAL_REPAIR_MAX_TOKENS,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "./inference-policy.mjs";
+import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions,generationRepairRequestOptions,structuralRepairRequestOptions,STRUCTURAL_REPAIR_MAX_TOKENS,languageRepairRequestOptions,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "./inference-policy.mjs";
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "./inference-budget.mjs";
 import {evaluateReviewerDecision,isReviewerApproval,REVIEWER_CONTRACT_VERSION} from "./reviewer-contract.mjs";
 import {validateSingleImagePayload} from "./single-image-contract.mjs";
