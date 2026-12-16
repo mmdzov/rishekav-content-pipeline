@@ -136,6 +136,7 @@ jobs:
             dist/
             dist-visual-state/
             dist-generated-regression/
+            dist-robustness-12/
             package-lock.json
           if-no-files-found: error
           retention-days: 7
