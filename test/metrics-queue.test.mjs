@@ -17,7 +17,7 @@ test("checkpoint due times are based on actual publication timestamp", () => {
   assert.equal(new Date(published.getTime() + 7 * 24 * 3600000).toISOString(), "2026-12-21T19:55:00.000Z");
 });
 
-import { checkpointSchedule, extractPublishedPost } from "../src/metrics-queue-reconcile.mjs";
+import { checkpointSchedule, extractPublishedPost, selectDueQueuePages } from "../src/metrics-queue-reconcile.mjs";
 
 test("published-post reconciliation extracts the confirmed publication identity", () => {
   const post = extractPublishedPost({
@@ -72,4 +72,65 @@ test("metrics queue uses the canonical Notion auto-increment content ID", async 
   assert.equal(extractContentId({ properties: { "شناسه": { unique_id: { prefix: "RSK-C", number: 33 } } } }), "RSK-C-33");
   assert.equal(extractContentId({ properties: { "شناسه": { rich_text: [{ plain_text: "RSK-C-34" }] } } }), "RSK-C-34");
   assert.equal(extractContentId({ properties: {} }), "");
+});
+
+
+test("due queue selection uses complete page properties and excludes future checkpoints", () => {
+  const now = new Date("2026-12-16T14:40:00.000Z");
+  const pages = [
+    {
+      id: "c2-24h",
+      properties: {
+        "Due At": { date: { start: "2026-12-15T19:55:00.000Z" } },
+        Status: { select: { name: "Pending" } }
+      }
+    },
+    {
+      id: "c33-24h",
+      properties: {
+        "Due At": { date: { start: "2026-12-16T14:06:00.000Z" } },
+        Status: { select: { name: "Pending" } }
+      }
+    },
+    {
+      id: "c33-72h",
+      properties: {
+        "Due At": { date: { start: "2026-12-18T14:06:00.000Z" } },
+        Status: { select: { name: "Pending" } }
+      }
+    },
+    {
+      id: "stale-processing",
+      properties: {
+        "Due At": { date: { start: "2026-12-16T10:00:00.000Z" } },
+        Status: { select: { name: "Processing" } },
+        "Last Attempt At": { date: { start: "2026-12-16T11:00:00.000Z" } }
+      }
+    },
+    {
+      id: "recent-processing",
+      properties: {
+        "Due At": { date: { start: "2026-12-16T10:00:00.000Z" } },
+        Status: { select: { name: "Processing" } },
+        "Last Attempt At": { date: { start: "2026-12-16T13:30:00.000Z" } }
+      }
+    }
+  ];
+
+  assert.deepEqual(selectDueQueuePages(pages, now).map(page => page.id), [
+    "c2-24h",
+    "c33-24h",
+    "stale-processing"
+  ]);
+});
+
+test("due queue selection safely ignores partial data-source query records", () => {
+  const now = new Date("2026-12-16T14:40:00.000Z");
+  const partialQueryRecord = {
+    id: "partial",
+    properties: {
+      "Queue Item": { title: [{ plain_text: "RSK-C-2 | 24h" }] }
+    }
+  };
+  assert.deepEqual(selectDueQueuePages([partialQueryRecord], now), []);
 });
