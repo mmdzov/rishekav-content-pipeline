@@ -1,0 +1,94 @@
+name: Rishekav non-publishing shadow review pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Optional topic; leave empty for automatic topic selection"
+        type: string
+        required: false
+      format:
+        description: "Final feed format"
+        type: choice
+        options:
+          - carousel
+          - single_image
+        default: carousel
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-shadow-review-pilot
+  cancel-in-progress: false
+
+jobs:
+  shadow-review-render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install locked dependencies
+        run: npm install
+
+      - name: Syntax checks and offline regression tests
+        run: |
+          node --check src/generate-post.mjs
+          node --check src/generation-mode.mjs
+          node --check src/source-evidence.mjs
+          node --check src/content-guards.mjs
+          node --test
+
+      - name: Generate, research, and review without publication eligibility
+        id: generation
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          TOPIC: ${{ inputs.topic || '' }}
+          FORMAT: ${{ inputs.format || 'carousel' }}
+        run: |
+          if [ -n "$TOPIC" ]; then
+            node src/generate-post.mjs --shadow --topic "$TOPIC" --format "$FORMAT" --out /tmp/rishekav-generated-post.json
+          else
+            node src/generate-post.mjs --shadow --format "$FORMAT" --out /tmp/rishekav-generated-post.json
+          fi
+
+      - name: Assert the generated Notion record is shadow-only
+        if: ${{ steps.generation.outputs.shadow == 'true' }}
+        run: |
+          test "${{ steps.generation.outputs.ready }}" = "false"
+          echo "Shadow candidate is not publication-eligible. No readiness transition or publisher step exists in this workflow."
+
+      - name: Install Chromium
+        if: ${{ steps.generation.outputs.shadow == 'true' }}
+        run: npx playwright install --with-deps chromium
+
+      - name: Render and validate shadow candidate
+        if: ${{ steps.generation.outputs.shadow == 'true' }}
+        run: |
+          npm run render:auto -- --input /tmp/rishekav-generated-post.json --out dist
+          cp /tmp/rishekav-generated-post.json dist/post-payload.json
+          npm run validate:auto -- --dir dist
+
+      - name: Collect shadow review evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          for file in /tmp/rishekav-generated-post.json /tmp/rishekav-review.json dist/render-report.json dist/qa-report.json; do
+            if [ -f "$file" ]; then cp "$file" evidence/; fi
+          done
+          printf '%s\n' "This run is shadow-only. It does not mark Notion content ready and does not publish." > evidence/SHADOW-NO-PUBLISH.txt
+
+      - name: Upload shadow review evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rishekav-shadow-review-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: ignore
+          retention-days: 30
