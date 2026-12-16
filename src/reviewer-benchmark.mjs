@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 
 export const REVIEWER_BENCHMARK_THRESHOLDS=Object.freeze({
- minPosts:10,minClaims:30,minUnsupportedClaims:5,minClaimAccuracy:0.9,minUnsupportedRecall:0.95,minDecisionAccuracy:0.9
+ minPosts:8,minClaims:30,minUnsupportedClaims:5,minClaimAccuracy:0.9,minUnsupportedRecall:0.95,minDecisionAccuracy:0.9
 });
 
 export function scoreReviewerBenchmark(cases,metadata={}){

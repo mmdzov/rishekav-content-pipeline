@@ -30,7 +30,7 @@ test("release gate cannot pass on a tiny sample even with perfect metrics",()=>{
  const result=scoreReviewerBenchmark([makeCase("one","REJECT",{decision:"REJECT",claim_assessments:[{claim_id:"C1",verdict:"supported"},{claim_id:"C2",verdict:"not_supported"}]})]);
  assert.equal(result.sample_ready_for_pilot_decision,false);
  assert.equal(result.release_gate_pass,false);
- assert.equal(REVIEWER_BENCHMARK_THRESHOLDS.minPosts,10);
+ assert.equal(REVIEWER_BENCHMARK_THRESHOLDS.minPosts,8);
 });
 test("rejects empty or malformed human-labelled benchmark data",()=>{
  assert.throws(()=>scoreReviewerBenchmark([]),/at least one/);

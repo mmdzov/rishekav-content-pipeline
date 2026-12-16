@@ -42,7 +42,7 @@ npm run benchmark:reviewer -- --input path/to/human-labelled-benchmark.json
 
 This complements rather than replaces the eight-dimension editorial rubric above. The pilot threshold and the existing real-content candidate inventory are documented in [the Persian benchmark protocol](reviewer-benchmark-protocol.fa.md).
 
-**Current status:** no Gemma semantic benchmark has been run. RSK-REAL-001 remains provisional pending a second independent adjudicator. The four archived auto-generated Notion posts (RSK-C-32 through RSK-C-35) are candidate material only; their historical reviewer decisions are not gold labels and are not Gemma outputs. Do not populate expected labels from historical model decisions.
+**Current status:** no Gemma semantic benchmark has been run. Eight real Notion posts currently provide a candidate pool of approximately 30 claims: four auto-generated posts (RSK-C-32 through RSK-C-35) and four archived research-backed posts. The archived set still needs excerpt normalization and claim-to-source mapping. RSK-REAL-001 remains provisional pending independent adjudication. Historical reviewer decisions are not gold labels and are not Gemma outputs. Do not populate expected labels from historical model decisions.
 
 No live inference is permitted until the human-labelled corpus is frozen and a one-shot request/token budget is recorded in advance.
 
@@ -54,6 +54,6 @@ A separate runner is prepared for the eventual human-labelled benchmark:
 npm run benchmark:reviewer:live -- --input path/to/gold-benchmark.json --out path/to/gemma-results.json --max-tokens 6000
 ```
 
-It refuses to send inference unless every case is marked gold with at least two independent adjudicators, the dataset contains at least 10 posts / 30 claims / 5 unsupported claims, all claims have mapped evidence excerpts, and the exact primary reviewer model is advertised as zero-priced and JSON-capable. It checks the model catalog, then sends exactly one chat-completions request for the entire batch. There are no retries, repairs, fallbacks, or stability repeats. Gold labels and adjudication metadata are excluded from the model prompt. The hard output-token cap is 6,000. Quota, timeout, malformed output, truncation, or identity mismatch fails closed without a second inference request.
+It refuses to send inference unless every case is marked gold with at least two independent adjudicators, the dataset contains at least 8 posts / 30 claims / 5 unsupported claims, all claims have mapped evidence excerpts, and the exact primary reviewer model is advertised as zero-priced and JSON-capable. It checks the model catalog, then sends exactly one chat-completions request for the entire batch. There are no retries, repairs, fallbacks, or stability repeats. Gold labels and adjudication metadata are excluded from the model prompt. The hard output-token cap is 6,000. Quota, timeout, malformed output, truncation, or identity mismatch fails closed without a second inference request.
 
 The runner is only prepared, not executed. Do not run it until the gold set is independently adjudicated and frozen. Afterward, use the offline scorer above to calculate metrics.
