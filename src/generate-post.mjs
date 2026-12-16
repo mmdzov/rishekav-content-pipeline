@@ -11,7 +11,7 @@ import {resolveGenerationDisposition} from "./generation-mode.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 const inferenceBudget=createInferenceBudget();
-let contentRepairUsed=false;
+const contentRepairUsed=new Set();
 const usageDiagnostics=usage=>{const reasoningTokens=usage?.completion_tokens_details?.reasoning_tokens??null;const completionTokens=usage?.completion_tokens??null;return {reasoning_tokens:reasoningTokens,visible_completion_tokens:reasoningTokens!==null&&completionTokens!==null?Math.max(0,completionTokens-reasoningTokens):null};};
 if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
 const arg=n=>{let i=process.argv.indexOf(n);return i<0?"":process.argv[i+1]||""};
@@ -48,10 +48,10 @@ async function infer(messages,max_tokens,{jsonMode=false,model=selectedModel,tim
   return {content,model:d.model,usage};
  }catch(e){const classification=classifyInferenceFailure(e);console.error(JSON.stringify({event:"openrouter_failure",stage,budget:inferenceBudgetSnapshot(inferenceBudget),error_name:e.name||null,status:e.status||null,classification,retry_attempts:0,message:String(e.message||"").slice(0,240)}));throw e;}
 }
-async function repairContent(messages,maxTokens,options={}){
- if(contentRepairUsed)throw Error("The single content-repair allowance has already been consumed; failing closed.");
- contentRepairUsed=true;
- return infer(messages,maxTokens,{...options,stage:"single_content_repair"});
+async function repairContent(kind,messages,maxTokens,options={}){
+ if(contentRepairUsed.has(kind))throw Error("The "+kind+" repair allowance has already been consumed; failing closed.");
+ contentRepairUsed.add(kind);
+ return infer(messages,maxTokens,{...options,stage:kind});
 }
 const q=await notion("POST",`/data_sources/${DB}/query`,{page_size:50,sorts:[{timestamp:"created_time",direction:"descending"}]});
 const recent=(q.results||[]).map(p=>Object.values(p.properties||{}).find(x=>x.type==="title")?.title?.map(t=>t.plain_text||"").join("")||"").filter(Boolean);
@@ -60,7 +60,7 @@ const topic=arg("--topic");
 console.log(JSON.stringify({event:"stage_start",stage:"content_generation"}));
 const generationOptions=generationRequestOptions(selectedModel.id);
 console.log(JSON.stringify({event:"generation_request_policy",model:selectedModel.id,json_mode:generationOptions.jsonMode,reasoning:generationOptions.reasoning}));
-const g=await infer([{role:"system",content:system},{role:"user",content:JSON.stringify({task:"Create one original evidence-led Rishekav post. The internal research outline remains a 6–8-slide argument so every claim can be independently reviewed; the requested final format is "+requestedFormat+".",format:requestedFormat,topic:topic||null,recent_titles:recent,audience:"Persian-speaking adults",voice:"analytical, decisive, bold, deep, non-cliché"})}],12000,{...generationOptions,timeoutMs:300000,stage:"content_generation"});
+const g=await infer([{role:"system",content:system},{role:"user",content:JSON.stringify({task:"Create one original evidence-led Rishekav post. The internal research outline remains a 6–12-slide argument so every claim can be independently reviewed; the requested final format is "+requestedFormat+".",format:requestedFormat,topic:topic||null,recent_titles:recent,audience:"Persian-speaking adults",voice:"analytical, decisive, bold, deep, non-cliché"})}],12000,{...generationOptions,timeoutMs:300000,stage:"content_generation"});
 console.log(JSON.stringify({event:"stage_complete",stage:"content_generation",model:g.model}));
 let parsed;
 try{
@@ -79,7 +79,7 @@ normalizeSlideTypes(parsed,details=>console.warn(JSON.stringify({event:"slide_ty
 const languageFields=getUnexpectedScriptFields(parsed);
 if(languageFields.length){
  console.warn(JSON.stringify({event:"persian_language_gate",decision:"targeted_repair",issues:findUnexpectedScripts(parsed)}));
- const corrected=await repairContent([
+ const corrected=await repairContent("persian_language_repair",[
   {role:"system",content:"You are a professional Persian copy editor. Rewrite ONLY the supplied contaminated text fields into fluent, idiomatic Persian. Return ONLY a JSON object with a top-level replacements array; each entry must contain exactly path and text. Include exactly one replacement for every supplied path, preserve each field's intended meaning, and remove every Cyrillic, Hebrew, Hindi, Korean, Japanese, Chinese or other foreign-script character. Do not return the whole post, add fields, or change paths. Established English technical terms may remain only when necessary."},
   {role:"user",content:JSON.stringify({fields:languageFields})}
  ],3000,generationRepairRequestOptions(selectedModel.id));
@@ -113,7 +113,7 @@ try{
  validate(parsed);
 }catch(contractError){
  console.warn(JSON.stringify({event:"content_contract_failure",model:g.model,message:String(contractError.message||contractError).slice(0,1000),action:"single_structural_repair_attempt"}));
- const structural=await repairContent([
+ const structural=await repairContent("structural_repair",[
   {role:"system",content:"Repair the supplied carousel JSON so it strictly satisfies the stated content schema. Return one complete valid JSON object only. Preserve all factual meaning, research claims, IDs, source titles, URLs, source mappings, counterpoints, limitations and confidence. Do not invent facts, sources, numbers or claims. The first slide must have type cover; every later slide must have type content. There must be 6–12 slides, each with a non-empty Persian title and body. Preserve existing reader-facing wording unless a field is missing or structurally invalid. Each visual must use only flow, metric, grid, network or numbered with 1–6 valid items; if a visual is malformed, remove that visual rather than inventing data. Ensure category and goal use one of the allowed values. Repair only schema defects."},
   {role:"user",content:JSON.stringify({validation_errors:contractError.message,post:parsed})}
  ],7000,generationRepairRequestOptions(selectedModel.id));
@@ -201,7 +201,7 @@ if(sourceAudit.unsupportedClaims.length){
  console.warn(JSON.stringify({event:"source_support_gap",unsupported_claims:sourceAudit.unsupportedClaims.map(x=>x.id),action:"one_evidence_constrained_regeneration"}));
  const verifiedEvidence=ev.map(source=>({title:source.title,url:source.url,evidence_type:source.evidence_type||"publisher_page",evidence_origin:source.evidence_origin||null,excerpt:source.excerpt,claims_supported:source.claims_supported||[]}));
  const recovery=await infer([
-  {role:"system",content:"You are repairing a Persian educational carousel after source verification. Rewrite the COMPLETE carousel JSON using ONLY the verified evidence supplied. The original carousel has claims whose mapped sources were inaccessible. Remove, narrow or rewrite every unsupported claim and every dependent slide sentence. Do not preserve a claim merely because it sounds plausible. You may use only the exact verified source titles and URLs supplied; never add, guess, or alter a source. Map each remaining claim ID to at least one verified source whose excerpt directly supports it. Every source must map to at least one claim. Abstract evidence is only an abstract, not full-text evidence. Keep the original topic and editorial voice where evidence allows. Return the same strict schema: title,category,goal,caption,slides,research. 6–8 slides, Persian reader-facing text, first slide cover and all others content. Research claims must each have a unique ID; sources must use exact title/url from the verified evidence and claims_supported mappings. Keep counterpoints, limitations and confidence honest. Output only valid JSON."},
+  {role:"system",content:"You are repairing a Persian educational carousel after source verification. Rewrite the COMPLETE carousel JSON using ONLY the verified evidence supplied. The original carousel has claims whose mapped sources were inaccessible. Remove, narrow or rewrite every unsupported claim and every dependent slide sentence. Do not preserve a claim merely because it sounds plausible. You may use only the exact verified source titles and URLs supplied; never add, guess, or alter a source. Map each remaining claim ID to at least one verified source whose excerpt directly supports it. Every source must map to at least one claim. Abstract evidence is only an abstract, not full-text evidence. Keep the original topic and editorial voice where evidence allows. Return the same strict schema: title,category,goal,caption,slides,research. 6–12 slides, Persian reader-facing text, first slide cover and all others content. Research claims must each have a unique ID; sources must use exact title/url from the verified evidence and claims_supported mappings. Keep counterpoints, limitations and confidence honest. Output only valid JSON."},
   {role:"user",content:JSON.stringify({original_post:p,unsupported_claim_ids:sourceAudit.unsupportedClaims.map(x=>x.id),verified_evidence:verifiedEvidence})}
  ],8000,{jsonMode:true,model:selectedModel,reasoning:{max_tokens:1024},stage:"evidence_recovery"});
  const revised=parseJson(recovery.content);
