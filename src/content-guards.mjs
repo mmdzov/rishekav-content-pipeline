@@ -164,7 +164,7 @@ export function validateCarouselPayload(post){
  if(typeof post.postId!=="string"||!post.postId.trim())fail("Missing postId");
  if(typeof post.title!=="string"||post.title.trim().length<8)fail("Invalid title");
  if(typeof post.caption!=="string"||post.caption.trim().length<30||post.caption.length>2200)fail("Invalid caption");
- if(!Array.isArray(post.slides)||post.slides.length<6||post.slides.length>8)fail("Carousel must contain 6–8 slides");
+ if(!Array.isArray(post.slides)||post.slides.length<6||post.slides.length>12)fail("Carousel must contain 6–12 slides");
  else post.slides.forEach((slide,index)=>{
   if(!slide||typeof slide!=="object"||Array.isArray(slide)){fail("Invalid slide "+(index+1));return;}
   if(typeof slide.title!=="string"||!slide.title.trim())fail("Slide "+(index+1)+" is missing a title");
@@ -186,7 +186,7 @@ export function validate(post){
  if(!post||typeof post!=="object"||Array.isArray(post))throw Error("Content contract failed: root must be an object.");
  if(typeof post.title!=="string"||post.title.trim().length<8)fail("Invalid title");
  if(typeof post.caption!=="string"||post.caption.trim().length<30||post.caption.length>2200)fail("Invalid caption");
- if(!Array.isArray(post.slides)||post.slides.length<6||post.slides.length>8)fail("Need 6–8 slides");
+ if(!Array.isArray(post.slides)||post.slides.length<6||post.slides.length>12)fail("Need 6–12 slides");
  else post.slides.forEach((slide,index)=>{
   if(!slide||typeof slide!=="object"||Array.isArray(slide)){fail("Invalid slide "+(index+1)+": expected an object");return;}
   if(typeof slide.title!=="string"||!slide.title.trim())fail("Invalid slide "+(index+1)+": missing title");
