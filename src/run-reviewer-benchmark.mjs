@@ -16,6 +16,7 @@ export function validateGoldBenchmarkDataset(dataset){
  const caseIds=new Set();let claimCount=0,unsupportedCount=0;
  for(const item of dataset.cases){
   if(!item||typeof item.case_id!=="string"||caseIds.has(item.case_id))throw new Error("Preflight blocked: missing or duplicate case_id.");
+  if(/(?:^|[-_])(pass|reject|supported|unsupported|positive|negative|gold)(?:$|[-_])/i.test(item.case_id))throw new Error("Preflight blocked: case_id must not encode its expected label ("+item.case_id+").");
   caseIds.add(item.case_id);
   if(item.adjudication_status!=="gold"||!Number.isInteger(Number(item.adjudicator_count))||Number(item.adjudicator_count)<2)throw new Error("Preflight blocked: every case must be gold-labelled by at least two adjudicators ("+item.case_id+").");
   if(!["PASS","REJECT"].includes(item.expected_decision))throw new Error("Preflight blocked: invalid expected decision ("+item.case_id+").");
