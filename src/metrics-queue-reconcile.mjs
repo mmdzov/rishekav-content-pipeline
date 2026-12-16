@@ -29,3 +29,26 @@ export function extractPublishedPost(page) {
   if (!contentId || !mediaId || !publishedAt || !Number.isFinite(Date.parse(publishedAt))) return null;
   return { contentId, mediaId, publishedAt, permalink };
 }
+
+/**
+ * Select due queue records only after their complete Notion page properties
+ * have been fetched. Data-source query results may omit non-title properties.
+ */
+export function selectDueQueuePages(pages, now = new Date()) {
+  const nowMs = now.getTime();
+  const staleBefore = nowMs - 2 * 60 * 60 * 1000;
+  return pages.filter(page => {
+    const properties = page?.properties ?? {};
+    const dueAt = properties["Due At"]?.date?.start;
+    const dueMs = Date.parse(dueAt ?? "");
+    if (!Number.isFinite(dueMs) || dueMs > nowMs) return false;
+
+    const status = properties.Status?.select?.name;
+    if (status === "Pending" || status === "Retry") return true;
+    if (status !== "Processing") return false;
+
+    const lastAttempt = properties["Last Attempt At"]?.date?.start;
+    const lastAttemptMs = Date.parse(lastAttempt ?? "");
+    return Number.isFinite(lastAttemptMs) && lastAttemptMs <= staleBefore;
+  });
+}
