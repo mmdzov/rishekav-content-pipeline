@@ -84,7 +84,7 @@ jobs:
         run: npm run render -- --input /tmp/rishekav-notion-post.json --out dist
 
       - name: Render fixture
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.source == 'fixture')
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.source == 'fixture')
         env:
           FIXTURE_PATH: ${{ inputs.fixture }}
         run: npm run render -- --input "${FIXTURE_PATH:-fixtures/post-01.json}" --out dist
