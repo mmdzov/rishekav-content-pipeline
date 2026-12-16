@@ -7,7 +7,8 @@ import {
   REVIEWER_PROBE_CASES,
   REVIEWER_PROBE_SHORTLIST,
   isDailyFreeQuotaError,
-  isRetryableProbeError
+  isRetryableProbeError,
+  runProbe
 } from "../src/probe-reviewer-models.mjs";
 
 const model = (id, overrides = {}) => ({
@@ -133,4 +134,18 @@ test("daily free-model quota errors are classified and are not retried", () => {
   assert.equal(isRetryableProbeError(quota), false);
   assert.equal(isDailyFreeQuotaError(temporary), false);
   assert.equal(isRetryableProbeError(temporary), true);
+});
+
+
+test("offline probe mode is guaranteed to make zero provider requests", async () => {
+  const report = await runProbe({ mode: "offline", apiKey: "" });
+  assert.equal(report.probe_mode, "offline");
+  assert.equal(report.live_requests_budget, 0);
+  assert.equal(report.eligible_candidates, 0);
+  assert.deepEqual(report.results, []);
+});
+
+test("live probe modes fail closed without a key and reject accidental broad discovery", async () => {
+  await assert.rejects(() => runProbe({ mode: "canary", apiKey: "" }), /Missing OPENROUTER_API_KEY/);
+  await assert.rejects(() => runProbe({ mode: "discover", apiKey: "not-used" }), /Unsupported probe mode/);
 });
