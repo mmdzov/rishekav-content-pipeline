@@ -56,3 +56,9 @@ test("CLI reads a local file, emits JSON, and fails closed on an undersized pilo
   await rm(directory,{recursive:true,force:true});
  }
 });
+
+test("score report preserves model identity, contract version, request budget and provider usage",()=>{
+ const metadata={benchmark_version:"1",model:"google/gemma-4-26b-a4b-it:free",reviewer_contract_version:"2.1.0",provider:"test-provider",usage:{prompt_tokens:1200,completion_tokens:800,total_tokens:2000},request_count:1,requested_max_tokens:6000};
+ const result=scoreReviewerBenchmark([makeCase("one","REJECT",{decision:"REJECT",claim_assessments:[{claim_id:"C1",verdict:"supported"},{claim_id:"C2",verdict:"not_supported"}]})],metadata);
+ assert.deepEqual(result.metadata,metadata);
+});
