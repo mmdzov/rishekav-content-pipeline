@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "../src/inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions,structuralRepairRequestOptions,STRUCTURAL_REPAIR_MAX_TOKENS,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "../src/inference-policy.mjs";
 
 test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{errorName:"TimeoutError"}),4000);
@@ -102,14 +102,19 @@ test("classifies quota and timeout errors for fail-fast handling",()=>{assert.eq
 
 
 test("uses bounded reasoning and omits unsupported JSON mode for free Nemotron",()=>{
- assert.deepEqual(generationRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:2048}});
+ assert.deepEqual(generationRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:512}});
 });
 test("preserves JSON mode and low reasoning for the preferred Muse endpoint",()=>{
  assert.deepEqual(generationRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
 });
 
 test("uses tighter reasoning and no JSON mode for Nemotron repair requests",()=>{
- assert.deepEqual(generationRepairRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:1024}});
+ assert.deepEqual(generationRepairRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:256}});
+});
+test("allocates a larger bounded output budget for structural repair",()=>{
+ assert.equal(STRUCTURAL_REPAIR_MAX_TOKENS,12000);
+ assert.deepEqual(structuralRepairRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:256}});
+ assert.deepEqual(structuralRepairRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
 });
 test("retains Muse repair request policy",()=>{
  assert.deepEqual(generationRepairRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
