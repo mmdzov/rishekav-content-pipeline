@@ -78,3 +78,11 @@ test("returns approved independent reviewer models in configured priority order"
  const selected=selectIndependentReviewerModels({data:[second,generator,first]},generator.id);
  assert.deepEqual(selected.map(model=>model.id),APPROVED_REVIEWER_MODELS);
 });
+
+
+import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "../src/inference-budget.mjs";
+test("enforces four requests and 30,000 aggregate requested tokens",()=>{const b=createInferenceBudget();reserveInferenceRequest(b,12000);reserveInferenceRequest(b,7000);reserveInferenceRequest(b,7000);reserveInferenceRequest(b,4000);assert.equal(b.requests,4);assert.equal(b.requestedTokens,30000);assert.throws(()=>reserveInferenceRequest(b,1),/request budget exhausted/);});
+test("rejects request before exceeding aggregate requested tokens",()=>{const b=createInferenceBudget();reserveInferenceRequest(b,12000);reserveInferenceRequest(b,7000);reserveInferenceRequest(b,7000);assert.throws(()=>reserveInferenceRequest(b,4001),/requested-token budget exhausted/);assert.equal(b.requests,3);});
+test("records provider-reported token usage",()=>{const b=createInferenceBudget();recordInferenceUsage(b,{prompt_tokens:100,completion_tokens:40,total_tokens:140});recordInferenceUsage(b,{prompt_tokens:50,completion_tokens:20});assert.deepEqual(inferenceBudgetSnapshot(b),{requests:0,maxRequests:4,requestedTokens:0,maxRequestedTokens:30000,promptTokens:150,completionTokens:60,totalTokens:210});});
+test("rejects invalid reservation without mutating budget",()=>{const b=createInferenceBudget();assert.throws(()=>reserveInferenceRequest(b,0),/positive integer/);assert.equal(b.requests,0);});
+test("classifies quota and timeout errors for fail-fast handling",()=>{assert.equal(classifyInferenceFailure({status:429,message:"Too Many Requests"}),"quota_or_rate_limit");assert.equal(classifyInferenceFailure({status:403,metadata:{provider_code:"free-models-per-day"}}),"quota_or_rate_limit");assert.equal(classifyInferenceFailure({name:"TimeoutError"}),"ambiguous_timeout");assert.equal(classifyInferenceFailure({status:503}),"non_retryable");});
