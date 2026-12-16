@@ -7,6 +7,7 @@ import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,infer
 import {evaluateReviewerDecision,isReviewerApproval,REVIEWER_CONTRACT_VERSION} from "./reviewer-contract.mjs";
 import {validateSingleImagePayload} from "./single-image-contract.mjs";
 import {buildSingleImagePayload} from "./single-image-generation.mjs";
+import {resolveGenerationDisposition} from "./generation-mode.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 const inferenceBudget=createInferenceBudget();
@@ -15,6 +16,7 @@ if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.")
 const arg=n=>{let i=process.argv.indexOf(n);return i<0?"":process.argv[i+1]||""};
 const requestedFormat=arg("--format")||"carousel";
 if(!["carousel","single_image"].includes(requestedFormat))throw Error("Unsupported format; use carousel or single_image.");
+const shadowMode=process.argv.includes("--shadow");
 async function req(url,init={},label="API",timeoutMs=30000){let r;try{r=await fetch(url,{...init,signal:AbortSignal.timeout(timeoutMs)})}catch(e){if(e?.name==="TimeoutError"){const x=Error(label+" timed out after "+timeoutMs+"ms");x.name="TimeoutError";x.cause=e;throw x}throw e}let t=await r.text(),d;try{d=JSON.parse(t)}catch{const e=Error(label+" returned non-JSON HTTP "+r.status);e.status=r.status;e.retryAfter=r.headers.get("retry-after");throw e}if(!r.ok){const e=Error(label+" HTTP "+r.status+": "+String(d.error?.message||d.message||"").slice(0,200));e.status=r.status;e.retryAfter=r.headers.get("retry-after");e.metadata=d.error?.metadata||{};e.rateLimit={limit:r.headers.get("x-ratelimit-limit"),remaining:r.headers.get("x-ratelimit-remaining"),reset:r.headers.get("x-ratelimit-reset")};throw e}return d}
 async function notion(method,path,body){return req("https://api.notion.com/v1"+path,{method,headers:{Authorization:"Bearer "+nt,"Notion-Version":NV,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined},"Notion "+method+" "+path,45000)}
 console.log(JSON.stringify({event:"stage_start",stage:"openrouter_catalog"}));
@@ -207,27 +209,28 @@ try{
  throw Error("Primary reviewer response violated contract "+REVIEWER_CONTRACT_VERSION+"; refusing approval: "+String(reviewContractError.message||reviewContractError).slice(0,220));
 }
 const passed=isReviewerApproval(v);
-console.log(JSON.stringify({event:"editorial_review_result",decision:v.decision,passed,model:rv.model,summary:v.summary,issues:v.issues}));
-const postId="RSK-AUTO-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
+const disposition=resolveGenerationDisposition({passed,shadow:shadowMode});
+console.log(JSON.stringify({event:"editorial_review_result",decision:v.decision,passed,shadow:shadowMode,publication_eligible:disposition.ready,model:rv.model,summary:v.summary,issues:v.issues}));
+const postId=(shadowMode?"RSK-SHADOW-":"RSK-AUTO-")+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
 const payload=requestedFormat==="single_image"?validateSingleImagePayload(buildSingleImagePayload({postId,post:p})):({postId,title:p.title,caption:p.caption,slides:p.slides});
 const out=arg("--out")||"/tmp/rishekav-generated-post.json";await fs.writeFile(out,JSON.stringify(payload,null,2)+"\n");
 const reviewAudit={postId,title:p.title,reviewerContractVersion:REVIEWER_CONTRACT_VERSION,decision:v.decision,passed,summary:v.summary,claimAssessments:v.claim_assessments,issues:v.issues,reviewModel:rv.model,generationModel:g.model,inferenceBudget:inferenceBudgetSnapshot(inferenceBudget),generationUsage:g.usage||{},reviewerUsage:rv.usage||{},verifiedSources:ev.map(source=>({title:source.title,url:source.url,evidenceType:source.evidence_type||"publisher_page",evidenceOrigin:source.evidence_origin||null,claimsSupported:source.claims_supported||[]})),createdAt:new Date().toISOString()};
 await fs.writeFile("/tmp/rishekav-review.json",JSON.stringify(reviewAudit,null,2)+"\n");
 const rich=s=>String(s).match(/[\s\S]{1,1800}/g)?.map(content=>({type:"text",text:{content}}))||[{type:"text",text:{content:""}}];
 const props={
- "عنوان محتوا":{title:[{text:{content:("["+postId+"] "+p.title).slice(0,180)}}]},
- "وضعیت":{status:{name:passed?"در حال تولید":"نیازمند بازنگری"}},
- "وضعیت انتشار":{select:{name:passed?"آماده":"نیازمند بررسی"}},
+ "عنوان محتوا":{title:[{text:{content:((shadowMode?"[SHADOW] ":"")+"["+postId+"] "+p.title).slice(0,180)}}]},
+ "وضعیت":{status:{name:disposition.editorialStatus}},
+ "وضعیت انتشار":{select:{name:disposition.publicationStatus}},
  "ستون محتوایی":{select:{name:p.category}},
  "قالب":{select:{name:requestedFormat==="single_image"?"تک‌تصویری":"اسلایدی"}},
  "هدف محتوا":{select:{name:p.goal}},
  "اولویت":{select:{name:"بالا"}},
- "یادداشت کوتاه":{rich_text:rich("OpenRouter="+g.model+"; reviewer="+rv.model+"; decision="+v.decision+". "+String(v.summary||"")+" Issues: "+v.issues.map(x=>"["+x.severity+"] "+x.description).join(" | ").slice(0,700))}
+ "یادداشت کوتاه":{rich_text:rich((shadowMode?"SHADOW_NO_PUBLISH; ":"")+"OpenRouter="+g.model+"; reviewer="+rv.model+"; decision="+v.decision+". "+String(v.summary||"")+" Issues: "+v.issues.map(x=>"["+x.severity+"] "+x.description).join(" | ").slice(0,700))}
 };
 const page=await notion("POST","/pages",{parent:{type:"data_source_id",data_source_id:DB},properties:props});
 const block=(type,text)=>({object:"block",type,[type]:{rich_text:rich(text)}});
 const blocks=[
- block("paragraph","تولید خودکار با مدل رایگان OpenRouter؛ ارزیابی ماشینی است و جایگزین راستی‌آزمایی انسانی تخصصی برای ادعاهای حساس نیست."),
+ block("paragraph",shadowMode?"پایلوت سایه‌ای: این محتوا فقط برای آزمون مسیر کنترل کیفیت ساخته شده است؛ وضعیت آن عمداً غیرقابل‌انتشار است و نباید منتشر شود.":"تولید خودکار با مدل رایگان OpenRouter؛ ارزیابی ماشینی است و جایگزین راستی‌آزمایی انسانی تخصصی برای ادعاهای حساس نیست."),
  block("heading_2","خلاصه پژوهش"),block("paragraph",p.research.research_summary||""),
  block("heading_2","ادعاهای کلیدی"),...p.research.claims.map(c=>block("bulleted_list_item",c.id+": "+c.claim)),
  block("heading_2","منابع"),...p.research.sources.map((s,i)=>block("paragraph",(i+1)+". "+s.title+" — "+(s.verified_url||s.url)+" | "+s.claims_supported.join(", "))),
@@ -238,5 +241,5 @@ const blocks=[
  {object:"block",type:"code",code:{language:"json",rich_text:rich(JSON.stringify(payload,null,2))}}
 ];
 for(let i=0;i<blocks.length;i+=50)await notion("PATCH",`/blocks/${page.id}/children`,{children:blocks.slice(i,i+50)});
-if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`page_id=${page.id}\nready=${passed}\nmodel=${g.model}\nreview_model=${rv.model}\ninference_requests=${inferenceBudget.requests}\ninference_requested_tokens=${inferenceBudget.requestedTokens}\ninference_total_tokens=${inferenceBudget.totalTokens}\nreview_decision=${v.decision}\nreview_issue_count=${v.issues.length}\n`);
-console.log(JSON.stringify({pageId:page.id,postId,decision:v.decision,slides:payload.slides.length,sources:ev.length,model:g.model,reviewModel:rv.model}));
+if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`page_id=${page.id}\nready=${disposition.ready}\nshadow=${disposition.shadow}\nmodel=${g.model}\nreview_model=${rv.model}\ninference_requests=${inferenceBudget.requests}\ninference_requested_tokens=${inferenceBudget.requestedTokens}\ninference_total_tokens=${inferenceBudget.totalTokens}\nreview_decision=${v.decision}\nreview_issue_count=${v.issues.length}\n`);
+console.log(JSON.stringify({pageId:page.id,postId,decision:v.decision,shadow:shadowMode,publicationEligible:disposition.ready,slides:payload.slides.length,sources:ev.length,model:g.model,reviewModel:rv.model}));

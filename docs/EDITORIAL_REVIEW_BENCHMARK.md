@@ -1,3 +1,15 @@
+## Operational separation (2026-12-16)
+
+The human-labelled benchmark in this document is an **optional research measurement**, not a prerequisite for routine content generation, review, or publication. No employee or external reviewer is required for each post. The production path uses deterministic evidence/contract checks plus the primary claim-level reviewer and fails closed on missing evidence, malformed output, or material uncertainty.
+
+Gemma is not independently validated for semantic accuracy on a representative human-labelled corpus. Do not claim otherwise. Historical PASS/REJECT outputs and model-generated labels are not gold.
+
+A manual shadow-only workflow is available at `.github/workflows/shadow-review-pilot.yml`. It runs the real generation, evidence retrieval, primary review, rendering, and visual QA path, but writes the Notion candidate with editorial status `نیازمند بازنگری` and publication status `نیازمند بررسی`. It never runs `mark-ready` and contains no publishing step. Thus even a model PASS cannot enter the publication queue. Use the resulting artifact for operational QA; this is not a statistical benchmark.
+
+The separate `benchmark:reviewer:live` command remains restricted to a genuinely human-labelled optional research dataset. Its two-adjudicator, sample-size, and unsupported-claim requirements apply only to that benchmark. They do not gate the normal content pipeline.
+
+---
+
 ## Initial calibration seed recovered from Notion
 
 The regression fixture itself omits research metadata, but the archived Notion page for the published post **RSK-C-33 — «چرا از شکست یاد نمی‌گیریم؟»** preserves its claims, source mappings, evidence excerpts, counterpoints, and reviewer note:
@@ -44,7 +56,7 @@ This complements rather than replaces the eight-dimension editorial rubric above
 
 **Current status:** no Gemma semantic benchmark has been run. Eight real Notion posts currently provide a candidate pool of approximately 30 claims: four auto-generated posts (RSK-C-32 through RSK-C-35) and four archived research-backed posts. The archived set still needs excerpt normalization and claim-to-source mapping. RSK-REAL-001 remains provisional pending independent adjudication. Historical reviewer decisions are not gold labels and are not Gemma outputs. Do not populate expected labels from historical model decisions.
 
-No live inference is permitted until the human-labelled corpus is frozen and a one-shot request/token budget is recorded in advance.
+No **live benchmark inference** is permitted until the optional human-labelled corpus is frozen and a one-shot request/token budget is recorded in advance. This restriction applies only to the research benchmark runner, not to the normal production generation/review path.
 
 ## One-shot live Gemma runner
 
