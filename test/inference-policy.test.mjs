@@ -147,7 +147,7 @@ test("does not retry account quotas, generic 429s, or other provider failures",(
 
 test("generator imports every language-repair policy it invokes", async()=>{
  const source=await readFile(new URL("../src/generate-post.mjs",import.meta.url),"utf8");
- const match=source.match(/import\\s*\\{([^}]+)\\}\\s*from\\s*["']\\.\\/inference-policy\\.mjs["']/);
+ const match=source.match(/import\s*\{([^}]+)\}\s*from\s*["']\.\/inference-policy\.mjs["']/);
  assert.ok(match,"generate-post must have an explicit inference-policy import");
  const imported=new Set(match[1].split(",").map(name=>name.trim()));
  assert.ok(imported.has("languageRepairRequestOptions"),"first language repair policy must be imported");
