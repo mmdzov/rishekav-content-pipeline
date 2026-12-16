@@ -93,6 +93,7 @@ if(languageFields.length){
  let remainingLanguageFields=getUnexpectedScriptFields(parsed);
  if(firstRepairError&&remainingLanguageFields.length){
   console.warn(JSON.stringify({event:"persian_language_repair_incomplete",remaining_fields:remainingLanguageFields.map(item=>item.path),error:String(firstRepairError.message||firstRepairError).slice(0,180),action:"one_bounded_targeted_retry"}));
+  const retryPaths=remainingLanguageFields.map(item=>item.path);
   const retried=await infer([
    {role:"system",content:"You are correcting a failed Persian-language repair. Return ONLY valid JSON: {\"replacements\":[{\"path\":\"exact supplied path\",\"text\":\"complete clean Persian replacement\"}]}. Rewrite every supplied field completely in natural Persian. Do not copy any Cyrillic, Hebrew, Arabic-script variants outside Persian, Devanagari, Korean, Japanese, Chinese or other foreign-script characters from the input. Do not explain, quote, transliterate, or preserve contaminated fragments. Preserve the meaning in fluent Persian. Return exactly one replacement per supplied path and no other keys or paths. Keep each replacement concise but complete."},
    {role:"user",content:JSON.stringify({remaining_fields:remainingLanguageFields})}
@@ -101,7 +102,7 @@ if(languageFields.length){
   applyLanguageRepair(parsed,retryCorrection.replacements);
   remainingLanguageFields=getUnexpectedScriptFields(parsed);
   if(remainingLanguageFields.length)throw Error("Second targeted Persian repair left contaminated fields: "+JSON.stringify(remainingLanguageFields.map(item=>item.path)));
-  console.log(JSON.stringify({event:"persian_language_repair_retry_complete",repaired_fields:remainingLanguageFields.map(item=>item.path),attempt:2}));
+  console.log(JSON.stringify({event:"persian_language_repair_retry_complete",repaired_fields:retryPaths,attempt:2}));
  }else if(firstRepairError){
   throw firstRepairError;
  }
