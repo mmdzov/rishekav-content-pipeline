@@ -7,6 +7,14 @@ on:
         description: "Optional topic; leave empty for automatic topic selection"
         type: string
         required: false
+      format:
+        description: "Final feed format"
+        type: choice
+        options:
+          - carousel
+          - single_image
+        default: carousel
+        required: true
 
 permissions:
   contents: read
@@ -97,11 +105,12 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           TOPIC: ${{ github.event.inputs.topic || '' }}
+          FORMAT: ${{ github.event.inputs.format || 'carousel' }}
         run: |
           if [ -n "$TOPIC" ]; then
-            node src/generate-post.mjs --topic "$TOPIC" --out /tmp/rishekav-generated-post.json
+            node src/generate-post.mjs --topic "$TOPIC" --format "$FORMAT" --out /tmp/rishekav-generated-post.json
           else
-            node src/generate-post.mjs --out /tmp/rishekav-generated-post.json
+            node src/generate-post.mjs --format "$FORMAT" --out /tmp/rishekav-generated-post.json
           fi
 
       - name: Install Chromium

@@ -5,9 +5,11 @@ on:
     branches: [main]
     paths:
       - "src/single-image-*"
+      - "src/build-single-image-fixture.mjs"
       - "src/render-single-image.mjs"
       - "src/validate-single-image.mjs"
       - "fixtures/single-image-01.json"
+      - "fixtures/single-image-source-argument.json"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/render-single-image.yml"
@@ -15,9 +17,11 @@ on:
     branches: [main]
     paths:
       - "src/single-image-*"
+      - "src/build-single-image-fixture.mjs"
       - "src/render-single-image.mjs"
       - "src/validate-single-image.mjs"
       - "fixtures/single-image-01.json"
+      - "fixtures/single-image-source-argument.json"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/render-single-image.yml"
@@ -41,8 +45,10 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Render single-image fixture
-        run: npm run render:single -- --input fixtures/single-image-01.json --out dist-single
+      - name: Build payload through the production single-image builder
+        run: node src/build-single-image-fixture.mjs fixtures/single-image-source-argument.json /tmp/rishekav-single-image-payload.json
+      - name: Render builder output through the production renderer
+        run: npm run render:single -- --input /tmp/rishekav-single-image-payload.json --out dist-single
       - name: Validate single-image JPEG
         run: npm run validate:single -- --dir dist-single
       - name: Upload render and QA artifacts
