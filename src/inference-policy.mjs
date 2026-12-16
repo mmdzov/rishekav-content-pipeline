@@ -100,3 +100,14 @@ export function enforcePrimaryReviewerDecision(modelId, review) {
     summary: "Screening-only review completed. Primary-reviewer approval is still required."
   };
 }
+
+
+// Nemotron 3.5 Lightning's free endpoint does not support response_format.
+// Keep reasoning enabled but bound it so the shared completion budget leaves
+// enough room for the visible JSON payload.
+export function generationRequestOptions(modelId) {
+  if (modelId === "nvidia/nemotron-3.5-lightning:free") {
+    return { jsonMode: false, reasoning: { max_tokens: 2048 } };
+  }
+  return { jsonMode: true, reasoning: { effort: "low" } };
+}
