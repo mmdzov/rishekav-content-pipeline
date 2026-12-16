@@ -12,7 +12,7 @@ function makeDataset(){
   const labels=claims.map((claim,j)=>({claim_id:claim.id,verdict:unsupported&&j===0?"not_supported":"supported"}));
   cases.push({
    case_id:"CASE-"+i,adjudication_status:"gold",adjudicator_count:2,expected_decision:unsupported?"REJECT":"PASS",expected_claim_assessments:labels,
-   post:{title:"Post "+i,caption:"Caption "+i,research:{claims},slides:[{title:"Slide 1"},{title:"Slide 2"},{title:"Slide 3"}]},
+   post:{title:"Post "+i,caption:"Caption "+i,expected_decision:"LEAKED_DECISION",research:{claims,gold_labels:"LEAKED_GOLD"},slides:[{title:"Slide 1"},{title:"Slide 2"},{title:"Slide 3"}]},
    source_evidence:sources,
    secret_expected_label:"DO_NOT_SEND_THIS_LABEL"
   });
@@ -54,6 +54,8 @@ test("prompt excludes all human gold labels and adjudication metadata",()=>{
  assert.equal(prompt.includes("expected_claim_assessments"),false);
  assert.equal(prompt.includes("DO_NOT_SEND_THIS_LABEL"),false);
  assert.equal(prompt.includes("adjudicator_count"),false);
+ assert.equal(prompt.includes("LEAKED_DECISION"),false);
+ assert.equal(prompt.includes("LEAKED_GOLD"),false);
 });
 test("runs exactly one Gemma inference after zero-price catalog preflight",async()=>{
  const dataset=makeDataset();let inferenceCalls=0;let promptBody="";
