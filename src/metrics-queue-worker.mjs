@@ -1,6 +1,6 @@
 import { readFile, rm } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
-import { extractPublishedPost, checkpointSchedule } from "./metrics-queue-reconcile.mjs";
+import { extractPublishedPost, checkpointSchedule, selectDueQueuePages } from "./metrics-queue-reconcile.mjs";
 
 const e = process.env;
 const token = e.NOTION_API_KEY?.trim();
@@ -49,19 +49,20 @@ async function updateQueue(pageId, values) {
 }
 
 async function queryDue() {
-  const stale = new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString();
   const response = await notion("POST", "/data_sources/" + queueId + "/query", {
     page_size: 100,
     filter: { property: "Due At", date: { on_or_before: now.toISOString() } }
   });
-  return (response.results ?? []).filter(page => {
-    const properties = page.properties ?? {};
-    const status = select(properties.Status);
-    if (status === "Pending" || status === "Retry") return true;
-    if (status !== "Processing") return false;
-    const lastAttempt = date(properties["Last Attempt At"]);
-    return Boolean(lastAttempt && Date.parse(lastAttempt) <= Date.parse(stale));
-  });
+  const fullPages = [];
+  for (const item of response.results ?? []) {
+    // Data-source query results can omit non-title properties. Fetch each
+    // candidate page before checking Status, Due At, or stale Processing state.
+    fullPages.push(await notion("GET", "/pages/" + item.id));
+  }
+  const due = selectDueQueuePages(fullPages, now);
+  console.log("Due metrics queue candidates=" + (response.results ?? []).length +
+    ", full_pages=" + fullPages.length + ", eligible=" + due.length);
+  return due;
 }
 
 
