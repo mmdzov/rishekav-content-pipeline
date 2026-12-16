@@ -61,7 +61,7 @@ async function main(){
  if(inputIndex<0||!process.argv[inputIndex+1])throw new Error("Usage: npm run benchmark:reviewer -- --input <human-labelled-benchmark.json>");
  const raw=JSON.parse(await fs.readFile(process.argv[inputIndex+1],"utf8"));
  const result=scoreReviewerBenchmark(raw.cases);
- process.stdout.write(JSON.stringify(result,null,2)+"\\n");
+ process.stdout.write(JSON.stringify(result,null,2)+"\n");
  if(!result.release_gate_pass)process.exitCode=1;
 }
 if(import.meta.url===new URL(process.argv[1]||"", "file:").href)await main();
