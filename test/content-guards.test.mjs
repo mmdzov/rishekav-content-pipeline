@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validate, parseJson, validFreeModel, normalizeVisuals, normalizeSlideTypes, findUnexpectedScripts, getUnexpectedScriptFields, applyLanguageRepair, validatePersianLanguage, isValidVisual } from "../src/content-guards.mjs";
+import { validate, parseJson, validFreeModel, normalizeVisuals, normalizeSlideTypes, findUnexpectedScripts, getUnexpectedScriptFields, mapLanguageRepairIds, applyLanguageRepair, validatePersianLanguage, isValidVisual } from "../src/content-guards.mjs";
 const post={title:"عنوان آزمایشی معتبر",caption:"این یک کپشن آموزشی آزمایشی با دعوت به تعامل است.",category:"فلسفه و تفکر نقادانه",goal:"تحلیل",slides:[{type:"cover",title:"کاور",body:"متن کاور"},...Array.from({length:5},(_,i)=>({type:"content",title:"اسلاید "+i,body:"متن آزمایشی اسلاید"}))],research:{claims:[{id:"C1",claim:"ادعای نخست"},{id:"C2",claim:"ادعای دوم"}],sources:[{title:"A",url:"https://a.example",claims_supported:["C1"]},{title:"B",url:"https://b.example",claims_supported:["C2"]},{title:"C",url:"https://c.example",claims_supported:["C1"]}],confidence:"medium",research_summary:"خلاصه پژوهش",counterpoints:[],limitations:[]}};
 test("validates carousel",()=>assert.equal(validate(post).slides.length,6));
 test("blocks unverified model",()=>assert.equal(validFreeModel("paid-model",new Set(["x:free"])),false));
@@ -176,6 +176,16 @@ test("truncates long single-image copy within the renderer contract",async()=>{
  const payload=buildSingleImagePayload({postId:"RSK-TEST-IMAGE",post:source});
  assert.ok(payload.image.body.length<=420);
  assert.ok(!payload.image.body.endsWith(" "));
+});
+
+test("maps opaque language-repair IDs back to exact expected field paths",()=>{
+ const targets=[{path:"slides[0].body",text:"آلوده"},{path:"slides[3].body",text:"آلوده دوم"}];
+ assert.deepEqual(mapLanguageRepairIds([{id:"F1",text:"متن پاک اول"},{id:"F2",text:"متن پاک دوم"}],targets),[
+  {path:"slides[0].body",text:"متن پاک اول"},{path:"slides[3].body",text:"متن پاک دوم"}
+ ]);
+ assert.throws(()=>mapLanguageRepairIds([{id:"slides[0].body",text:"متن پاک"}],targets),/unexpected field ID/);
+ assert.throws(()=>mapLanguageRepairIds([{id:"F1",text:"متن پاک"}],targets),/omitted/);
+ assert.throws(()=>mapLanguageRepairIds([{id:"F1",text:"متن پاک"},{id:"F1",text:"متن دیگر"}],targets),/duplicate/);
 });
 
 test("repairs only contaminated reader-facing fields by exact path",()=>{
