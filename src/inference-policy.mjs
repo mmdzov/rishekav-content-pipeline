@@ -107,7 +107,7 @@ export function enforcePrimaryReviewerDecision(modelId, review) {
 // enough room for the visible JSON payload.
 export function generationRequestOptions(modelId) {
   if (modelId === "nvidia/nemotron-3.5-lightning:free") {
-    return { jsonMode: false, reasoning: { max_tokens: 2048 } };
+    return { jsonMode: false, reasoning: { max_tokens: 512 } };
   }
   return { jsonMode: true, reasoning: { effort: "low" } };
 }
@@ -118,11 +118,22 @@ export function generationRequestOptions(modelId) {
 export function generationRepairRequestOptions(modelId) {
   const options = generationRequestOptions(modelId);
   if (modelId === "nvidia/nemotron-3.5-lightning:free") {
-    return { ...options, reasoning: { max_tokens: 1024 } };
+    return { ...options, reasoning: { max_tokens: 256 } };
   }
   return options;
 }
 
+
+// Structural repair can return the full carousel and research object, so it
+// receives a larger visible-output allowance while keeping reasoning bounded.
+export const STRUCTURAL_REPAIR_MAX_TOKENS = 12000;
+export function structuralRepairRequestOptions(modelId) {
+  const options = generationRepairRequestOptions(modelId);
+  if (modelId === "nvidia/nemotron-3.5-lightning:free") {
+    return { ...options, reasoning: { max_tokens: 256 } };
+  }
+  return options;
+}
 
 // A second language-only pass is reserved for fields that remain contaminated
 // after the first targeted repair. Keep reasoning bounded to leave room for text.
