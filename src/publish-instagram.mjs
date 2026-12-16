@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { validateCarouselPayload } from "./content-guards.mjs";
-import { findExactPublishedPost } from "./windsor-publish-reconciliation.mjs";
+import { findExactPublishedPost, reconcileWithPolling } from "./windsor-publish-reconciliation.mjs";
 import { extractContentId } from "./metrics-queue-reconcile.mjs";
 import { buildInstagramPublishAction } from "./instagram-publish-plan.mjs";
 
@@ -267,7 +267,7 @@ try {
     }, 180000);
   } catch (publishError) {
     console.error("Windsor publish response failed; checking Instagram read-only before treating this as a failed publication.");
-    const reconciled = await reconcilePublishedPost(payload.caption, publishAttemptedAt, expectedMediaType);
+    const reconciled = await reconcileWithPolling(() => reconcilePublishedPost(payload.caption, publishAttemptedAt, expectedMediaType));
     if (!reconciled) throw publishError;
     reconciledPublishedAt = reconciled.publishedAt;
     publishResult = {
@@ -280,7 +280,7 @@ try {
   let permalink = findInstagramPermalink(publishResult.data ?? publishResult);
   if (!mediaId || !permalink) {
     console.error("Windsor returned incomplete publication metadata; attempting exact read-only reconciliation.");
-    const reconciled = await reconcilePublishedPost(payload.caption, publishAttemptedAt, expectedMediaType);
+    const reconciled = await reconcileWithPolling(() => reconcilePublishedPost(payload.caption, publishAttemptedAt, expectedMediaType));
     if (reconciled) {
       mediaId = reconciled.mediaId;
       permalink = reconciled.permalink;
