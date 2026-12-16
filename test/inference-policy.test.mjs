@@ -118,15 +118,15 @@ test("allocates a larger bounded output budget for structural repair",()=>{
  assert.deepEqual(structuralRepairRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
 });
 test("uses a tightly bounded reasoning budget for Persian language repair",()=>{
- assert.deepEqual(languageRepairRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:128}});
- assert.deepEqual(languageRepairRetryRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:128}});
+ assert.deepEqual(languageRepairRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:32}});
+ assert.deepEqual(languageRepairRetryRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:32}});
 });
 test("retains Muse repair request policy",()=>{
  assert.deepEqual(generationRepairRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
 });
 
 test("uses the same tightly bounded reasoning cap for a second targeted Persian repair",()=>{
- assert.deepEqual(languageRepairRetryRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:128}});
+ assert.deepEqual(languageRepairRetryRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:32}});
 });
 test("preserves Muse JSON policy for a second targeted Persian repair",()=>{
  assert.deepEqual(languageRepairRetryRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
