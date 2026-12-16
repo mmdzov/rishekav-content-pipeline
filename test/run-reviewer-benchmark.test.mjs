@@ -67,7 +67,7 @@ test("runs exactly one Gemma inference after zero-price catalog preflight",async
   return okResponse({model:PRIMARY_REVIEWER_MODEL_ID,provider:"test-provider",usage:{prompt_tokens:1000,completion_tokens:1500,total_tokens:2500},choices:[{finish_reason:"stop",message:{content:JSON.stringify({reviews:modelReviews(dataset)})}}]});
  };
  const result=await runGemmaReviewerBenchmark({dataset,apiKey:"test-key",fetchImpl});
- assert.equal(inferenceCalls,1);assert.equal(result.request_count,1);assert.equal(result.cases.length,10);
+ assert.equal(inferenceCalls,1);assert.equal(result.request_count,1);assert.equal(result.cases.length,8);
  assert.equal(result.cases[0].actual_review.decision,"REJECT");assert.equal(result.cases[5].actual_review.decision,"PASS");
  assert.equal(JSON.stringify(promptBody).includes("DO_NOT_SEND_THIS_LABEL"),false);
  assert.equal(result.usage.total_tokens,2500);
