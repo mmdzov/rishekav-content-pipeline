@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
-import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,getUnexpectedScriptFields,applyLanguageRepair,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
+import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,getUnexpectedScriptFields,mapLanguageRepairIds,applyLanguageRepair,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,discoverAcademicEvidence,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
 import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions,generationRepairRequestOptions,structuralRepairRequestOptions,STRUCTURAL_REPAIR_MAX_TOKENS,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "./inference-policy.mjs";
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "./inference-budget.mjs";
@@ -81,12 +81,13 @@ if(languageFields.length){
  console.warn(JSON.stringify({event:"persian_language_gate",decision:"targeted_repair",issues:findUnexpectedScripts(parsed)}));
  const corrected=await repairContent("persian_language_repair",[
   {role:"system",content:"You are a professional Persian copy editor. Rewrite ONLY the supplied contaminated text fields into fluent, idiomatic Persian. Return ONLY a JSON object with a top-level replacements array; each entry must contain exactly path and text. Include exactly one replacement for every supplied path, preserve each field's intended meaning, and remove every Cyrillic, Hebrew, Hindi, Korean, Japanese, Chinese or other foreign-script character. Do not return the whole post, add fields, or change paths. Established English technical terms may remain only when necessary."},
-  {role:"user",content:JSON.stringify({fields:languageFields})}
- ],3000,generationRepairRequestOptions(selectedModel.id));
+  {role:"user",content:JSON.stringify({fields:languageFields.map((item,index)=>({id:"F"+(index+1),text:item.text}))})}
+ ],5000,languageRepairRequestOptions(selectedModel.id));
  let firstRepairError=null;
  try{
+  if(corrected.finishReason==="length")throw Error("Persian language repair was truncated at max_tokens.");
   const correction=parseJson(corrected.content);
-  applyLanguageRepair(parsed,correction.replacements);
+  applyLanguageRepair(parsed,mapLanguageRepairIds(correction.replacements,languageFields));
  }catch(error){
   firstRepairError=error;
  }
@@ -94,12 +95,14 @@ if(languageFields.length){
  if(firstRepairError&&remainingLanguageFields.length){
   console.warn(JSON.stringify({event:"persian_language_repair_incomplete",remaining_fields:remainingLanguageFields.map(item=>item.path),error:String(firstRepairError.message||firstRepairError).slice(0,180),action:"one_bounded_targeted_retry"}));
   const retryPaths=remainingLanguageFields.map(item=>item.path);
+  const retriedFields=remainingLanguageFields.map((item,index)=>({id:"F"+(index+1),path:item.path,text:item.text}));
   const retried=await infer([
-   {role:"system",content:"You are correcting a failed Persian-language repair. Return ONLY valid JSON: {\"replacements\":[{\"path\":\"exact supplied path\",\"text\":\"complete clean Persian replacement\"}]}. Rewrite every supplied field completely in natural Persian. Do not copy any Cyrillic, Hebrew, Arabic-script variants outside Persian, Devanagari, Korean, Japanese, Chinese or other foreign-script characters from the input. Do not explain, quote, transliterate, or preserve contaminated fragments. Preserve the meaning in fluent Persian. Return exactly one replacement per supplied path and no other keys or paths. Keep each replacement concise but complete."},
-   {role:"user",content:JSON.stringify({remaining_fields:remainingLanguageFields})}
-  ],2500,{...languageRepairRetryRequestOptions(selectedModel.id),timeoutMs:120000,stage:"persian_language_repair_retry"});
+   {role:"system",content:"You are correcting a failed Persian-language repair. Return ONLY valid JSON: {\"replacements\":[{\"id\":\"F1\",\"text\":\"complete clean Persian replacement\"}]}. The user message supplies exact field IDs. Use those IDs exactly; do not invent, alter, or return path strings. Rewrite every supplied field completely in natural Persian. Do not copy any Cyrillic, Hebrew, Arabic-script variants outside Persian, Devanagari, Korean, Japanese, Chinese or other foreign-script characters from the input. Do not explain, quote, transliterate, or preserve contaminated fragments. Preserve the meaning in fluent Persian. Return exactly one replacement per supplied ID and no other keys."},
+   {role:"user",content:JSON.stringify({fields:retriedFields.map(({id,text})=>({id,text}))})}
+  ],5000,{...languageRepairRetryRequestOptions(selectedModel.id),timeoutMs:120000,stage:"persian_language_repair_retry"});
+  if(retried.finishReason==="length")throw Error("Second Persian language repair was truncated at max_tokens.");
   const retryCorrection=parseJson(retried.content);
-  applyLanguageRepair(parsed,retryCorrection.replacements);
+  applyLanguageRepair(parsed,mapLanguageRepairIds(retryCorrection.replacements,retriedFields));
   remainingLanguageFields=getUnexpectedScriptFields(parsed);
   if(remainingLanguageFields.length)throw Error("Second targeted Persian repair left contaminated fields: "+JSON.stringify(remainingLanguageFields.map(item=>item.path)));
   console.log(JSON.stringify({event:"persian_language_repair_retry_complete",repaired_fields:retryPaths,attempt:2}));
