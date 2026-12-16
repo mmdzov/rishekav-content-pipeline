@@ -1,4 +1,5 @@
 import test from "node:test";
+import {readFile} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions,structuralRepairRequestOptions,STRUCTURAL_REPAIR_MAX_TOKENS,languageRepairRequestOptions,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "../src/inference-policy.mjs";
 
@@ -142,4 +143,13 @@ test("does not retry account quotas, generic 429s, or other provider failures",(
  assert.equal(primaryReviewerRetryDelay({status:429,metadata:{limit_source:"account",provider_error_code:"429"}},0),null);
  assert.equal(primaryReviewerRetryDelay({status:429,message:"Too many requests"},0),null);
  assert.equal(primaryReviewerRetryDelay({status:503,metadata:{limit_source:"upstream_provider_shared_pool",provider_error_code:"503"}},0),null);
+});
+
+test("generator imports every language-repair policy it invokes", async()=>{
+ const source=await readFile(new URL("../src/generate-post.mjs",import.meta.url),"utf8");
+ const match=source.match(/import\s*\{([^}]+)\}\s*from\s*["']\.\/inference-policy\.mjs["']/);
+ assert.ok(match,"generate-post must have an explicit inference-policy import");
+ const imported=new Set(match[1].split(",").map(name=>name.trim()));
+ assert.ok(imported.has("languageRepairRequestOptions"),"first language repair policy must be imported");
+ assert.ok(imported.has("languageRepairRetryRequestOptions"),"language repair retry policy must be imported");
 });
