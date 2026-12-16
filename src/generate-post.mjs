@@ -80,7 +80,7 @@ const languageFields=getUnexpectedScriptFields(parsed);
 if(languageFields.length){
  console.warn(JSON.stringify({event:"persian_language_gate",decision:"targeted_repair",issues:findUnexpectedScripts(parsed)}));
  const corrected=await repairContent([
-  {role:"system",content:"You are a professional Persian copy editor. Rewrite ONLY the supplied contaminated text fields into fluent, idiomatic Persian. Return ONLY a JSON object with this exact shape: {\\"replacements\\":[{\\"path\\":string,\\"text\\":string}]}. Include exactly one replacement for every supplied path, preserve each field's intended meaning, and remove every Cyrillic, Hebrew, Hindi, or other foreign-script character. Do not return the whole post, add fields, or change paths. Established English technical terms may remain only when necessary."},
+  {role:"system",content:"You are a professional Persian copy editor. Rewrite ONLY the supplied contaminated text fields into fluent, idiomatic Persian. Return ONLY a JSON object with a top-level replacements array; each entry must contain exactly path and text. Include exactly one replacement for every supplied path, preserve each field's intended meaning, and remove every Cyrillic, Hebrew, Hindi, or other foreign-script character. Do not return the whole post, add fields, or change paths. Established English technical terms may remain only when necessary."},
   {role:"user",content:JSON.stringify({fields:languageFields})}
  ],3000,generationRepairRequestOptions(selectedModel.id));
  const correction=parseJson(corrected.content);
