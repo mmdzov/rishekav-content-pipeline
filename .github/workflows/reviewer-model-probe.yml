@@ -1,25 +1,19 @@
 name: Rishekav independent reviewer model probe
 
 on:
-  # Run after the provider's daily free quota reset, focusing only on the
-  # previously passing shortlist. Discovery remains manually selectable.
-  schedule:
-    - cron: "17 1 * * *"
+  # No scheduled live inference. Offline checks are the default; live calls
+  # require an explicit manual dispatch selecting canary or full.
   workflow_dispatch:
     inputs:
       probe_mode:
-        description: "Shortlist stability check or broad free-model discovery"
-        required: false
-        default: "shortlist"
+        description: "Offline validation (zero OpenRouter calls), one-request canary, or one-request full suite"
+        required: true
+        default: "offline"
         type: choice
         options:
-          - shortlist
-          - discover
-      candidate_limit:
-        description: "Maximum free text models to probe in discovery mode (1–8)"
-        required: false
-        default: "6"
-        type: string
+          - offline
+          - canary
+          - full
 
 permissions:
   contents: read
@@ -31,15 +25,18 @@ concurrency:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Run reviewer model discovery and multi-case diagnostic suite
+      - name: Run offline tests (zero provider requests)
+        if: inputs.probe_mode == 'offline'
+        run: npm test
+      - name: Run exactly one explicitly requested live diagnostic
+        if: inputs.probe_mode == 'canary' || inputs.probe_mode == 'full'
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          REVIEWER_PROBE_LIMIT: ${{ inputs.candidate_limit }}
-          REVIEWER_PROBE_MODE: ${{ inputs.probe_mode || 'shortlist' }}
+          REVIEWER_PROBE_MODE: ${{ inputs.probe_mode }}
         run: node src/probe-reviewer-models.mjs

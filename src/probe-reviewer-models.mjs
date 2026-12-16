@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { APPROVED_FREE_MODELS, APPROVED_REVIEWER_MODELS } from "./inference-policy.mjs";
 
 const API = "https://openrouter.ai/api/v1";
-const TRANSIENT = new Set([408, 429, 500, 502, 503, 504]);
 const GENERATION_IDS = new Set(APPROVED_FREE_MODELS);
 const EXISTING_REVIEWER_IDS = new Set(APPROVED_REVIEWER_MODELS);
 const MIN_CONTEXT = 16000;
@@ -135,21 +134,6 @@ export function isDailyFreeQuotaError(error) {
   return error?.status === 429 && /free-models-per-day|free model requests per day/i.test(String(error?.message || ""));
 }
 
-export function isRetryableProbeError(error) {
-  return !isDailyFreeQuotaError(error) && (TRANSIENT.has(error?.status) || error?.name === "TimeoutError");
-}
-
-function retryDelay(response, attempt) {
-  const raw = response.headers.get("retry-after");
-  if (raw) {
-    const seconds = Number(raw);
-    if (Number.isFinite(seconds) && seconds > 0) return Math.min(30000, seconds * 1000);
-    const dateDelay = Date.parse(raw) - Date.now();
-    if (Number.isFinite(dateDelay) && dateDelay > 0) return Math.min(30000, dateDelay);
-  }
-  return Math.min(15000, 2000 * (2 ** attempt));
-}
-
 async function requestJson(url, options, label, timeoutMs = 45000) {
   let response;
   try {
@@ -166,7 +150,6 @@ async function requestJson(url, options, label, timeoutMs = 45000) {
     if (!response.ok) {
       const error = new Error(label + " HTTP " + response.status + ": " + raw.slice(0, 180));
       error.status = response.status;
-      error.retryDelayMs = retryDelay(response, 0);
       throw error;
     }
     throw new Error(label + " returned non-JSON HTTP " + response.status);
@@ -174,14 +157,13 @@ async function requestJson(url, options, label, timeoutMs = 45000) {
   if (!response.ok) {
     const error = new Error(label + " HTTP " + response.status + ": " + String(data.error?.message || "").slice(0, 180));
     error.status = response.status;
-    error.retryDelayMs = retryDelay(response, 0);
     throw error;
   }
   return data;
 }
 
-async function probeModel(model, apiKey) {
-  const casesForPrompt = REVIEWER_PROBE_CASES.map(({ id, language, claim, evidence }) => ({ id, language, claim, evidence }));
+async function probeModel(model, apiKey, cases = REVIEWER_PROBE_CASES, maxTokens = 3000) {
+  const casesForPrompt = cases.map(({ id, language, claim, evidence }) => ({ id, language, claim, evidence }));
   const messages = [
     {
       role: "system",
@@ -192,53 +174,65 @@ async function probeModel(model, apiKey) {
       content: "Review all cases independently. Return one JSON object and no markdown fences. Cases:\n" + JSON.stringify(casesForPrompt)
     }
   ];
-  let lastError;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const data = await requestJson(API + "/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + apiKey,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://github.com/mmdzov/rishekav-content-pipeline",
-          "X-Title": "Rishekav reviewer diagnostic"
-        },
-        body: JSON.stringify({
-          model: model.id,
-          messages,
-          // Ask for constrained JSON only when the catalog explicitly advertises support.
-          ...(Array.isArray(model.supported_parameters) && model.supported_parameters.includes("response_format")
-            ? { response_format: { type: "json_object" } }
-            : {}),
-          max_tokens: 3000,
-          temperature: 0,
-          provider: { allow_fallbacks: false }
-        })
-      }, "Reviewer probe");
-      if (data.model !== model.id) throw new Error("Model identity mismatch: expected " + model.id + ", received " + (data.model || "unknown"));
-      const content = data.choices?.[0]?.message?.content;
-      const parsed = parseReviewerProbe(content);
-      const score = scoreReviewerProbe(parsed);
-      return {
-        id: model.id,
-        name: model.name || null,
-        context_length: model.context_length,
-        ranking_score: candidateScore(model),
-        returned_model: data.model,
-        provider: data.provider || null,
-        schema_valid: true,
-        ...score,
-        summaries: parsed.reviews.map(item => ({ id: item.id, decision: item.decision, summary: item.summary.slice(0, 180) }))
-      };
-    } catch (error) {
-      lastError = error;
-      const retryable = isRetryableProbeError(error);
-      if (!retryable || attempt === 1) break;
-      const delay = error.retryDelayMs || Math.min(15000, 2000 * (2 ** attempt));
-      console.warn(JSON.stringify({ event: "reviewer_probe_retry", model: model.id, attempt: attempt + 1, status: error.status || null, error_name: error.name || null, wait_ms: delay }));
-      await new Promise(resolve => setTimeout(resolve, delay));
-    }
+  let data = null;
+  let lastError = null;
+  try {
+    data = await requestJson(API + "/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://github.com/mmdzov/rishekav-content-pipeline",
+        "X-Title": "Rishekav reviewer diagnostic"
+      },
+      body: JSON.stringify({
+        model: model.id,
+        messages,
+        ...(Array.isArray(model.supported_parameters) && model.supported_parameters.includes("response_format")
+          ? { response_format: { type: "json_object" } }
+          : {}),
+        max_tokens: maxTokens,
+        temperature: 0,
+        provider: { allow_fallbacks: false }
+      })
+    }, "Reviewer probe");
+    if (data.model !== model.id) throw new Error("Model identity mismatch: expected " + model.id + ", received " + (data.model || "unknown"));
+    const choice = data.choices?.[0];
+    const message = choice?.message;
+    const content = message?.content;
+    const parsed = parseReviewerProbe(content);
+    const score = scoreReviewerProbe(parsed, cases);
+    return {
+      id: model.id,
+      name: model.name || null,
+      context_length: model.context_length,
+      ranking_score: candidateScore(model),
+      returned_model: data.model,
+      provider: data.provider || null,
+      finish_reason: choice?.finish_reason || null,
+      schema_valid: true,
+      ...score,
+      summaries: parsed.reviews.map(item => ({ id: item.id, decision: item.decision, summary: item.summary.slice(0, 180) }))
+    };
+  } catch (error) {
+    lastError = error;
   }
+  const choice = data?.choices?.[0];
+  const message = choice?.message;
+  const content = message?.content;
+  const contentText = typeof content === "string" ? content : (content == null ? "" : JSON.stringify(content));
+  const diagnostics = {
+    http_status: lastError?.status || null,
+    returned_model: data?.model || null,
+    provider: data?.provider || null,
+    finish_reason: choice?.finish_reason || null,
+    content_type: content === null ? "null" : Array.isArray(content) ? "array" : typeof content,
+    content_length: contentText.length,
+    refusal_present: Boolean(message?.refusal),
+    refusal_preview: message?.refusal ? String(message.refusal).slice(0, 240) : null,
+    content_preview: contentText.slice(0, 400)
+  };
+  console.warn(JSON.stringify({ event: "reviewer_probe_diagnostic", model: model.id, ...diagnostics }));
   return {
     id: model.id,
     name: model.name || null,
@@ -246,52 +240,60 @@ async function probeModel(model, apiKey) {
     ranking_score: candidateScore(model),
     schema_valid: false,
     sanity_check_passed: false,
+    case_count: cases.length,
     failure_stage: isDailyFreeQuotaError(lastError) ? "provider_quota" : (lastError?.status ? "provider_http" : (lastError?.name === "TimeoutError" ? "timeout" : "response_or_protocol")),
-    error: String(lastError?.message || "unknown probe failure").slice(0, 240)
+    error: String(lastError?.message || "unknown probe failure").slice(0, 240),
+    diagnostics
   };
 }
 
-export async function runProbe({ apiKey = process.env.OPENROUTER_API_KEY, limit = 6, mode = "shortlist" } = {}) {
-  if (!apiKey) throw new Error("Missing OPENROUTER_API_KEY.");
-  const catalog = await requestJson(API + "/models", {
-    headers: { Authorization: "Bearer " + apiKey }
-  }, "OpenRouter model catalog", 45000);
-  const preferredIds = mode === "discover" ? [] : REVIEWER_PROBE_SHORTLIST;
-  const candidates = eligibleReviewerCandidates(catalog, GENERATION_IDS, EXISTING_REVIEWER_IDS, limit, preferredIds);
-  const results = [];
-  const stabilityRepeats = 2;
-  for (const candidate of candidates) {
-    console.log(JSON.stringify({ event: "reviewer_probe_start", model: candidate.id }));
-    const initial = await probeModel(candidate, apiKey);
-    let result = { ...initial, stability_runs: 1, stability_passes: initial.passed === true ? 1 : 0, stability_passed: false };
-    if (initial.passed === true) {
-      const repeatResults = [];
-      for (let repeat = 1; repeat <= stabilityRepeats; repeat++) {
-        console.log(JSON.stringify({ event: "reviewer_probe_stability_start", model: candidate.id, repeat: repeat + 1 }));
-        const repeated = await probeModel(candidate, apiKey);
-        repeatResults.push({ passed: repeated.passed === true, correct: repeated.correct ?? null, case_count: repeated.case_count ?? null, language_mismatches: repeated.language_mismatches ?? [], failure_stage: repeated.failure_stage || null, error: repeated.error || null });
-        console.log(JSON.stringify({ event: "reviewer_probe_stability_result", model: candidate.id, repeat: repeat + 1, ...repeatResults[repeatResults.length - 1] }));
-      }
-      const stabilityPasses = 1 + repeatResults.filter(item => item.passed).length;
-      result = {
-        ...initial,
-        stability_runs: 1 + stabilityRepeats,
-        stability_passes: stabilityPasses,
-        stability_passed: stabilityPasses === 1 + stabilityRepeats,
-        repeat_results: repeatResults,
-        passed: stabilityPasses === 1 + stabilityRepeats
-      };
-    }
-    results.push(result);
-    console.log(JSON.stringify({ event: "reviewer_probe_result", ...result }));
+export async function runProbe({ apiKey = process.env.OPENROUTER_API_KEY, mode = process.env.REVIEWER_PROBE_MODE || "offline" } = {}) {
+  if (mode === "offline") {
+    return {
+      catalog_checked_at: null,
+      eligible_candidates: 0,
+      probe_mode: "offline",
+      live_requests_budget: 0,
+      passed: 0,
+      results: []
+    };
   }
+  if (!["canary", "full"].includes(mode)) throw new Error("Unsupported probe mode. Use offline, canary, or full.");
+  if (!apiKey) throw new Error("Missing OPENROUTER_API_KEY.");
+
+  // Deliberately pin one candidate. No catalog scan, discovery fan-out, retries,
+  // or automatic stability repeats are allowed in a live diagnostic.
+  const model = {
+    id: REVIEWER_PROBE_SHORTLIST[0],
+    name: "NVIDIA Nemotron 3.5 Super VL (free)",
+    context_length: 1000000,
+    supported_parameters: []
+  };
+  const cases = mode === "canary"
+    ? [REVIEWER_PROBE_CASES[0], REVIEWER_PROBE_CASES[4]]
+    : REVIEWER_PROBE_CASES;
+  const maxTokens = mode === "canary" ? 700 : 3000;
+
+  console.log(JSON.stringify({
+    event: "reviewer_probe_budget",
+    mode,
+    live_requests_budget: 1,
+    candidate: model.id,
+    case_count: cases.length,
+    max_tokens: maxTokens,
+    retries: 0,
+    stability_repeats: 0
+  }));
+  const result = await probeModel(model, apiKey, cases, maxTokens);
+  const passed = result.passed === true;
   return {
     catalog_checked_at: new Date().toISOString(),
-    eligible_candidates: candidates.length,
+    eligible_candidates: 1,
     probe_mode: mode,
-    stability_repeats: stabilityRepeats,
-    passed: results.filter(result => result.passed === true).length,
-    results
+    live_requests_budget: 1,
+    stability_repeats: 0,
+    passed: passed ? 1 : 0,
+    results: [{ ...result, stability_runs: 1, stability_passes: passed ? 1 : 0, stability_passed: passed }]
   };
 }
 
@@ -303,17 +305,16 @@ export function diagnosticExitCode(_report) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    const limit = Math.max(1, Math.min(8, Number(process.env.REVIEWER_PROBE_LIMIT || 6)));
-    const mode = process.env.REVIEWER_PROBE_MODE || "shortlist";
-    const report = await runProbe({ limit, mode });
+    const mode = process.env.REVIEWER_PROBE_MODE || "offline";
+    const report = await runProbe({ mode });
     const markdown = [
       "# Rishekav independent reviewer probe",
       "",
       "- Catalog checked: " + report.catalog_checked_at,
       "- Probe mode: " + report.probe_mode,
-      "- Eligible free text candidates tested: " + report.eligible_candidates,
-      "- Passed full suite with stability repeats: " + report.passed,
-      "- Stability repeats after initial pass: " + report.stability_repeats,
+      "- Candidates tested: " + report.eligible_candidates,
+      "- Passed diagnostic: " + report.passed,
+      "- Stability repeats: " + report.stability_repeats,
       "",
       "| Model | Rank score | Schema | Correct cases | Stable runs | Result | Failure | Provider |",
       "|---|---:|---:|---:|---:|---|---|---|",
