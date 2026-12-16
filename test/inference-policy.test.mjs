@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions,structuralRepairRequestOptions,STRUCTURAL_REPAIR_MAX_TOKENS,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "../src/inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions,structuralRepairRequestOptions,STRUCTURAL_REPAIR_MAX_TOKENS,languageRepairRequestOptions,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "../src/inference-policy.mjs";
 
 test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{errorName:"TimeoutError"}),4000);
@@ -115,6 +115,10 @@ test("allocates a larger bounded output budget for structural repair",()=>{
  assert.equal(STRUCTURAL_REPAIR_MAX_TOKENS,12000);
  assert.deepEqual(structuralRepairRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:256}});
  assert.deepEqual(structuralRepairRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
+});
+test("uses a tightly bounded reasoning budget for Persian language repair",()=>{
+ assert.deepEqual(languageRepairRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:128}});
+ assert.deepEqual(languageRepairRetryRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:128}});
 });
 test("retains Muse repair request policy",()=>{
  assert.deepEqual(generationRepairRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
