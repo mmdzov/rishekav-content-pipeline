@@ -54,7 +54,35 @@ async function queryAllPages() {
   return pages;
 }
 
-const pages = await queryAllPages();
+const queriedPages = await queryAllPages();
+
+async function fetchPageDetails(pageId) {
+  const response = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Notion-Version": notionVersion
+    },
+    signal: AbortSignal.timeout(30000)
+  });
+  const raw = await response.text();
+  let data;
+  try { data = JSON.parse(raw); } catch { throw new Error(`Notion page lookup returned non-JSON (HTTP ${response.status}).`); }
+  if (!response.ok) {
+    throw new Error(`Notion page lookup failed for ${pageId} (HTTP ${response.status}, ${data.code || "unknown"}): ${data.message || "no message"}`);
+  }
+  return data;
+}
+
+// Data-source query results currently expose only the title property for this database.
+// Hydrate each page before evaluating publication eligibility; never infer readiness from title-only rows.
+const pages = [];
+for (let index = 0; index < queriedPages.length; index += 1) {
+  const page = queriedPages[index];
+  if (index > 0) await new Promise(resolve => setTimeout(resolve, 350));
+  const detailed = await fetchPageDetails(page.id);
+  pages.push(detailed);
+}
+
 const target = pages.find(page => page.id?.replaceAll("-", "") === "42e5db9b2d468110beba c6de4d8bf958".replaceAll(" ", ""));
 if (target) {
   const properties = target.properties || {};
