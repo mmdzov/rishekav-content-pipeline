@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
-import {selectApprovedFreeModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,PRIMARY_REVIEWER_MODEL_ID,enforcePrimaryReviewerDecision} from "./inference-policy.mjs";
+import {selectApprovedFreeModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,enforcePrimaryReviewerDecision} from "./inference-policy.mjs";
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "./inference-budget.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
