@@ -150,7 +150,6 @@ async function requestJson(url, options, label, timeoutMs = 45000) {
     if (!response.ok) {
       const error = new Error(label + " HTTP " + response.status + ": " + raw.slice(0, 180));
       error.status = response.status;
-      error.retryDelayMs = retryDelay(response, 0);
       throw error;
     }
     throw new Error(label + " returned non-JSON HTTP " + response.status);
@@ -158,7 +157,6 @@ async function requestJson(url, options, label, timeoutMs = 45000) {
   if (!response.ok) {
     const error = new Error(label + " HTTP " + response.status + ": " + String(data.error?.message || "").slice(0, 180));
     error.status = response.status;
-    error.retryDelayMs = retryDelay(response, 0);
     throw error;
   }
   return data;
