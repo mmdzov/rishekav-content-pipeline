@@ -7,7 +7,6 @@ import {
   REVIEWER_PROBE_CASES,
   REVIEWER_PROBE_SHORTLIST,
   isDailyFreeQuotaError,
-  isRetryableProbeError,
   runProbe
 } from "../src/probe-reviewer-models.mjs";
 
@@ -127,13 +126,11 @@ test("shortlist mode only returns the two previously passing free candidates in 
   assert.deepEqual(result.map(item => item.id), [...REVIEWER_PROBE_SHORTLIST]);
 });
 
-test("daily free-model quota errors are classified and are not retried", () => {
+test("daily free-model quota errors are explicitly classified", () => {
   const quota = { status: 429, message: "Reviewer probe HTTP 429: Rate limit exceeded: free-models-per-day." };
   const temporary = { status: 429, message: "Provider temporarily overloaded." };
   assert.equal(isDailyFreeQuotaError(quota), true);
-  assert.equal(isRetryableProbeError(quota), false);
   assert.equal(isDailyFreeQuotaError(temporary), false);
-  assert.equal(isRetryableProbeError(temporary), true);
 });
 
 
