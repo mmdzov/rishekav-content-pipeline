@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validate, parseJson, validFreeModel, normalizeVisuals, normalizeSlideTypes, findUnexpectedScripts, validatePersianLanguage, isValidVisual } from "../src/content-guards.mjs";
+import { validate, parseJson, validFreeModel, normalizeVisuals, normalizeSlideTypes, findUnexpectedScripts, getUnexpectedScriptFields, applyLanguageRepair, validatePersianLanguage, isValidVisual } from "../src/content-guards.mjs";
 const post={title:"عنوان آزمایشی معتبر",caption:"این یک کپشن آموزشی آزمایشی با دعوت به تعامل است.",category:"فلسفه و تفکر نقادانه",goal:"تحلیل",slides:[{type:"cover",title:"کاور",body:"متن کاور"},...Array.from({length:5},(_,i)=>({type:"content",title:"اسلاید "+i,body:"متن آزمایشی اسلاید"}))],research:{claims:[{id:"C1",claim:"ادعای نخست"},{id:"C2",claim:"ادعای دوم"}],sources:[{title:"A",url:"https://a.example",claims_supported:["C1"]},{title:"B",url:"https://b.example",claims_supported:["C2"]},{title:"C",url:"https://c.example",claims_supported:["C1"]}],confidence:"medium",research_summary:"خلاصه پژوهش",counterpoints:[],limitations:[]}};
 test("validates carousel",()=>assert.equal(validate(post).slides.length,6));
 test("blocks unverified model",()=>assert.equal(validFreeModel("paid-model",new Set(["x:free"])),false));
@@ -176,4 +176,35 @@ test("truncates long single-image copy within the renderer contract",async()=>{
  const payload=buildSingleImagePayload({postId:"RSK-TEST-IMAGE",post:source});
  assert.ok(payload.image.body.length<=420);
  assert.ok(!payload.image.body.endsWith(" "));
+});
+
+test("repairs only contaminated reader-facing fields by exact path",()=>{
+ const p=structuredClone(post);
+ p.slides[4].title="این عنوان دارای ц и к است";
+ p.slides[4].body="این متن ע ק دارد";
+ const fields=getUnexpectedScriptFields(p);
+ assert.deepEqual(fields.map(item=>item.path),["slides[4].title","slides[4].body"]);
+ applyLanguageRepair(p,[
+  {path:"slides[4].title",text:"این عنوان فارسی اصلاح‌شده است"},
+  {path:"slides[4].body",text:"این متن فارسی اصلاح‌شده است"}
+ ]);
+ assert.equal(p.slides[4].title,"این عنوان فارسی اصلاح‌شده است");
+ assert.equal(p.slides[4].body,"این متن فارسی اصلاح‌شده است");
+ assert.equal(p.slides[0].title,"کاور");
+ assert.deepEqual(findUnexpectedScripts(p),[]);
+});
+
+test("fails closed when targeted language repair omits, duplicates or contaminates a field",()=>{
+ const p=structuredClone(post);p.slides[2].body="متن با ע آلودگی";
+ assert.throws(()=>applyLanguageRepair(structuredClone(p),[]),/omitted/);
+ assert.throws(()=>applyLanguageRepair(structuredClone(p),[
+  {path:"slides[2].body",text:"متن پاک"},
+  {path:"slides[2].body",text:"متن دوم"}
+ ]),/duplicate/);
+ assert.throws(()=>applyLanguageRepair(structuredClone(p),[
+  {path:"slides[2].body",text:"متن با ע آلودگی"}
+ ]),/contamination/);
+ assert.throws(()=>applyLanguageRepair(structuredClone(p),[
+  {path:"slides[2].title",text:"عنوان پاک"}
+ ]),/unexpected field path/);
 });
