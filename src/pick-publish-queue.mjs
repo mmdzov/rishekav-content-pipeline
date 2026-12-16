@@ -9,7 +9,7 @@ if (!token) throw new Error("NOTION_API_KEY is required.");
 if (!outputFile) throw new Error("GITHUB_OUTPUT is required.");
 
 function normalize(value) {
-  return String(value ?? "").normalize("NFKC").replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "").trim();
+  return String(value ?? "").normalize("NFKC").replaceAll("\u200e", "").replaceAll("\u200f", "").replaceAll("\u202a", "").replaceAll("\u202b", "").replaceAll("\u202c", "").replaceAll("\u202d", "").replaceAll("\u202e", "").trim();
 }
 
 function propertyValue(property) {
