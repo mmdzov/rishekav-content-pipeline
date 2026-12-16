@@ -122,3 +122,14 @@ export function generationRepairRequestOptions(modelId) {
   }
   return options;
 }
+
+
+// A second language-only pass is reserved for fields that remain contaminated
+// after the first targeted repair. Keep reasoning bounded to leave room for text.
+export function languageRepairRetryRequestOptions(modelId) {
+  const options = generationRepairRequestOptions(modelId);
+  if (modelId === "nvidia/nemotron-3.5-lightning:free") {
+    return { ...options, reasoning: { max_tokens: 512 } };
+  }
+  return options;
+}
