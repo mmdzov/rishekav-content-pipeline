@@ -8,15 +8,19 @@ const notionVersion = "2026-12-01";
 if (!token) throw new Error("NOTION_API_KEY is required.");
 if (!outputFile) throw new Error("GITHUB_OUTPUT is required.");
 
+function normalize(value) {
+  return String(value ?? "").normalize("NFKC").replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "").trim();
+}
+
 function propertyValue(property) {
-  if (!property) return "";
-  if (typeof property === "string" || typeof property === "number") return String(property).trim();
-  if (property.status?.name) return property.status.name.trim();
-  if (property.select?.name) return property.select.name.trim();
-  if (property.url) return String(property.url).trim();
-  if (property.title) return property.title.map(part => part.plain_text || part.text?.content || "").join("").trim();
-  if (property.rich_text) return property.rich_text.map(part => part.plain_text || part.text?.content || "").join("").trim();
-  if (property.formula?.string) return property.formula.string.trim();
+  if (property === null || property === undefined) return "";
+  if (typeof property === "string" || typeof property === "number") return normalize(property);
+  const selected = property.status?.name ?? property.status ?? property.select?.name ?? property.select;
+  if (typeof selected === "string") return normalize(selected);
+  if (property.url !== undefined) return normalize(property.url);
+  if (Array.isArray(property.title)) return normalize(property.title.map(part => part.plain_text || part.text?.content || "").join(""));
+  if (Array.isArray(property.rich_text)) return normalize(property.rich_text.map(part => part.plain_text || part.text?.content || "").join(""));
+  if (property.formula?.string !== undefined) return normalize(property.formula.string);
   if (property.number !== undefined && property.number !== null) return String(property.number);
   return "";
 }
@@ -51,6 +55,20 @@ async function queryAllPages() {
 }
 
 const pages = await queryAllPages();
+const target = pages.find(page => page.id?.replaceAll("-", "") === "42e5db9b2d468110beba c6de4d8bf958".replaceAll(" ", ""));
+if (target) {
+  const properties = target.properties || {};
+  console.log("Queue diagnostic for RSK-C-25:", JSON.stringify({
+    pageId: target.id,
+    propertyKeys: Object.keys(properties),
+    values: Object.fromEntries(["وضعیت", "وضعیت انتشار", "شناسه رسانه", "لینک انتشار"].map(key => [key, {
+      type: properties[key]?.type || null,
+      value: propertyValue(properties[key]),
+      raw: properties[key] || null
+    }]))
+  }));
+}
+
 const candidates = pages.filter(page => {
   const properties = page.properties || {};
   const editorial = propertyValue(properties["وضعیت"]);
@@ -62,7 +80,7 @@ const candidates = pages.filter(page => {
 
 if (candidates.length === 0) {
   await fs.appendFile(outputFile, "page_id=\nhas_candidate=false\n");
-  console.log(`No eligible approved content is waiting for publication. Scanned ${pages.length} Notion pages across all query pages.`);
+  console.log(`No eligible approved content is waiting for publication. Scanned ${pages.length} Notion pages across all query pages. Editorial-ready count=${pages.filter(page => propertyValue(page.properties?.["وضعیت"]) === "آماده انتشار").length}; publication-ready count=${pages.filter(page => propertyValue(page.properties?.["وضعیت انتشار"]) === "آماده").length}.`);
 } else {
   const selected = candidates[0];
   const title = propertyValue(selected.properties?.["عنوان محتوا"]) || "untitled";
