@@ -133,3 +133,14 @@ export function languageRepairRetryRequestOptions(modelId) {
   }
   return options;
 }
+
+
+// Retry only the explicitly identified upstream shared-pool 429 from the
+// primary reviewer. Account-level quotas and other failures remain fail-closed.
+export const PRIMARY_REVIEWER_RETRY_DELAYS_MS = Object.freeze([5000, 15000]);
+export function primaryReviewerRetryDelay(error, retryIndex) {
+  if (error?.status !== 429) return null;
+  if (String(error?.metadata?.limit_source || "") !== "upstream_provider_shared_pool") return null;
+  if (String(error?.metadata?.provider_error_code || "") !== "429") return null;
+  return PRIMARY_REVIEWER_RETRY_DELAYS_MS[retryIndex] ?? null;
+}

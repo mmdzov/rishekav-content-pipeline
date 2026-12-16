@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions,languageRepairRetryRequestOptions} from "../src/inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions,generationRepairRequestOptions,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "../src/inference-policy.mjs";
 
 test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{errorName:"TimeoutError"}),4000);
@@ -120,4 +120,17 @@ test("uses a tighter reasoning cap for a second targeted Persian repair",()=>{
 });
 test("preserves Muse JSON policy for a second targeted Persian repair",()=>{
  assert.deepEqual(languageRepairRetryRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
+});
+
+
+test("retries only a primary reviewer upstream shared-pool 429 with bounded delays",()=>{
+ const sharedPool={status:429,metadata:{limit_source:"upstream_provider_shared_pool",provider_error_code:"429"}};
+ assert.equal(primaryReviewerRetryDelay(sharedPool,0),5000);
+ assert.equal(primaryReviewerRetryDelay(sharedPool,1),15000);
+ assert.equal(primaryReviewerRetryDelay(sharedPool,2),null);
+});
+test("does not retry account quotas, generic 429s, or other provider failures",()=>{
+ assert.equal(primaryReviewerRetryDelay({status:429,metadata:{limit_source:"account",provider_error_code:"429"}},0),null);
+ assert.equal(primaryReviewerRetryDelay({status:429,message:"Too many requests"},0),null);
+ assert.equal(primaryReviewerRetryDelay({status:503,metadata:{limit_source:"upstream_provider_shared_pool",provider_error_code:"503"}},0),null);
 });

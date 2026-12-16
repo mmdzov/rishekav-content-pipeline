@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,getUnexpectedScriptFields,applyLanguageRepair,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,discoverAcademicEvidence,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
-import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions,generationRepairRequestOptions,languageRepairRetryRequestOptions} from "./inference-policy.mjs";
+import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions,generationRepairRequestOptions,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "./inference-policy.mjs";
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "./inference-budget.mjs";
 import {evaluateReviewerDecision,isReviewerApproval,REVIEWER_CONTRACT_VERSION} from "./reviewer-contract.mjs";
 import {validateSingleImagePayload} from "./single-image-contract.mjs";
@@ -234,7 +234,17 @@ const reviewerPrompt=[
  {role:"user",content:JSON.stringify({post:p,source_evidence:ev,recent_titles:recent})}
 ];
 let rv,reviewerIsPrimary=true;
-rv=await infer(reviewerPrompt,4000,{jsonMode:true,model:reviewerModel,timeoutMs:90000,reasoning:{effort:"low"},stage:"primary_editorial_review"});
+for(let attempt=0;;attempt++){
+ try{
+  rv=await infer(reviewerPrompt,4000,{jsonMode:true,model:reviewerModel,timeoutMs:90000,reasoning:{effort:"low"},stage:"primary_editorial_review"});
+  break;
+ }catch(error){
+  const delayMs=primaryReviewerRetryDelay(error,attempt);
+  if(delayMs===null)throw error;
+  console.warn(JSON.stringify({event:"primary_reviewer_shared_pool_retry",attempt:attempt+1,max_retries:2,delay_ms:delayMs,model:reviewerModel.id,status:error.status,limit_source:error.metadata?.limit_source||null}));
+  await new Promise(resolve=>setTimeout(resolve,delayMs));
+ }
+}
 if (!rv) throw Error("The primary independent reviewer did not complete the review; refusing approval.");
 console.log(JSON.stringify({event:"stage_complete",stage:"second_pass_review",model:rv.model,review_mode:reviewerIsPrimary?"primary":"screening_only"}));
 let rawReview;
