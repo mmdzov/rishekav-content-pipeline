@@ -49,6 +49,59 @@ export function findUnexpectedScripts(post){
  }
  return fields;
 }
+export function getUnexpectedScriptFields(post){
+ const refs=[];
+ const add=(path,parent,key)=>{
+  const value=parent?.[key];
+  if(typeof value==="string")refs.push({path,value,parent,key});
+ };
+ add("title",post,"title");add("caption",post,"caption");
+ for(const [i,slide] of (Array.isArray(post?.slides)?post.slides:[]).entries()){
+  add("slides["+i+"].title",slide,"title");add("slides["+i+"].body",slide,"body");add("slides["+i+"].eyebrow",slide,"eyebrow");
+  for(const [j,item] of (Array.isArray(slide?.visual?.items)?slide.visual.items:[]).entries()){
+   if(item&&typeof item==="object")for(const key of ["title","label","detail","value"])add("slides["+i+"].visual.items["+j+"]."+key,item,key);
+   else add("slides["+i+"].visual.items["+j+"]",slide.visual.items,j);
+  }
+  add("slides["+i+"].visual.result",slide?.visual,"result");
+  add("slides["+i+"].visual.label",slide?.visual,"label");
+ }
+ const paths=new Set(findUnexpectedScripts(post).map(issue=>issue.path));
+ return refs.filter(ref=>paths.has(ref.path)).map(({path,value})=>({path,text:value}));
+}
+
+export function applyLanguageRepair(post,replacements){
+ const targets=getUnexpectedScriptFields(post);
+ if(!targets.length)return post;
+ if(!Array.isArray(replacements))throw Error("Language repair must return a replacements array.");
+ const expected=new Set(targets.map(item=>item.path));
+ const seen=new Set();
+ for(const replacement of replacements){
+  if(!replacement||typeof replacement.path!=="string"||!expected.has(replacement.path))throw Error("Language repair returned an unexpected field path.");
+  if(seen.has(replacement.path))throw Error("Language repair returned a duplicate field path.");
+  if(typeof replacement.text!=="string"||!replacement.text.trim())throw Error("Language repair returned empty replacement text for "+replacement.path);
+  if(findUnexpectedScripts({title:replacement.text}).length)throw Error("Language repair left foreign-script contamination in "+replacement.path);
+  seen.add(replacement.path);
+ }
+ if(seen.size!==expected.size)throw Error("Language repair omitted one or more contaminated fields.");
+ const refs=[];
+ const add=(path,parent,key)=>{if(typeof parent?.[key]==="string")refs.push({path,parent,key});};
+ add("title",post,"title");add("caption",post,"caption");
+ for(const [i,slide] of (Array.isArray(post?.slides)?post.slides:[]).entries()){
+  add("slides["+i+"].title",slide,"title");add("slides["+i+"].body",slide,"body");add("slides["+i+"].eyebrow",slide,"eyebrow");
+  for(const [j,item] of (Array.isArray(slide?.visual?.items)?slide.visual.items:[]).entries()){
+   if(item&&typeof item==="object")for(const key of ["title","label","detail","value"])add("slides["+i+"].visual.items["+j+"]."+key,item,key);
+   else add("slides["+i+"].visual.items["+j+"]",slide.visual.items,j);
+  }
+  add("slides["+i+"].visual.result",slide?.visual,"result");
+  add("slides["+i+"].visual.label",slide?.visual,"label");
+ }
+ const byPath=new Map(replacements.map(item=>[item.path,item.text]));
+ for(const ref of refs)if(byPath.has(ref.path))ref.parent[ref.key]=byPath.get(ref.path);
+ const remaining=findUnexpectedScripts(post);
+ if(remaining.length)throw Error("Language repair did not clear all foreign-script contamination: "+JSON.stringify(remaining));
+ return post;
+}
+
 export function validatePersianLanguage(post){
  const issues=findUnexpectedScripts(post);
  if(issues.length)throw Error("Unexpected non-Persian scripts in reader-facing content: "+JSON.stringify(issues));
