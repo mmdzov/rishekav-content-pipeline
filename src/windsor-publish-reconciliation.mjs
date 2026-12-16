@@ -20,3 +20,22 @@ export function findExactPublishedPost(rows, expectedCaption, attemptedAt, now =
       timestamp <= latest;
   });
 }
+
+// Polls read-only Instagram reconciliation after a publish response may be delayed.
+// It never retries the write/publish action.
+export async function reconcileWithPolling(readOnce, delaysMs = [0, 2000, 5000, 10000, 15000]) {
+  if (typeof readOnce !== "function") throw new Error("A read-only reconciliation function is required.");
+  let lastError = null;
+  for (const delay of delaysMs) {
+    if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+    try {
+      const result = await readOnce();
+      if (result) return result;
+    } catch (error) {
+      if (/Ambiguous publish recovery/.test(String(error?.message ?? error))) throw error;
+      lastError = error;
+    }
+  }
+  if (lastError) throw lastError;
+  return null;
+}
