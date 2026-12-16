@@ -8,10 +8,11 @@ import {evaluateReviewerDecision,isReviewerApproval,REVIEWER_CONTRACT_VERSION} f
 import {validateSingleImagePayload} from "./single-image-contract.mjs";
 import {buildSingleImagePayload} from "./single-image-generation.mjs";
 import {resolveGenerationDisposition} from "./generation-mode.mjs";
+import {createContentRepairAllowance,reserveContentRepairAllowance} from "./content-repair-policy.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 const inferenceBudget=createInferenceBudget();
-const contentRepairUsed=new Set();
+const contentRepairUsed=createContentRepairAllowance();
 const usageDiagnostics=usage=>{const reasoningTokens=usage?.completion_tokens_details?.reasoning_tokens??null;const completionTokens=usage?.completion_tokens??null;return {reasoning_tokens:reasoningTokens,visible_completion_tokens:reasoningTokens!==null&&completionTokens!==null?Math.max(0,completionTokens-reasoningTokens):null};};
 if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
 const arg=n=>{let i=process.argv.indexOf(n);return i<0?"":process.argv[i+1]||""};
@@ -49,8 +50,7 @@ async function infer(messages,max_tokens,{jsonMode=false,model=selectedModel,tim
  }catch(e){const classification=classifyInferenceFailure(e);console.error(JSON.stringify({event:"openrouter_failure",stage,budget:inferenceBudgetSnapshot(inferenceBudget),error_name:e.name||null,status:e.status||null,classification,retry_attempts:0,message:String(e.message||"").slice(0,240)}));throw e;}
 }
 async function repairContent(kind,messages,maxTokens,options={}){
- if(contentRepairUsed.has(kind))throw Error("The "+kind+" repair allowance has already been consumed; failing closed.");
- contentRepairUsed.add(kind);
+ reserveContentRepairAllowance(contentRepairUsed,kind);
  return infer(messages,maxTokens,{...options,stage:kind});
 }
 const q=await notion("POST",`/data_sources/${DB}/query`,{page_size:50,sorts:[{timestamp:"created_time",direction:"descending"}]});
