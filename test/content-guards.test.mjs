@@ -136,14 +136,14 @@ test("detects additional non-Persian scripts such as Thai, Japanese and Korean",
  assert.ok(issues.some(x=>x.path==="slides[2].body"));
 });
 
-test("enforces one shared 6–8 slide contract for renderer, Notion fetch and publisher",async()=>{
+test("enforces one shared 6–12 slide contract for renderer, Notion fetch and publisher",async()=>{
  const {validateCarouselPayload}=await import("../src/content-guards.mjs");
  const p={postId:"RSK-TEST-1",title:"عنوان آزمایشی معتبر",caption:"این یک کپشن آموزشی آزمایشی با دعوت به تعامل است.",slides:[{type:"cover",title:"کاور",body:"متن کاور"},...Array.from({length:5},(_,i)=>({type:"content",title:"اسلاید "+i,body:"متن آزمایشی"}))]};
  assert.equal(validateCarouselPayload(p),p);
  const tooShort=structuredClone(p);tooShort.slides.pop();
- assert.throws(()=>validateCarouselPayload(tooShort),/6–8 slides/);
- const tooLong=structuredClone(p);tooLong.slides.push({type:"content",title:"هفت",body:"متن"},{type:"content",title:"هشت",body:"متن"},{type:"content",title:"نه",body:"متن"});
- assert.throws(()=>validateCarouselPayload(tooLong),/6–8 slides/);
+ assert.throws(()=>validateCarouselPayload(tooShort),/6–12 slides/);
+ const max=structuredClone(p);while(max.slides.length<12)max.slides.push({type:"content",title:"اسلاید افزوده",body:"متن آزمایشی"});assert.equal(validateCarouselPayload(max),max);const tooLong=structuredClone(max);tooLong.slides.push({type:"content",title:"سیزده",body:"متن"});
+ assert.throws(()=>validateCarouselPayload(tooLong),/6–12 slides/);
  const foreign=structuredClone(p);foreign.slides[1].body="متن कलंक";
  assert.throws(()=>validateCarouselPayload(foreign),/Unexpected foreign scripts/);
 });
