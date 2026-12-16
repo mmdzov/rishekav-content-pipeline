@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   createInferenceBudget,
   reserveInferenceRequest,
-  inferenceBudgetSnapshot
+  inferenceBudgetSnapshot,
+  classifyInferenceFailure
 } from "../src/inference-budget.mjs";
 
 test("default budget covers the bounded worst-case structural-repair path", () => {
@@ -70,4 +71,32 @@ test("combined JSON, Persian, structural, evidence and reviewer recovery stays i
   const tokenBound = createInferenceBudget({ maxRequests: 10 });
   for (const [stage, tokens] of requests) reserveInferenceRequest(tokenBound, tokens, stage);
   assert.throws(() => reserveInferenceRequest(tokenBound, 501, "unexpected_extra_repair"), /requested-token budget exhausted/);
+});
+
+
+test("classifies inference failures distinctly without granting retry permission", () => {
+  const cases = [
+    [{ status: 429, message: "Too Many Requests" }, "quota_or_rate_limit"],
+    [{ status: 403, metadata: { provider_code: "free-models-per-day" } }, "quota_or_rate_limit"],
+    [{ name: "TimeoutError" }, "ambiguous_timeout"],
+    [{ name: "AbortError" }, "ambiguous_timeout"],
+    [{ status: 408 }, "ambiguous_timeout"],
+    [{ name: "EmptyModelResponse" }, "empty_model_response"],
+    [{ name: "SyntaxError", message: "Unexpected token" }, "malformed_model_output"],
+    [{ status: 200, message: "OpenRouter returned non-JSON HTTP 200" }, "invalid_provider_response"],
+    [{ status: 503, message: "upstream unavailable" }, "provider_server_error"],
+    [{ name: "TypeError", message: "fetch failed", cause: { code: "ECONNRESET" } }, "network_failure_ambiguous"],
+    [{ status: 400, message: "invalid request" }, "request_rejected"],
+    [{ message: "unclassified failure" }, "unknown_failure"]
+  ];
+  for (const [error, expected] of cases) {
+    assert.equal(classifyInferenceFailure(error), expected, JSON.stringify(error));
+  }
+});
+
+test("classifier is diagnostic only and does not mutate or consume inference budget", () => {
+  const budget = createInferenceBudget();
+  const before = inferenceBudgetSnapshot(budget);
+  assert.equal(classifyInferenceFailure({ status: 503 }), "provider_server_error");
+  assert.deepEqual(inferenceBudgetSnapshot(budget), before);
 });
