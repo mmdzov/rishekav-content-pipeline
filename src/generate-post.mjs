@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
-import {selectApprovedFreeModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID} from "./inference-policy.mjs";
+import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID} from "./inference-policy.mjs";
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "./inference-budget.mjs";
 import {evaluateReviewerDecision,isReviewerApproval,REVIEWER_CONTRACT_VERSION} from "./reviewer-contract.mjs";
 import {validateSingleImagePayload} from "./single-image-contract.mjs";
@@ -22,6 +22,8 @@ async function notion(method,path,body){return req("https://api.notion.com/v1"+p
 console.log(JSON.stringify({event:"stage_start",stage:"openrouter_catalog"}));
 const cat=await req(OR+"/models",{headers:{Authorization:"Bearer "+key}},"OpenRouter catalog",45000);
 console.log(JSON.stringify({event:"stage_complete",stage:"openrouter_catalog",free_models:(cat.data||[]).filter(m=>String(m.id).endsWith(":free")&&Number(m.pricing?.prompt)===0&&Number(m.pricing?.completion)===0).length}));
+const generationModelDiagnostics=inspectApprovedModelCatalog(cat,APPROVED_FREE_MODELS);
+console.log(JSON.stringify({event:"generation_model_catalog_diagnostics",models:generationModelDiagnostics}));
 const selectedModel=selectApprovedFreeModel(cat);
 const availableReviewerModels=selectIndependentReviewerModels(cat,selectedModel?.id);
 const reviewerModel=availableReviewerModels.find(model=>model.id===PRIMARY_REVIEWER_MODEL_ID)||null;
