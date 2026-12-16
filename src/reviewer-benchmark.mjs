@@ -8,9 +8,11 @@ export function scoreReviewerBenchmark(cases){
  if(!Array.isArray(cases)||cases.length===0)throw new TypeError("Benchmark requires at least one human-labelled case.");
  let totalClaims=0,correctClaims=0,goldUnsupported=0,unsupportedDetected=0,unsupportedFalseAccepts=0,supportedFalseRejects=0;
  let correctDecisions=0,falsePassCases=0,falseRejectCases=0,coveredClaims=0;
- const caseResults=[];
+ const caseResults=[],seenCaseIds=new Set();
  for(const item of cases){
   if(!item||typeof item.case_id!=="string"||!["PASS","REJECT"].includes(item.expected_decision)||!Array.isArray(item.expected_claim_assessments)||!item.expected_claim_assessments.length)throw new TypeError("Each benchmark case needs case_id, expected_decision and human-labelled expected_claim_assessments.");
+  if(seenCaseIds.has(item.case_id))throw new TypeError("Duplicate benchmark case_id: "+item.case_id+".");
+  seenCaseIds.add(item.case_id);
   const expected=new Map();
   for(const claim of item.expected_claim_assessments){
    if(!claim||typeof claim.claim_id!=="string"||!["supported","not_supported"].includes(claim.verdict)||expected.has(claim.claim_id))throw new TypeError("Invalid or duplicate human label in case "+item.case_id+".");
@@ -18,9 +20,10 @@ export function scoreReviewerBenchmark(cases){
   }
   const actualItems=Array.isArray(item.actual_review?.claim_assessments)?item.actual_review.claim_assessments:[];
   const actual=new Map();
-  let duplicate=false;
+  let duplicate=false,unexpected=0;
   for(const claim of actualItems){
    if(!claim||typeof claim.claim_id!=="string"||!["supported","not_supported"].includes(claim.verdict)||actual.has(claim.claim_id)){duplicate=true;continue;}
+   if(!expected.has(claim.claim_id)){unexpected++;duplicate=true;continue;}
    actual.set(claim.claim_id,claim.verdict);
   }
   let caseCorrect=0,caseUnsupported=0,caseUnsupportedDetected=0,caseFalseAccepts=0,caseSupportedFalseRejects=0;
@@ -39,7 +42,7 @@ export function scoreReviewerBenchmark(cases){
   if(decisionCorrect)correctDecisions++;
   if(item.expected_decision==="REJECT"&&actualDecision==="PASS")falsePassCases++;
   if(item.expected_decision==="PASS"&&actualDecision==="REJECT")falseRejectCases++;
-  caseResults.push({case_id:item.case_id,decision_correct:decisionCorrect,duplicate_or_malformed_assessment:duplicate,expected_claims:expected.size,covered_claims:[...expected.keys()].filter(id=>actual.has(id)).length,claim_accuracy:caseCorrect/expected.size,unsupported_false_accepts:caseFalseAccepts,supported_false_rejects:caseSupportedFalseRejects});
+  caseResults.push({case_id:item.case_id,decision_correct:decisionCorrect,duplicate_or_malformed_assessment:duplicate,unexpected_assessments:unexpected,expected_claims:expected.size,covered_claims:[...expected.keys()].filter(id=>actual.has(id)).length,claim_accuracy:caseCorrect/expected.size,unsupported_false_accepts:caseFalseAccepts,supported_false_rejects:caseSupportedFalseRejects});
  }
  const posts=cases.length;
  const claimAccuracy=correctClaims/totalClaims;
