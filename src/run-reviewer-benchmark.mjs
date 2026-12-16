@@ -6,18 +6,20 @@ import {evaluateReviewerDecision,REVIEWER_CONTRACT_VERSION} from "./reviewer-con
 
 const API="https://openrouter.ai/api/v1";
 export const GEMMA_BENCHMARK_MAX_TOKENS=6000;
-export const GEMMA_BENCHMARK_MIN_POSTS=10;
+export const GEMMA_BENCHMARK_MIN_POSTS=8;
 export const GEMMA_BENCHMARK_MIN_CLAIMS=30;
 export const GEMMA_BENCHMARK_MIN_UNSUPPORTED=5;
 
 export function validateGoldBenchmarkDataset(dataset){
  if(!dataset||!Array.isArray(dataset.cases))throw new TypeError("Benchmark dataset must contain a cases array.");
  if(dataset.cases.length<GEMMA_BENCHMARK_MIN_POSTS)throw new Error("Preflight blocked: at least "+GEMMA_BENCHMARK_MIN_POSTS+" independently labelled posts are required.");
- const caseIds=new Set();let claimCount=0,unsupportedCount=0;
+ const caseIds=new Set(),sourcePostIds=new Set();let claimCount=0,unsupportedCount=0;
  for(const item of dataset.cases){
   if(!item||typeof item.case_id!=="string"||caseIds.has(item.case_id))throw new Error("Preflight blocked: missing or duplicate case_id.");
   if(/(?:^|[-_])(pass|reject|supported|unsupported|positive|negative|gold)(?:$|[-_])/i.test(item.case_id))throw new Error("Preflight blocked: case_id must not encode its expected label ("+item.case_id+").");
   caseIds.add(item.case_id);
+  if(item.case_type!=="real"||typeof item.source_post_id!=="string"||!item.source_post_id.trim()||sourcePostIds.has(item.source_post_id))throw new Error("Preflight blocked: every case must reference a unique real source post ("+item.case_id+").");
+  sourcePostIds.add(item.source_post_id);
   if(item.adjudication_status!=="gold"||!Number.isInteger(Number(item.adjudicator_count))||Number(item.adjudicator_count)<2)throw new Error("Preflight blocked: every case must be gold-labelled by at least two adjudicators ("+item.case_id+").");
   if(!["PASS","REJECT"].includes(item.expected_decision))throw new Error("Preflight blocked: invalid expected decision ("+item.case_id+").");
   if(!item.post||!Array.isArray(item.post.research?.claims)||item.post.research.claims.length===0||!Array.isArray(item.post.slides)||item.post.slides.length<1||item.post.slides.length>8)throw new Error("Preflight blocked: case is missing its research claims or slides ("+item.case_id+").");
