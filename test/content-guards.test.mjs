@@ -151,3 +151,29 @@ test("rejects empty research claims rather than counting them as evidence",()=>{
  const p=structuredClone(post);p.research.claims[0].claim="   ";
  assert.throws(()=>validate(p),/non-empty string/);
 });
+
+test("builds a single-image payload from the reviewed carousel argument",async()=>{
+ const {buildSingleImagePayload}=await import("../src/single-image-generation.mjs");
+ const {validateSingleImagePayload}=await import("../src/single-image-contract.mjs");
+ const source={title:"عنوان اصلی پست",caption:"این کپشن برای یک محتوای آموزشی معتبر است و بیش از سی نویسه دارد.",slides:[
+  {type:"cover",title:"چرا رشد همیشه نشانه موفقیت نیست؟",body:"گاهی رشد فروش، فشار نقدینگی را بیشتر می‌کند.",eyebrow:"اقتصاد کسب‌وکار"},
+  ...Array.from({length:4},(_,i)=>({type:"content",title:"نکته "+i,body:"متن پشتیبان"})),
+  {type:"content",title:"نتیجه نهایی",body:"جمع‌بندی"}
+ ]};
+ const payload=buildSingleImagePayload({postId:"RSK-TEST-IMAGE",post:source});
+ assert.equal(payload.format,"single_image");
+ assert.equal(payload.image.headline,source.slides[0].title);
+ assert.equal(payload.image.body,source.slides[0].body);
+ assert.equal(payload.image.visual.emphasis,source.slides.at(-1).title);
+ assert.equal(validateSingleImagePayload(payload),payload);
+});
+test("truncates long single-image copy within the renderer contract",async()=>{
+ const {buildSingleImagePayload}=await import("../src/single-image-generation.mjs");
+ const source={title:"عنوان اصلی پست",caption:"این کپشن برای یک محتوای آموزشی معتبر است و بیش از سی نویسه دارد.",slides:[
+  {type:"cover",title:"چرا رشد همیشه نشانه موفقیت نیست؟",body:"واژه ".repeat(120)},
+  ...Array.from({length:5},(_,i)=>({type:"content",title:"نکته "+i,body:"متن"}))
+ ]};
+ const payload=buildSingleImagePayload({postId:"RSK-TEST-IMAGE",post:source});
+ assert.ok(payload.image.body.length<=420);
+ assert.ok(!payload.image.body.endsWith(" "));
+});
