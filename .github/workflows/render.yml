@@ -3,6 +3,16 @@ name: Render Rishekav carousel
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/render.mjs"
+      - "src/validate.mjs"
+      - "src/content-guards.mjs"
+      - "src/styles.css"
+      - "src/template.html"
+      - "fixtures/**"
+      - ".github/workflows/render.yml"
   workflow_dispatch:
     inputs:
       source:
@@ -90,6 +100,12 @@ jobs:
 
       - name: Validate generated-post regression fixture
         run: npm run validate -- --dir dist-generated-regression
+
+      - name: Render 12-slide long-copy robustness fixture
+        run: npm run render -- --input fixtures/robustness-12-slide-regression.json --out dist-robustness-12
+
+      - name: Validate 12-slide robustness fixture
+        run: npm run validate -- --dir dist-robustness-12
 
       - name: Validate output
         run: npm run validate -- --dir dist
