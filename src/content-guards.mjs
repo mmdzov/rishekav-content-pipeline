@@ -212,6 +212,7 @@ export function validate(post){
    else ids.add(claim.id);
    if(!claim||typeof claim.claim!=="string"||!claim.claim.trim())fail("Research claim text must be a non-empty string");
    if(claim&&claim.importance!==undefined&&typeof claim.importance!=="string")fail("Research claim importance must be a string");
+   if(claim&&claim.search_terms!==undefined&&(!Array.isArray(claim.search_terms)||claim.search_terms.length>5||claim.search_terms.some(term=>typeof term!=="string"||!term.trim())))fail("Research claim search_terms must be an array of up to five non-empty strings");
   }
   const titles=new Set(),urls=new Set(),covered=new Set();
   if(Array.isArray(sources))for(const source of sources){
