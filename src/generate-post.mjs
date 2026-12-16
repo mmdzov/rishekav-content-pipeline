@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
-import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
+import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,getUnexpectedScriptFields,applyLanguageRepair,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
 import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions,generationRepairRequestOptions} from "./inference-policy.mjs";
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "./inference-budget.mjs";
@@ -76,15 +76,16 @@ try{
 }
 normalizeVisuals(parsed,({slide,type,reason})=>console.warn(JSON.stringify({event:"visual_normalized",slide,received_type:type,reason,action:"visual_removed_text_preserved"})));
 normalizeSlideTypes(parsed,details=>console.warn(JSON.stringify({event:"slide_type_normalized",...details,action:"position_based_schema_repair"})));
-let languageIssues=findUnexpectedScripts(parsed);
-if(languageIssues.length){
- console.warn(JSON.stringify({event:"persian_language_gate",decision:"repair",issues:languageIssues}));
+const languageFields=getUnexpectedScriptFields(parsed);
+if(languageFields.length){
+ console.warn(JSON.stringify({event:"persian_language_gate",decision:"targeted_repair",issues:findUnexpectedScripts(parsed)}));
  const corrected=await repairContent([
-  {role:"system",content:"You are a professional Persian-language editor. Rewrite ONLY reader-facing text in the supplied JSON into fluent, idiomatic Persian. Remove accidental Hindi, Hebrew, Cyrillic, Chinese or other foreign-script contamination. Preserve meaning, argument, tone, slide count and structure. Do not change research claims, claim IDs, source titles, URLs, source mappings, counterpoints, limitations or confidence. Keep established English technical terms only when genuinely necessary. Return the entire valid JSON object and nothing else."},
-  {role:"user",content:JSON.stringify(parsed)}
- ],7000,generationRepairRequestOptions(selectedModel.id));
- parsed=parseJson(corrected.content);
- normalizeVisuals(parsed,({slide,type,reason})=>console.warn(JSON.stringify({event:"visual_normalized",slide,received_type:type,reason,action:"visual_removed_text_preserved"})));
+  {role:"system",content:"You are a professional Persian copy editor. Rewrite ONLY the supplied contaminated text fields into fluent, idiomatic Persian. Return ONLY a JSON object with this exact shape: {\\"replacements\\":[{\\"path\\":string,\\"text\\":string}]}. Include exactly one replacement for every supplied path, preserve each field's intended meaning, and remove every Cyrillic, Hebrew, Hindi, or other foreign-script character. Do not return the whole post, add fields, or change paths. Established English technical terms may remain only when necessary."},
+  {role:"user",content:JSON.stringify({fields:languageFields})}
+ ],3000,generationRepairRequestOptions(selectedModel.id));
+ const correction=parseJson(corrected.content);
+ applyLanguageRepair(parsed,correction.replacements);
+ console.log(JSON.stringify({event:"persian_language_repair_complete",repaired_fields:languageFields.map(item=>item.path)}));
 }
 validatePersianLanguage(parsed);
 try{
