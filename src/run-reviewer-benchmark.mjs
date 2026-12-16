@@ -82,10 +82,14 @@ export async function runGemmaReviewerBenchmark({dataset,apiKey=process.env.OPEN
  if(!model||Number(model.pricing?.prompt)!==0||Number(model.pricing?.completion)!==0)throw new Error("Preflight blocked: exact primary reviewer is missing or is not zero-priced.");
  if(!(model.architecture?.input_modalities||[]).includes("text")||!(model.architecture?.output_modalities||[]).includes("text"))throw new Error("Preflight blocked: primary reviewer does not advertise text input/output.");
  if(!(model.supported_parameters||[]).includes("response_format"))throw new Error("Preflight blocked: primary reviewer does not advertise JSON response_format; no compatibility retry is permitted.");
+ const contextLength=Number(model.context_length||0);
+ if(contextLength<70000)throw new Error("Preflight blocked: primary reviewer context window is too small for the batch.");
+ const estimatedPromptTokens=Math.ceil(promptChars/4);
+ if(estimatedPromptTokens+maxTokens>contextLength-2048)throw new Error("Preflight blocked: estimated prompt plus output budget exceeds the safe context window.");
  const data=await fetchJson(fetchImpl,API+"/chat/completions",{
   method:"POST",
   headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","HTTP-Referer":"https://github.com/mmdzov/rishekav-content-pipeline","X-Title":"Rishekav one-shot human-labelled reviewer benchmark"},
-  body:JSON.stringify({model:PRIMARY_REVIEWER_MODEL_ID,messages,response_format:{type:"json_object"},max_tokens:maxTokens,temperature:0,provider:{allow_fallbacks:false},reasoning:{effort:"low"}})
+  body:JSON.stringify({model:PRIMARY_REVIEWER_MODEL_ID,messages,response_format:{type:"json_object"},max_tokens:maxTokens,temperature:0,provider:{allow_fallbacks:false}})
  },"Gemma benchmark inference",120000);
  if(data.model!==PRIMARY_REVIEWER_MODEL_ID)throw new Error("Reviewer identity mismatch: expected "+PRIMARY_REVIEWER_MODEL_ID+", received "+(data.model||"unknown")+". No retry is permitted.");
  const choice=data.choices?.[0];
@@ -117,6 +121,8 @@ export async function runGemmaReviewerBenchmark({dataset,apiKey=process.env.OPEN
   request_count:1,
   requested_max_tokens:maxTokens,
   prompt_characters:promptChars,
+  estimated_prompt_tokens:estimatedPromptTokens,
+  estimated_total_tokens:estimatedPromptTokens+maxTokens,
   preflight,
   cases:results
  };
@@ -125,11 +131,13 @@ export async function runGemmaReviewerBenchmark({dataset,apiKey=process.env.OPEN
 async function main(){
  const input=process.argv.indexOf("--input"),out=process.argv.indexOf("--out"),tokenIndex=process.argv.indexOf("--max-tokens");
  if(input<0||!process.argv[input+1]||out<0||!process.argv[out+1])throw new Error("Usage: node src/run-reviewer-benchmark.mjs --input <gold.json> --out <results.json> [--max-tokens 6000]");
- const dataset=JSON.parse(await fs.readFile(process.argv[input+1],"utf8"));
+ const inputPath=resolve(process.argv[input+1]),outputPath=resolve(process.argv[out+1]);
+ if(inputPath===outputPath)throw new Error("Input and output paths must be different; refusing to overwrite the gold dataset.");
+ const dataset=JSON.parse(await fs.readFile(inputPath,"utf8"));
  const maxTokens=tokenIndex>=0?Number(process.argv[tokenIndex+1]):GEMMA_BENCHMARK_MAX_TOKENS;
  const result=await runGemmaReviewerBenchmark({dataset,maxTokens});
  await fs.writeFile(process.argv[out+1],JSON.stringify(result,null,2)+"\n");
- process.stdout.write(JSON.stringify({event:"reviewer_benchmark_complete",model:result.model,request_count:result.request_count,usage:result.usage,output:process.argv[out+1]})+"\n");
+ process.stdout.write(JSON.stringify({event:"reviewer_benchmark_complete",model:result.model,request_count:result.request_count,usage:result.usage,output:outputPath})+"\n");
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  try{await main();}catch(error){process.stderr.write(JSON.stringify({event:"reviewer_benchmark_failed",message:String(error?.message||error).slice(0,320),retry:false})+"\n");process.exitCode=1;}
