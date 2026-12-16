@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS} from "../src/inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,generationRequestOptions} from "../src/inference-policy.mjs";
 
 test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{errorName:"TimeoutError"}),4000);
@@ -99,3 +99,11 @@ test("rejects request before exceeding aggregate requested tokens",()=>{const b=
 test("records provider-reported token usage",()=>{const b=createInferenceBudget();recordInferenceUsage(b,{prompt_tokens:100,completion_tokens:40,total_tokens:140});recordInferenceUsage(b,{prompt_tokens:50,completion_tokens:20});assert.deepEqual(inferenceBudgetSnapshot(b),{requests:0,maxRequests:4,requestedTokens:0,maxRequestedTokens:30000,promptTokens:150,completionTokens:60,totalTokens:210});});
 test("rejects invalid reservation without mutating budget",()=>{const b=createInferenceBudget();assert.throws(()=>reserveInferenceRequest(b,0),/positive integer/);assert.equal(b.requests,0);});
 test("classifies quota and timeout errors for fail-fast handling",()=>{assert.equal(classifyInferenceFailure({status:429,message:"Too Many Requests"}),"quota_or_rate_limit");assert.equal(classifyInferenceFailure({status:403,metadata:{provider_code:"free-models-per-day"}}),"quota_or_rate_limit");assert.equal(classifyInferenceFailure({name:"TimeoutError"}),"ambiguous_timeout");assert.equal(classifyInferenceFailure({status:503}),"non_retryable");});
+
+
+test("uses bounded reasoning and omits unsupported JSON mode for free Nemotron",()=>{
+ assert.deepEqual(generationRequestOptions("nvidia/nemotron-3.5-lightning:free"),{jsonMode:false,reasoning:{max_tokens:2048}});
+});
+test("preserves JSON mode and low reasoning for the preferred Muse endpoint",()=>{
+ assert.deepEqual(generationRequestOptions("meta/muse-ember-1.1:free"),{jsonMode:true,reasoning:{effort:"low"}});
+});
