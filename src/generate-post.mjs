@@ -9,7 +9,7 @@ import {validateSingleImagePayload} from "./single-image-contract.mjs";
 import {buildSingleImagePayload} from "./single-image-generation.mjs";
 import {resolveGenerationDisposition} from "./generation-mode.mjs";
 import {createContentRepairAllowance,reserveContentRepairAllowance} from "./content-repair-policy.mjs";
-import {buildLanguageRepairMessages} from "./language-repair.mjs";
+import {buildLanguageRepairMessages,LANGUAGE_REPAIR_MAX_TOKENS} from "./language-repair.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 const inferenceBudget=createInferenceBudget();
@@ -81,30 +81,31 @@ normalizeSlideTypes(parsed,details=>console.warn(JSON.stringify({event:"slide_ty
 const languageFields=getUnexpectedScriptFields(parsed);
 if(languageFields.length){
  console.warn(JSON.stringify({event:"persian_language_gate",decision:"targeted_repair",issues:findUnexpectedScripts(parsed)}));
- const corrected=await repairContent("persian_language_repair",buildLanguageRepairMessages(languageFields),5000,languageRepairRequestOptions(selectedModel.id));
- let firstRepairError=null;
- try{
-  if(corrected.finishReason==="length")throw Error("Persian language repair was truncated at max_tokens.");
-  const correction=parseJson(corrected.content);
-  applyLanguageRepair(parsed,mapLanguageRepairIds(correction.replacements,languageFields));
- }catch(error){
-  firstRepairError=error;
+ reserveContentRepairAllowance(contentRepairUsed,"persian_language_repair");
+ const replacementsByPath=new Map();
+ const failedFields=[];
+ for(const field of languageFields){
+  try{
+   const corrected=await infer(buildLanguageRepairMessages([field]),LANGUAGE_REPAIR_MAX_TOKENS,{...languageRepairRequestOptions(selectedModel.id),timeoutMs:120000,stage:"persian_language_repair"});
+   if(corrected.finishReason==="length")throw Error("Single-field Persian repair was truncated at max_tokens.");
+   const correction=parseJson(corrected.content);
+   const mapped=mapLanguageRepairIds(correction.replacements,[field]);
+   replacementsByPath.set(field.path,mapped[0].text);
+  }catch(error){
+   failedFields.push(field);
+   console.warn(JSON.stringify({event:"persian_language_field_repair_incomplete",field:field.path,error:String(error.message||error).slice(0,160),action:"one_bounded_retry_for_this_field"}));
+  }
  }
- let remainingLanguageFields=getUnexpectedScriptFields(parsed);
- if(firstRepairError&&remainingLanguageFields.length){
-  console.warn(JSON.stringify({event:"persian_language_repair_incomplete",remaining_fields:remainingLanguageFields.map(item=>item.path),error:String(firstRepairError.message||firstRepairError).slice(0,180),action:"one_bounded_targeted_retry"}));
-  const retryPaths=remainingLanguageFields.map(item=>item.path);
-  const retried=await infer(buildLanguageRepairMessages(remainingLanguageFields,{retry:true}),5000,{...languageRepairRetryRequestOptions(selectedModel.id),timeoutMs:120000,stage:"persian_language_repair_retry"});
-  if(retried.finishReason==="length")throw Error("Second Persian language repair was truncated at max_tokens.");
-  const retryCorrection=parseJson(retried.content);
-  applyLanguageRepair(parsed,mapLanguageRepairIds(retryCorrection.replacements,remainingLanguageFields));
-  remainingLanguageFields=getUnexpectedScriptFields(parsed);
-  if(remainingLanguageFields.length)throw Error("Second targeted Persian repair left contaminated fields: "+JSON.stringify(remainingLanguageFields.map(item=>item.path)));
-  console.log(JSON.stringify({event:"persian_language_repair_retry_complete",repaired_fields:retryPaths,attempt:2}));
- }else if(firstRepairError){
-  throw firstRepairError;
+ for(const field of failedFields){
+  const retried=await infer(buildLanguageRepairMessages([field],{retry:true}),LANGUAGE_REPAIR_MAX_TOKENS,{...languageRepairRetryRequestOptions(selectedModel.id),timeoutMs:120000,stage:"persian_language_repair_retry"});
+  if(retried.finishReason==="length")throw Error("Retried single-field Persian repair was truncated at max_tokens: "+field.path);
+  const correction=parseJson(retried.content);
+  const mapped=mapLanguageRepairIds(correction.replacements,[field]);
+  replacementsByPath.set(field.path,mapped[0].text);
  }
- console.log(JSON.stringify({event:"persian_language_repair_complete",repaired_fields:languageFields.map(item=>item.path),retry_used:Boolean(firstRepairError)}));
+ const replacements=languageFields.map(field=>({path:field.path,text:replacementsByPath.get(field.path)}));
+ applyLanguageRepair(parsed,replacements);
+ console.log(JSON.stringify({event:"persian_language_repair_complete",repaired_fields:languageFields.map(item=>item.path),retry_fields:failedFields.map(item=>item.path),request_strategy:"one_field_per_request"}));
 }
 validatePersianLanguage(parsed);
 try{
