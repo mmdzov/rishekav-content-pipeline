@@ -105,3 +105,30 @@ test("max token cap cannot be raised above the predeclared budget",async()=>{
  await assert.rejects(()=>runGemmaReviewerBenchmark({dataset,apiKey:"test-key",maxTokens:GEMMA_BENCHMARK_MAX_TOKENS+1,fetchImpl:async()=>{calls++;}}),/maxTokens/);
  assert.equal(calls,0);
 });
+
+test("refuses models without JSON mode or a sufficiently large context before inference",async()=>{
+ const dataset=makeDataset();let inferenceCalls=0;
+ const noJson=async url=>url.endsWith("/models")?okResponse({data:[{...makeModel(),supported_parameters:[]}]}):(++inferenceCalls,okResponse({}));
+ await assert.rejects(()=>runGemmaReviewerBenchmark({dataset,apiKey:"test-key",fetchImpl:noJson}),/does not advertise JSON/);
+ const smallContext=async url=>url.endsWith("/models")?okResponse({data:[{...makeModel(),context_length:32000}]}):(++inferenceCalls,okResponse({}));
+ await assert.rejects(()=>runGemmaReviewerBenchmark({dataset,apiKey:"test-key",fetchImpl:smallContext}),/context window is too small/);
+ assert.equal(inferenceCalls,0);
+});
+test("truncated output fails closed after exactly one inference request",async()=>{
+ const dataset=makeDataset();let inferenceCalls=0;
+ const fetchImpl=async url=>{
+  if(url.endsWith("/models"))return okResponse({data:[makeModel()]});
+  inferenceCalls++;return okResponse({model:PRIMARY_REVIEWER_MODEL_ID,choices:[{finish_reason:"length",message:{content:"{}"}}]});
+ };
+ await assert.rejects(()=>runGemmaReviewerBenchmark({dataset,apiKey:"test-key",fetchImpl}),/truncated at max_tokens/);
+ assert.equal(inferenceCalls,1);
+});
+test("malformed reviewer JSON fails closed without a repair request",async()=>{
+ const dataset=makeDataset();let inferenceCalls=0;
+ const fetchImpl=async url=>{
+  if(url.endsWith("/models"))return okResponse({data:[makeModel()]});
+  inferenceCalls++;return okResponse({model:PRIMARY_REVIEWER_MODEL_ID,choices:[{finish_reason:"stop",message:{content:"not-json"}}]});
+ };
+ await assert.rejects(()=>runGemmaReviewerBenchmark({dataset,apiKey:"test-key",fetchImpl}),/not valid JSON/);
+ assert.equal(inferenceCalls,1);
+});
