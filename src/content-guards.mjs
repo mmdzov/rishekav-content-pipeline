@@ -69,6 +69,23 @@ export function getUnexpectedScriptFields(post){
  return refs.filter(ref=>paths.has(ref.path)).map(({path,value})=>({path,text:value}));
 }
 
+export function mapLanguageRepairIds(replacements,targets){
+ if(!Array.isArray(replacements))throw Error("Language repair must return a replacements array.");
+ if(!Array.isArray(targets)||!targets.length)throw Error("Language repair has no expected target fields.");
+ const expected=new Map(targets.map((target,index)=>["F"+(index+1),target.path]));
+ const seen=new Set();
+ const mapped=[];
+ for(const replacement of replacements){
+  if(!replacement||typeof replacement.id!=="string"||!expected.has(replacement.id))throw Error("Language repair returned an unexpected field ID: "+String(replacement?.id??"missing"));
+  if(seen.has(replacement.id))throw Error("Language repair returned a duplicate field ID: "+replacement.id);
+  if(typeof replacement.text!=="string"||!replacement.text.trim())throw Error("Language repair returned empty replacement text for "+replacement.id);
+  seen.add(replacement.id);
+  mapped.push({path:expected.get(replacement.id),text:replacement.text});
+ }
+ if(seen.size!==expected.size)throw Error("Language repair omitted one or more field IDs: "+[...expected.keys()].filter(id=>!seen.has(id)).join(","));
+ return mapped;
+}
+
 export function applyLanguageRepair(post,replacements){
  const targets=getUnexpectedScriptFields(post);
  if(!targets.length)return post;
