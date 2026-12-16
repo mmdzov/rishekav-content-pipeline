@@ -40,6 +40,10 @@ test("preflight requires gold adjudication, minimum size, and mapped source exce
  assert.throws(()=>validateGoldBenchmarkDataset(tooSmall),/at least 10/);
  const provisional=makeDataset();provisional.cases[0].adjudication_status="provisional";
  assert.throws(()=>validateGoldBenchmarkDataset(provisional),/gold-labelled by at least two/);
+ const missingAdjudicators=makeDataset();delete missingAdjudicators.cases[0].adjudicator_count;
+ assert.throws(()=>validateGoldBenchmarkDataset(missingAdjudicators),/gold-labelled by at least two/);
+ const contradictoryGold=makeDataset();contradictoryGold.cases[0].expected_decision="PASS";
+ assert.throws(()=>validateGoldBenchmarkDataset(contradictoryGold),/gold PASS cannot contain/);
  const unmapped=makeDataset();unmapped.cases[0].source_evidence[0].claims_supported=[];
  assert.throws(()=>validateGoldBenchmarkDataset(unmapped),/lack mapped excerpt evidence/);
 });
