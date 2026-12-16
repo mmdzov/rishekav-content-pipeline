@@ -1,0 +1,103 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {runGemmaReviewerBenchmark,validateGoldBenchmarkDataset,buildReviewerBatchMessages,GEMMA_BENCHMARK_MAX_TOKENS} from "../src/run-reviewer-benchmark.mjs";
+import {PRIMARY_REVIEWER_MODEL_ID} from "../src/inference-policy.mjs";
+
+function makeDataset(){
+ const cases=[];
+ for(let i=0;i<10;i++){
+  const claims=[0,1,2].map(j=>({id:"C"+(j+1),text:"Claim "+(j+1)}));
+  const sources=claims.map((claim,j)=>({title:"Source "+i+"-"+j,claims_supported:[claim.id],excerpt:"Verified excerpt for "+claim.id+" in case "+i}));
+  const unsupported=i<5;
+  const labels=claims.map((claim,j)=>({claim_id:claim.id,verdict:unsupported&&j===0?"not_supported":"supported"}));
+  cases.push({
+   case_id:"CASE-"+i,adjudication_status:"gold",adjudicator_count:2,expected_decision:unsupported?"REJECT":"PASS",expected_claim_assessments:labels,
+   post:{title:"Post "+i,caption:"Caption "+i,research:{claims},slides:[{title:"Slide 1"},{title:"Slide 2"},{title:"Slide 3"}]},
+   source_evidence:sources,
+   secret_expected_label:"DO_NOT_SEND_THIS_LABEL"
+  });
+ }
+ return {benchmark_version:"1",cases};
+}
+function okResponse(data){return {ok:true,status:200,text:async()=>JSON.stringify(data)};}
+function makeModel(){return {id:PRIMARY_REVIEWER_MODEL_ID,pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},supported_parameters:["response_format"],context_length:131072};}
+function modelReviews(dataset){
+ return dataset.cases.map(item=>({
+  case_id:item.case_id,
+  review:{
+   decision:item.expected_decision,
+   claim_assessments:item.expected_claim_assessments.map((label,j)=>({claim_id:label.claim_id,verdict:label.verdict,rationale:"The mapped evidence was checked against the exact bounded claim wording.",source_titles:[item.source_evidence[j].title],slide_numbers:[j+1]})),
+   issues:item.expected_claim_assessments.filter(x=>x.verdict==="not_supported").map(x=>({severity:"major",description:"The mapped source does not support this claim as written.",claim_ids:[x.claim_id],slide_numbers:[1]})),
+   summary:"Every claim was checked against the supplied source excerpts and slide wording."
+  }
+ }));
+}
+
+test("preflight requires gold adjudication, minimum size, and mapped source excerpts",()=>{
+ const dataset=makeDataset();
+ assert.deepEqual(validateGoldBenchmarkDataset(dataset),{posts:10,claims:30,unsupported_claims:5});
+ const tooSmall=makeDataset();tooSmall.cases.pop();
+ assert.throws(()=>validateGoldBenchmarkDataset(tooSmall),/at least 10/);
+ const provisional=makeDataset();provisional.cases[0].adjudication_status="provisional";
+ assert.throws(()=>validateGoldBenchmarkDataset(provisional),/gold-labelled by at least two/);
+ const unmapped=makeDataset();unmapped.cases[0].source_evidence[0].claims_supported=[];
+ assert.throws(()=>validateGoldBenchmarkDataset(unmapped),/lack mapped excerpt evidence/);
+});
+test("prompt excludes all human gold labels and adjudication metadata",()=>{
+ const dataset=makeDataset();
+ const prompt=JSON.stringify(buildReviewerBatchMessages(dataset.cases));
+ assert.equal(prompt.includes("expected_decision"),false);
+ assert.equal(prompt.includes("expected_claim_assessments"),false);
+ assert.equal(prompt.includes("DO_NOT_SEND_THIS_LABEL"),false);
+ assert.equal(prompt.includes("adjudicator_count"),false);
+});
+test("runs exactly one Gemma inference after zero-price catalog preflight",async()=>{
+ const dataset=makeDataset();let inferenceCalls=0;let promptBody="";
+ const fetchImpl=async(url,options)=>{
+  if(url.endsWith("/models"))return okResponse({data:[makeModel()]});
+  inferenceCalls++;promptBody=options.body;
+  return okResponse({model:PRIMARY_REVIEWER_MODEL_ID,provider:"test-provider",usage:{prompt_tokens:1000,completion_tokens:1500,total_tokens:2500},choices:[{finish_reason:"stop",message:{content:JSON.stringify({reviews:modelReviews(dataset)})}}]});
+ };
+ const result=await runGemmaReviewerBenchmark({dataset,apiKey:"test-key",fetchImpl});
+ assert.equal(inferenceCalls,1);assert.equal(result.request_count,1);assert.equal(result.cases.length,10);
+ assert.equal(result.cases[0].actual_review.decision,"REJECT");assert.equal(result.cases[5].actual_review.decision,"PASS");
+ assert.equal(JSON.stringify(promptBody).includes("DO_NOT_SEND_THIS_LABEL"),false);
+ assert.equal(result.usage.total_tokens,2500);
+});
+test("quota failure makes one inference attempt and never retries",async()=>{
+ const dataset=makeDataset();let inferenceCalls=0;
+ const fetchImpl=async(url)=>{
+  if(url.endsWith("/models"))return okResponse({data:[makeModel()]});
+  inferenceCalls++;return {ok:false,status:429,text:async()=>'{"error":{"message":"free-models-per-day quota exhausted"}}'};
+ };
+ await assert.rejects(()=>runGemmaReviewerBenchmark({dataset,apiKey:"test-key",fetchImpl}),/HTTP 429/);
+ assert.equal(inferenceCalls,1);
+});
+test("preflight failure makes zero network requests",async()=>{
+ const dataset=makeDataset();dataset.cases[0].adjudication_status="provisional";let calls=0;
+ await assert.rejects(()=>runGemmaReviewerBenchmark({dataset,apiKey:"test-key",fetchImpl:async()=>{calls++;}}),/gold-labelled/);
+ assert.equal(calls,0);
+});
+test("refuses a non-zero-priced or non-JSON-capable model before inference",async()=>{
+ const dataset=makeDataset();let inferenceCalls=0;
+ const fetchImpl=async(url)=>{
+  if(url.endsWith("/models"))return okResponse({data:[{...makeModel(),pricing:{prompt:"0.1",completion:"0"}}]});
+  inferenceCalls++;return okResponse({});
+ };
+ await assert.rejects(()=>runGemmaReviewerBenchmark({dataset,apiKey:"test-key",fetchImpl}),/not zero-priced/);
+ assert.equal(inferenceCalls,0);
+});
+test("refuses identity mismatch without retry",async()=>{
+ const dataset=makeDataset();let inferenceCalls=0;
+ const fetchImpl=async(url)=>{
+  if(url.endsWith("/models"))return okResponse({data:[makeModel()]});
+  inferenceCalls++;return okResponse({model:"other/model:free",choices:[{message:{content:"{}"}}]});
+ };
+ await assert.rejects(()=>runGemmaReviewerBenchmark({dataset,apiKey:"test-key",fetchImpl}),/identity mismatch/);
+ assert.equal(inferenceCalls,1);
+});
+test("max token cap cannot be raised above the predeclared budget",async()=>{
+ const dataset=makeDataset();let calls=0;
+ await assert.rejects(()=>runGemmaReviewerBenchmark({dataset,apiKey:"test-key",maxTokens:GEMMA_BENCHMARK_MAX_TOKENS+1,fetchImpl:async()=>{calls++;}}),/maxTokens/);
+ assert.equal(calls,0);
+});
