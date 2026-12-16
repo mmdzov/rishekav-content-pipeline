@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
-import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions} from "./inference-policy.mjs";
+import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions,generationRepairRequestOptions} from "./inference-policy.mjs";
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "./inference-budget.mjs";
 import {evaluateReviewerDecision,isReviewerApproval,REVIEWER_CONTRACT_VERSION} from "./reviewer-contract.mjs";
 import {validateSingleImagePayload} from "./single-image-contract.mjs";
@@ -70,7 +70,7 @@ try{
  const repaired=await repairContent([
   {role:"system",content:"Repair the supplied model output into one syntactically valid JSON object. Preserve its intended meaning, all research claim IDs, source titles, URLs and mappings. Do not add facts, sources, claims or slide content. Return only the complete JSON object, with every string correctly escaped. Reader-facing carousel text must be fluent natural Persian; remove accidental Hindi, Hebrew, Cyrillic or other foreign-script contamination while preserving established English technical terms only when needed."},
   {role:"user",content:g.content}
- ],7000,{jsonMode:true});
+ ],7000,generationRepairRequestOptions(selectedModel.id));
  parsed=parseJson(repaired.content);
  console.log(JSON.stringify({event:"structured_output_repaired",model:repaired.model}));
 }
@@ -82,7 +82,7 @@ if(languageIssues.length){
  const corrected=await repairContent([
   {role:"system",content:"You are a professional Persian-language editor. Rewrite ONLY reader-facing text in the supplied JSON into fluent, idiomatic Persian. Remove accidental Hindi, Hebrew, Cyrillic, Chinese or other foreign-script contamination. Preserve meaning, argument, tone, slide count and structure. Do not change research claims, claim IDs, source titles, URLs, source mappings, counterpoints, limitations or confidence. Keep established English technical terms only when genuinely necessary. Return the entire valid JSON object and nothing else."},
   {role:"user",content:JSON.stringify(parsed)}
- ],7000,{jsonMode:true});
+ ],7000,generationRepairRequestOptions(selectedModel.id));
  parsed=parseJson(corrected.content);
  normalizeVisuals(parsed,({slide,type,reason})=>console.warn(JSON.stringify({event:"visual_normalized",slide,received_type:type,reason,action:"visual_removed_text_preserved"})));
 }
@@ -94,7 +94,7 @@ try{
  const structural=await repairContent([
   {role:"system",content:"Repair the supplied carousel JSON so it strictly satisfies the stated content schema. Return one complete valid JSON object only. Preserve all factual meaning, research claims, IDs, source titles, URLs, source mappings, counterpoints, limitations and confidence. Do not invent facts, sources, numbers or claims. The first slide must have type cover; every later slide must have type content. There must be 6–8 slides, each with a non-empty Persian title and body. Preserve existing reader-facing wording unless a field is missing or structurally invalid. Each visual must use only flow, metric, grid, network or numbered with 1–6 valid items; if a visual is malformed, remove that visual rather than inventing data. Ensure category and goal use one of the allowed values. Repair only schema defects."},
   {role:"user",content:JSON.stringify({validation_errors:contractError.message,post:parsed})}
- ],7000,{jsonMode:true});
+ ],7000,generationRepairRequestOptions(selectedModel.id));
  parsed=parseJson(structural.content);
  normalizeVisuals(parsed,({slide,type,reason})=>console.warn(JSON.stringify({event:"visual_normalized",slide,received_type:type,reason,action:"visual_removed_text_preserved"})));
  normalizeSlideTypes(parsed,details=>console.warn(JSON.stringify({event:"slide_type_normalized",...details,action:"position_based_schema_repair"})));
