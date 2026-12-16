@@ -1,8 +1,6 @@
 name: Rishekav daily content generation and QA
 
 on:
-  schedule:
-    - cron: '0 8 * * *'
   workflow_dispatch:
     inputs:
       topic:
@@ -53,7 +51,7 @@ jobs:
 
       - name: Skip generation while approved content is waiting
         if: ${{ steps.queue.outputs.has_candidate == 'true' }}
-        run: echo "An approved post is already waiting for publication; avoid building a backlog."
+        run: echo "An approved post is already waiting for publication; avoid creating a backlog."
 
       - name: Check for an unfinished render/QA candidate
         id: generation_guard
