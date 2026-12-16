@@ -1,0 +1,48 @@
+name: Verify Notion publication queue selection
+
+on:
+  push:
+    paths:
+      - "src/pick-publish-queue.mjs"
+      - ".github/workflows/queue-selector-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-queue-selector-smoke
+  cancel-in-progress: false
+
+jobs:
+  verify-queue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Validate selector syntax
+        run: node --check src/pick-publish-queue.mjs
+      - name: Query all Notion content pages and select eligible item
+        id: queue
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+        run: node src/pick-publish-queue.mjs
+      - name: Assert expected eligible item
+        env:
+          SELECTED_PAGE_ID: ${{ steps.queue.outputs.page_id }}
+          HAS_CANDIDATE: ${{ steps.queue.outputs.has_candidate }}
+          EXPECTED_PAGE_ID: "42e5db9b-2d46-8110-beba-c6de4d8bf958"
+        run: |
+          if [ "$HAS_CANDIDATE" != "true" ]; then
+            echo "Queue selector did not find an eligible page."
+            exit 1
+          fi
+          if [ "$SELECTED_PAGE_ID" != "$EXPECTED_PAGE_ID" ]; then
+            echo "Unexpected eligible page selected: $SELECTED_PAGE_ID"
+            exit 1
+          fi
+          echo "Queue selector correctly selected RSK-C-25."
