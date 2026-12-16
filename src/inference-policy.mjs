@@ -150,7 +150,7 @@ export function languageRepairRequestOptions(modelId) {
 export function languageRepairRetryRequestOptions(modelId) {
   const options = generationRepairRequestOptions(modelId);
   if (modelId === "nvidia/nemotron-3.5-lightning:free") {
-    return { ...options, reasoning: { max_tokens: 128 } };
+    return { ...options, reasoning: { max_tokens: 32 } };
   }
   return options;
 }
