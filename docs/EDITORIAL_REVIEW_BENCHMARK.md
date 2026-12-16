@@ -29,3 +29,19 @@ A structured, provisional case is stored at `fixtures/editorial-review/RSK-REAL-
 ### Gold-set admission rule
 
 Do not use this case in aggregate candidate scores until a second adjudicator independently confirms the decision, severity, and dimension scores. If adjudicators disagree, preserve both rationales and resolve the disagreement explicitly; do not silently average or overwrite labels.
+
+## Claim-level benchmark scorer (2026-12-16)
+
+The production reviewer contract is now versioned and requires one evidence-mapped assessment for every research claim. See `src/reviewer-contract.mjs` and the offline scorer `src/reviewer-benchmark.mjs`.
+
+The scorer measures claim accuracy, unsupported-claim recall, unsupported false acceptance, false PASS, decision accuracy, and assessment coverage against a human-labelled dataset. It makes no model/API calls. Run it with:
+
+```bash
+npm run benchmark:reviewer -- --input path/to/human-labelled-benchmark.json
+```
+
+This complements rather than replaces the eight-dimension editorial rubric above. The pilot threshold and the existing real-content candidate inventory are documented in [the Persian benchmark protocol](reviewer-benchmark-protocol.fa.md).
+
+**Current status:** no Gemma semantic benchmark has been run. RSK-REAL-001 remains provisional pending a second independent adjudicator. The four archived auto-generated Notion posts (RSK-C-32 through RSK-C-35) are candidate material only; their historical reviewer decisions are not gold labels and are not Gemma outputs. Do not populate expected labels from historical model decisions.
+
+No live inference is permitted until the human-labelled corpus is frozen and a one-shot request/token budget is recorded in advance.
