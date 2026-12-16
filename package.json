@@ -12,7 +12,8 @@
     "validate:single": "node src/validate-single-image.mjs",
     "render:auto": "node src/render-selected.mjs",
     "validate:auto": "node src/validate-selected.mjs",
-    "benchmark:reviewer": "node src/reviewer-benchmark.mjs"
+    "benchmark:reviewer": "node src/reviewer-benchmark.mjs",
+    "benchmark:reviewer:live": "node src/run-reviewer-benchmark.mjs"
   },
   "dependencies": {
     "@fontsource-variable/estedad": "5.3.0",
