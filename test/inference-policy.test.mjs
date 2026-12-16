@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS} from "../src/inference-policy.mjs";
+import {nextInferenceTokenBudget,unsupportedInferenceParameter,selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS} from "../src/inference-policy.mjs";
 
 test("timeouts and transient errors keep the current token budget",()=>{
  assert.equal(nextInferenceTokenBudget(4000,{errorName:"TimeoutError"}),4000);
@@ -31,16 +31,29 @@ test("never disables reasoning; falls back only for explicitly unsupported JSON 
 
 
 const approvedId=APPROVED_FREE_MODELS[0];
-test("selects only the explicitly approved, zero-priced text model",()=>{
+const model=(id,overrides={})=>({id,pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:32000,...overrides});
+test("selects only explicitly approved zero-priced text models in configured priority order",()=>{
  const catalog={data:[
-  {id:"openrouter/free",pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:100000},
-  {id:"nvidia/nemotron-3.5-lightning:free",pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:100000},
-  {id:approvedId,pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:32000}
+  model("openrouter/free"),
+  model("nvidia/nemotron-3.5-lightning:free",{context_length:1000000}),
+  model(approvedId)
  ]};
  assert.equal(selectApprovedFreeModel(catalog)?.id,approvedId);
+ assert.equal(selectApprovedFreeModel({data:catalog.data.slice(0,2)})?.id,"nvidia/nemotron-3.5-lightning:free");
+});
+test("explains each exact catalog rejection instead of returning an opaque null",()=>{
+ const diagnostics=inspectApprovedModelCatalog({data:[
+  model(approvedId,{pricing:{prompt:"0.000001",completion:"0"}}),
+  model("nvidia/nemotron-3.5-lightning:free",{architecture:{input_modalities:["image"],output_modalities:["text"]}})
+ ]});
+ assert.equal(diagnostics[0].eligible,false);
+ assert.deepEqual(diagnostics[0].failures,["prompt_zero"]);
+ assert.equal(diagnostics[1].eligible,false);
+ assert.deepEqual(diagnostics[1].failures,["text_input"]);
+ assert.equal(inspectApprovedModelCatalog({data:[]})[0].failures.includes("listed"),true);
 });
 test("fails closed when the approved model is missing, paid, multimodal-only or too small",()=>{
- const base={id:approvedId,pricing:{prompt:"0",completion:"0"},architecture:{input_modalities:["text"],output_modalities:["text"]},context_length:32000};
+ const base=model(approvedId);
  assert.equal(selectApprovedFreeModel({data:[]}),null);
  assert.equal(selectApprovedFreeModel({data:[{...base,pricing:{prompt:"0.000001",completion:"0"}}]}),null);
  assert.equal(selectApprovedFreeModel({data:[{...base,architecture:{input_modalities:["image"],output_modalities:["text"]}}]}),null);

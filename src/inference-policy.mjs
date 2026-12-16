@@ -1,5 +1,9 @@
+// Explicit, ordered generation allowlist. Muse Ember remains preferred when
+// its exact free endpoint is advertised; Nemotron 3.5 Lightning is the
+// independently verified free text-generation fallback.
 export const APPROVED_FREE_MODELS = Object.freeze([
-  "meta/muse-ember-1.1:free"
+  "meta/muse-ember-1.1:free",
+  "nvidia/nemotron-3.5-lightning:free"
 ]);
 
 export const PRIMARY_REVIEWER_MODEL_ID = "google/gemma-4-26b-a4b-it:free";
@@ -9,20 +13,37 @@ export const APPROVED_REVIEWER_MODELS = Object.freeze([
   "nvidia/nemotron-3.5-lightning:free"
 ]);
 
-export function selectApprovedFreeModel(catalog, allowlist = APPROVED_FREE_MODELS) {
-  const allowed = new Set(allowlist);
+export function inspectApprovedModelCatalog(catalog, allowlist = APPROVED_FREE_MODELS, { minContextLength = 16000 } = {}) {
   const models = Array.isArray(catalog?.data) ? catalog.data : [];
-  const candidates = models.filter(model => {
-    if (!allowed.has(model?.id)) return false;
-    if (!String(model.id).endsWith(":free")) return false;
-    if (Number(model.pricing?.prompt) !== 0 || Number(model.pricing?.completion) !== 0) return false;
-    const input = model.architecture?.input_modalities || [];
-    const output = model.architecture?.output_modalities || [];
-    if (!input.includes("text") || !output.includes("text")) return false;
-    if (Number(model.context_length || 0) < 16000) return false;
-    return true;
+  return allowlist.map(id => {
+    const model = models.find(candidate => candidate?.id === id) || null;
+    const input = model?.architecture?.input_modalities || [];
+    const output = model?.architecture?.output_modalities || [];
+    const checks = {
+      listed: Boolean(model),
+      free_variant: id.endsWith(":free"),
+      prompt_zero: model ? Number(model.pricing?.prompt) === 0 : false,
+      completion_zero: model ? Number(model.pricing?.completion) === 0 : false,
+      text_input: input.includes("text"),
+      text_output: output.includes("text"),
+      context_sufficient: model ? Number(model.context_length || 0) >= minContextLength : false
+    };
+    const failures = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
+    return {
+      id,
+      eligible: failures.length === 0,
+      context_length: model?.context_length ?? null,
+      checks,
+      failures
+    };
   });
-  return candidates[0] || null;
+}
+
+export function selectApprovedFreeModel(catalog, allowlist = APPROVED_FREE_MODELS) {
+  const diagnostics = inspectApprovedModelCatalog(catalog, allowlist);
+  const selected = diagnostics.find(item => item.eligible);
+  if (!selected) return null;
+  return catalog.data.find(model => model?.id === selected.id) || null;
 }
 
 export function nextInferenceTokenBudget(current,details={}){
