@@ -5,12 +5,16 @@ import {resolveAcademicAbstract,shouldTryAcademicFallback,isLikelyInterstitialPa
 import {selectApprovedFreeModel,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID} from "./inference-policy.mjs";
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "./inference-budget.mjs";
 import {evaluateReviewerDecision,isReviewerApproval,REVIEWER_CONTRACT_VERSION} from "./reviewer-contract.mjs";
+import {validateSingleImagePayload} from "./single-image-contract.mjs";
+import {buildSingleImagePayload} from "./single-image-generation.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 const inferenceBudget=createInferenceBudget();
 let contentRepairUsed=false;
 if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
 const arg=n=>{let i=process.argv.indexOf(n);return i<0?"":process.argv[i+1]||""};
+const requestedFormat=arg("--format")||"carousel";
+if(!["carousel","single_image"].includes(requestedFormat))throw Error("Unsupported format; use carousel or single_image.");
 async function req(url,init={},label="API",timeoutMs=30000){let r;try{r=await fetch(url,{...init,signal:AbortSignal.timeout(timeoutMs)})}catch(e){if(e?.name==="TimeoutError"){const x=Error(label+" timed out after "+timeoutMs+"ms");x.name="TimeoutError";x.cause=e;throw x}throw e}let t=await r.text(),d;try{d=JSON.parse(t)}catch{const e=Error(label+" returned non-JSON HTTP "+r.status);e.status=r.status;e.retryAfter=r.headers.get("retry-after");throw e}if(!r.ok){const e=Error(label+" HTTP "+r.status+": "+String(d.error?.message||d.message||"").slice(0,200));e.status=r.status;e.retryAfter=r.headers.get("retry-after");e.metadata=d.error?.metadata||{};e.rateLimit={limit:r.headers.get("x-ratelimit-limit"),remaining:r.headers.get("x-ratelimit-remaining"),reset:r.headers.get("x-ratelimit-reset")};throw e}return d}
 async function notion(method,path,body){return req("https://api.notion.com/v1"+path,{method,headers:{Authorization:"Bearer "+nt,"Notion-Version":NV,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined},"Notion "+method+" "+path,45000)}
 console.log(JSON.stringify({event:"stage_start",stage:"openrouter_catalog"}));
@@ -49,7 +53,7 @@ const recent=(q.results||[]).map(p=>Object.values(p.properties||{}).find(x=>x.ty
 const system=`You are Rishekav's Persian research editor. Create deep, original, non-generic educational carousel content. Brand identity is a modern analytical academy: serious and deep but accessible to a general audience; analytical and argument-led; decisive without arrogance; bold and challenging without sensationalism; philosophical without obscurity. Every post must deliver concrete value by explaining a concept, revealing a mechanism, correcting a misconception, or providing a usable framework. Separate facts, hypotheses, interpretations and opinions; calibrate certainty to evidence; expose meaningful counter-explanations and limitations. Avoid clickbait, exaggerated certainty, generic motivation, empty provocation, recycled hooks and clichés. Build a coherent argument: the cover states a precise tension or question; every slide adds a distinct reasoning step; the sequence moves from problem to mechanism to evidence/counterpoint to defensible conclusion. One central idea per slide, concise natural Persian, no duplicated explanations or filler. Visuals must clarify a real mechanism, comparison or relationship; never decorate or invent metrics. Never invent statistics, quotations, authors, studies, citations or URLs. Distinguish evidence from interpretation; include competing explanations and limitations. All reader-facing text (title, caption, slide titles, slide bodies, eyebrows and visual labels) MUST be fluent natural Persian. English is allowed only for established technical terms; never insert Hindi, Hebrew, Cyrillic, Chinese or other foreign-script words. Do not mix scripts. Avoid medical diagnosis/treatment and political persuasion. Output ONLY JSON: title,category,goal,caption,slides,research. category one of ${categories.join("|")}; goal one of ${goals.join("|")}. slides 6–8; first {type:"cover",title,body,eyebrow?}, others {type:"content",title,body,eyebrow?,visual?}. Only use optional visual types flow,metric,grid,network,numbered. If uncertain, omit visual entirely. Never invent visual types or fields. flow/metric/grid: items is 1–6 objects with optional value,title,label,detail strings. network: items is 1–6 such objects and result is a string. numbered: items is 1–6 strings. Do not output chart, timeline, quote, image, comparison, or any other type. caption <=2200 chars with CTA. research: claims:[{id,claim,importance}],sources:[{title,url,claims_supported:["C1"]}],counterpoints:[...],limitations:[...],confidence:"high|medium|low",research_summary. Supply 5–6 genuine, directly relevant HTTPS sources from academic, university, government or professional sources; at least three must be academic, university, government or professional primary sources. Each source title must be the exact published article/report title, never a generic topic label such as “Habits and Behavior”. Prefer stable DOI links, official institution pages, or article records with machine-readable metadata. Do not cite generic landing pages when a specific publication exists. No fabricated URLs or unsupported numbers.`;
 const topic=arg("--topic");
 console.log(JSON.stringify({event:"stage_start",stage:"content_generation"}));
-const g=await infer([{role:"system",content:system},{role:"user",content:JSON.stringify({task:"Create one original evidence-led Rishekav carousel.",topic:topic||null,recent_titles:recent,audience:"Persian-speaking adults",voice:"analytical, decisive, bold, deep, non-cliché"})}],12000,{jsonMode:true,stage:"content_generation"});
+const g=await infer([{role:"system",content:system},{role:"user",content:JSON.stringify({task:"Create one original evidence-led Rishekav post. The internal research outline remains a 6–8-slide argument so every claim can be independently reviewed; the requested final format is "+requestedFormat+".",format:requestedFormat,topic:topic||null,recent_titles:recent,audience:"Persian-speaking adults",voice:"analytical, decisive, bold, deep, non-cliché"})}],12000,{jsonMode:true,stage:"content_generation"});
 console.log(JSON.stringify({event:"stage_complete",stage:"content_generation",model:g.model}));
 let parsed;
 try{
@@ -205,7 +209,7 @@ try{
 const passed=isReviewerApproval(v);
 console.log(JSON.stringify({event:"editorial_review_result",decision:v.decision,passed,model:rv.model,summary:v.summary,issues:v.issues}));
 const postId="RSK-AUTO-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
-const payload={postId,title:p.title,caption:p.caption,slides:p.slides};
+const payload=requestedFormat==="single_image"?validateSingleImagePayload(buildSingleImagePayload({postId,post:p})):({postId,title:p.title,caption:p.caption,slides:p.slides});
 const out=arg("--out")||"/tmp/rishekav-generated-post.json";await fs.writeFile(out,JSON.stringify(payload,null,2)+"\n");
 const reviewAudit={postId,title:p.title,reviewerContractVersion:REVIEWER_CONTRACT_VERSION,decision:v.decision,passed,summary:v.summary,claimAssessments:v.claim_assessments,issues:v.issues,reviewModel:rv.model,generationModel:g.model,inferenceBudget:inferenceBudgetSnapshot(inferenceBudget),generationUsage:g.usage||{},reviewerUsage:rv.usage||{},verifiedSources:ev.map(source=>({title:source.title,url:source.url,evidenceType:source.evidence_type||"publisher_page",evidenceOrigin:source.evidence_origin||null,claimsSupported:source.claims_supported||[]})),createdAt:new Date().toISOString()};
 await fs.writeFile("/tmp/rishekav-review.json",JSON.stringify(reviewAudit,null,2)+"\n");
@@ -215,7 +219,7 @@ const props={
  "وضعیت":{status:{name:passed?"در حال تولید":"نیازمند بازنگری"}},
  "وضعیت انتشار":{select:{name:passed?"آماده":"نیازمند بررسی"}},
  "ستون محتوایی":{select:{name:p.category}},
- "قالب":{select:{name:"اسلایدی"}},
+ "قالب":{select:{name:requestedFormat==="single_image"?"تک‌تصویری":"اسلایدی"}},
  "هدف محتوا":{select:{name:p.goal}},
  "اولویت":{select:{name:"بالا"}},
  "یادداشت کوتاه":{rich_text:rich("OpenRouter="+g.model+"; reviewer="+rv.model+"; decision="+v.decision+". "+String(v.summary||"")+" Issues: "+v.issues.map(x=>"["+x.severity+"] "+x.description).join(" | ").slice(0,700))}
