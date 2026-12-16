@@ -66,6 +66,8 @@ test("combined JSON, Persian, structural, evidence and reviewer recovery stays i
   for (const [stage, tokens] of requests) reserveInferenceRequest(budget, tokens, stage);
   assert.equal(budget.requests, 9);
   assert.equal(budget.requestedTokens, 51500);
-  assert.throws(() => reserveInferenceRequest(budget, 501, "unexpected_extra_repair"), /requested-token budget exhausted/);
   assert.throws(() => reserveInferenceRequest(budget, 1, "tenth_request"), /request budget exhausted/);
+  const tokenBound = createInferenceBudget({ maxRequests: 10 });
+  for (const [stage, tokens] of requests) reserveInferenceRequest(tokenBound, tokens, stage);
+  assert.throws(() => reserveInferenceRequest(tokenBound, 501, "unexpected_extra_repair"), /requested-token budget exhausted/);
 });
