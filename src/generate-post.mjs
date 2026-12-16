@@ -70,7 +70,8 @@ try{
  const repaired=await infer([
   {role:"system",content:"Repair the supplied model output into one syntactically valid JSON object. Preserve its intended meaning, all research claim IDs, source titles, URLs and mappings. Do not add facts, sources, claims or slide content. Return only the complete JSON object, with every string correctly escaped. Reader-facing carousel text must be fluent natural Persian; remove accidental Hindi, Hebrew, Cyrillic or other foreign-script contamination while preserving established English technical terms only when needed."},
   {role:"user",content:g.content}
- ],7000,{...generationRepairRequestOptions(selectedModel.id),stage:"structured_output_repair"});
+ ],12000,{...generationRepairRequestOptions(selectedModel.id),stage:"structured_output_repair"});
+ if(repaired.finishReason==="length")throw Error("Structured JSON repair response was truncated at max_tokens; refusing to parse incomplete output.");
  parsed=parseJson(repaired.content);
  console.log(JSON.stringify({event:"structured_output_repaired",model:repaired.model}));
 }
