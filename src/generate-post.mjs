@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,getUnexpectedScriptFields,applyLanguageRepair,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,discoverAcademicEvidence,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
-import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions,generationRepairRequestOptions,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "./inference-policy.mjs";
+import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions,generationRepairRequestOptions,structuralRepairRequestOptions,STRUCTURAL_REPAIR_MAX_TOKENS,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "./inference-policy.mjs";
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "./inference-budget.mjs";
 import {evaluateReviewerDecision,isReviewerApproval,REVIEWER_CONTRACT_VERSION} from "./reviewer-contract.mjs";
 import {validateSingleImagePayload} from "./single-image-contract.mjs";
@@ -46,7 +46,7 @@ async function infer(messages,max_tokens,{jsonMode=false,model=selectedModel,tim
   const choice=d.choices?.[0],content=extractAssistantText(d);
   if(!content){const e=Error("OpenRouter returned no assistant text (finish_reason="+(choice?.finish_reason||"missing")+", generation_id="+(d.id||"unknown")+")");e.name="EmptyModelResponse";console.error(JSON.stringify({event:"openrouter_empty_response",stage,budget:inferenceBudgetSnapshot(inferenceBudget),model:d.model||null,provider:d.provider||null,generation_id:d.id||null,finish_reason:choice?.finish_reason||null,completion_tokens:usage.completion_tokens??null,...usageDiagnostics(usage)}));throw e;}
   console.log(JSON.stringify({event:"stage_complete",stage:"openrouter_inference",budget:inferenceBudgetSnapshot(inferenceBudget),model:d.model,provider:d.provider||null,finish_reason:choice?.finish_reason||null,generation_id:d.id||null,usage:{prompt_tokens:usage.prompt_tokens??null,completion_tokens:usage.completion_tokens??null,total_tokens:usage.total_tokens??null,...usageDiagnostics(usage)}}));
-  return {content,model:d.model,usage};
+  return {content,model:d.model,usage,finishReason:choice?.finish_reason||null};
  }catch(e){const classification=classifyInferenceFailure(e);console.error(JSON.stringify({event:"openrouter_failure",stage,budget:inferenceBudgetSnapshot(inferenceBudget),error_name:e.name||null,status:e.status||null,classification,retry_attempts:0,message:String(e.message||"").slice(0,240)}));throw e;}
 }
 async function repairContent(kind,messages,maxTokens,options={}){
@@ -116,7 +116,8 @@ try{
  const structural=await repairContent("structural_repair",[
   {role:"system",content:"Repair the supplied carousel JSON so it strictly satisfies the stated content schema. Return one complete valid JSON object only. Preserve all factual meaning, research claims, IDs, source titles, URLs, source mappings, counterpoints, limitations and confidence. Do not invent facts, sources, numbers or claims. The first slide must have type cover; every later slide must have type content. There must be 6–12 slides, each with a non-empty Persian title and body. Preserve existing reader-facing wording unless a field is missing or structurally invalid. Each visual must use only flow, metric, grid, network or numbered with 1–6 valid items; if a visual is malformed, remove that visual rather than inventing data. Ensure category and goal use one of the allowed values. Repair only schema defects."},
   {role:"user",content:JSON.stringify({validation_errors:contractError.message,post:parsed})}
- ],7000,generationRepairRequestOptions(selectedModel.id));
+ ],STRUCTURAL_REPAIR_MAX_TOKENS,structuralRepairRequestOptions(selectedModel.id));
+ if(structural.finishReason==="length")throw Error("Structural repair response was truncated at max_tokens; refusing to parse incomplete JSON.");
  parsed=parseJson(structural.content);
  normalizeVisuals(parsed,({slide,type,reason})=>console.warn(JSON.stringify({event:"visual_normalized",slide,received_type:type,reason,action:"visual_removed_text_preserved"})));
  normalizeSlideTypes(parsed,details=>console.warn(JSON.stringify({event:"slide_type_normalized",...details,action:"position_based_schema_repair"})));
