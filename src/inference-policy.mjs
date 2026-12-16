@@ -111,3 +111,14 @@ export function generationRequestOptions(modelId) {
   }
   return { jsonMode: true, reasoning: { effort: "low" } };
 }
+
+
+// Repair requests need visible output too: cap reasoning more tightly than
+// initial generation so the complete corrected JSON can fit in the response.
+export function generationRepairRequestOptions(modelId) {
+  const options = generationRequestOptions(modelId);
+  if (modelId === "nvidia/nemotron-3.5-lightning:free") {
+    return { ...options, reasoning: { max_tokens: 1024 } };
+  }
+  return options;
+}
