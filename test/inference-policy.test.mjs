@@ -153,3 +153,10 @@ test("generator imports every language-repair policy it invokes", async()=>{
  assert.ok(imported.has("languageRepairRequestOptions"),"first language repair policy must be imported");
  assert.ok(imported.has("languageRepairRetryRequestOptions"),"language repair retry policy must be imported");
 });
+
+
+test("structured JSON repair reserves 12k tokens and rejects truncated output before parsing", async()=>{
+ const source=await readFile(new URL("../src/generate-post.mjs",import.meta.url),"utf8");
+ assert.match(source,/\],12000,\{\.\.\.generationRepairRequestOptions\(selectedModel\.id\),stage:"structured_output_repair"\}\);/);
+ assert.match(source,/if\(repaired\.finishReason==="length"\)throw Error\("Structured JSON repair response was truncated/);
+});
