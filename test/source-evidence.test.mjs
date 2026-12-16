@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {resolveAcademicAbstract,shouldTryAcademicFallback,titleMatch,isLikelyInterstitialPage} from "../src/source-evidence.mjs";
+import {resolveAcademicAbstract,discoverAcademicEvidence,shouldTryAcademicFallback,titleMatch,isLikelyInterstitialPage} from "../src/source-evidence.mjs";
 
 const title="Motivated closing of the mind: Seizing and freezing";
 const abstractText="Researchers often seek certainty when making judgments under uncertainty. This study examines psychological mechanisms behind that process in detail across several experimental conditions. The findings indicate that people may rapidly commit to an initial interpretation and subsequently resist information that challenges it. The authors discuss implications for decision making, motivated reasoning, information processing, and individual differences across social and cognitive contexts. These results should be interpreted within the limits of the study design and its sampled populations.";
@@ -120,4 +120,41 @@ test("uses OpenAlex title search when Crossref has no sufficiently close title",
   assert.equal(calls,2);
   assert.equal(result.evidence_origin,"OpenAlex title search with strict title/DOI validation");
  }finally{globalThis.fetch=original;}
+});
+
+
+test("discovers DOI-backed academic abstracts from English claim search terms",async()=>{
+ const original=globalThis.fetch;const calls=[];
+ globalThis.fetch=async(url)=>{
+  const parsed=new URL(String(url));calls.push(parsed);
+  assert.equal(parsed.hostname,"api.openalex.org");
+  assert.equal(parsed.searchParams.get("select"),"id,doi,title,abstract_inverted_index");
+  const query=parsed.searchParams.get("search");
+  const expertise=query.includes("expertise");
+  const title=expertise?"Expertise and learning in complex tasks":"Organizational adaptation and strategic capabilities";
+  const body=expertise
+   ?"expertise learning complex tasks performance training evidence research findings mechanisms and individual differences across varied conditions with limitations. ".repeat(4)
+   :"organizational adaptation strategic capabilities routines management firms evidence and changing environments with limitations. ".repeat(4);
+  return response({results:[{doi:"https://doi.org/10.1234/"+(expertise?"expertise":"strategy"),title,abstract_inverted_index:invertedIndex(body)}]});
+ };
+ try{
+  const result=await discoverAcademicEvidence([
+   {id:"C1",claim:"یادگیری",search_terms:["expertise learning complex tasks"]},
+   {id:"C2",claim:"سازمان",search_terms:["organizational adaptation strategic capabilities"]}
+  ]);
+  assert.equal(calls.length,2);
+  assert.equal(result.length,2);
+  assert.ok(result.every(item=>item.evidence_type==="academic_abstract"&&item.url.startsWith("https://doi.org/")));
+  assert.deepEqual(result.map(item=>item.claims_supported[0]),["C1","C2"]);
+ }finally{globalThis.fetch=original;}
+});
+
+test("does not invent evidence when OpenAlex results lack DOI or substantive abstracts",async()=>{
+ const original=globalThis.fetch;
+ globalThis.fetch=async()=>response({results:[
+  {title:"Relevant title",abstract_inverted_index:invertedIndex(abstractText)},
+  {doi:"https://doi.org/10.1234/thin",title:"Relevant title",abstract_inverted_index:invertedIndex("too short")}
+ ]});
+ try{assert.deepEqual(await discoverAcademicEvidence([{id:"C1",search_terms:["motivated reasoning"]}]),[]);}
+ finally{globalThis.fetch=original;}
 });

@@ -132,6 +132,50 @@ async function searchOpenAlex(source){
  }
  return null;
 }
+
+export async function discoverAcademicEvidence(claims){
+ const discovered=new Map();
+ for(const claim of (Array.isArray(claims)?claims:[]).slice(0,8)){
+  const terms=Array.isArray(claim.search_terms)?claim.search_terms.filter(x=>typeof x==="string"&&x.trim()).slice(0,5):[];
+  const query=terms.join(" ")||String(claim.claim||"");
+  if(!query.trim()||!claim.id)continue;
+  const url=new URL("https://api.openalex.org/works");
+  url.searchParams.set("search",query);
+  url.searchParams.set("per-page","10");
+  url.searchParams.set("select","id,doi,title,abstract_inverted_index");
+  const response=await json(url.toString(),"OpenAlex claim discovery");
+  const queryTokens=tokens(query);
+  const candidates=(response.results||[]).map(work=>{
+   const doi=validDoi(work.doi);
+   const abstract=reconstruct(work.abstract_inverted_index);
+   const evidenceTokens=tokens(String(work.title||"")+" "+abstract);
+   let overlap=0;
+   for(const token of queryTokens)if(evidenceTokens.has(token))overlap++;
+   return {work,doi,abstract,overlap,recall:overlap/(queryTokens.size||1)};
+  }).filter(item=>item.doi&&item.abstract.length>=250&&item.overlap>=Math.max(2,Math.ceil(queryTokens.size*.18)))
+   .sort((a,b)=>b.recall-a.recall);
+  let accepted=0;
+  for(const candidate of candidates){
+   const key=candidate.doi;
+   const existing=discovered.get(key);
+   if(existing){if(!existing.claims_supported.includes(claim.id))existing.claims_supported.push(claim.id);continue;}
+   discovered.set(key,{
+    title:candidate.work.title,
+    url:"https://doi.org/"+candidate.doi,
+    status:200,
+    evidence_type:"academic_abstract",
+    evidence_origin:"OpenAlex claim-keyword discovery; DOI and abstract present; claim-term overlap "+candidate.overlap+"/"+queryTokens.size,
+    excerpt:"[Academic abstract only; discovered by claim-keyword search. Matched publication title: "+candidate.work.title+"; DOI: "+candidate.doi+"] "+candidate.abstract.slice(0,1800),
+    claims_supported:[claim.id]
+   });
+   accepted++;
+   if(accepted>=2||discovered.size>=8)break;
+  }
+  if(discovered.size>=8)break;
+ }
+ return [...discovered.values()];
+}
+
 export async function resolveAcademicAbstract(source){
  if(!source||typeof source.title!=="string"||!source.title.trim())return null;
  let crossrefError=null;
