@@ -218,3 +218,16 @@ test("fails closed when targeted language repair omits, duplicates or contaminat
   {path:"slides[2].title",text:"عنوان پاک"}
  ]),/unexpected field path/);
 });
+
+
+test("builds one consistent ID-based contract for first and retry language repairs",async()=>{
+ const {buildLanguageRepairMessages}=await import("../src/language-repair.mjs");
+ for(const retry of [false,true]){
+  const messages=buildLanguageRepairMessages([{path:"slides[2].body",text:"متن آلوده"},{path:"slides[4].visual.items[1].label",text:"برچسب آلوده"}],{retry});
+  assert.match(messages[0].content,/top-level replacements array/);
+  assert.match(messages[0].content,/exactly id and text/);
+  const payload=JSON.parse(messages[1].content);
+  assert.deepEqual(payload.fields,[{id:"F1",text:"متن آلوده"},{id:"F2",text:"برچسب آلوده"}]);
+  assert.equal("path" in payload.fields[0],false);
+ }
+});
