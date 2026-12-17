@@ -6,7 +6,7 @@ const VERDICTS=new Set(["supported","not_supported"]);
 export function validateReviewerResponse(review,{claimIds=[],slideCount=8,sources=[]}={}){
  if(!review||typeof review!=="object"||Array.isArray(review))throw Error("Reviewer contract: response must be an object.");
  if(!Array.isArray(claimIds)||claimIds.length===0||claimIds.some(id=>typeof id!=="string"||!id.trim())||new Set(claimIds).size!==claimIds.length)throw Error("Reviewer contract: invalid claim ID context.");
- if(!Number.isInteger(slideCount)||slideCount<1||slideCount>8)throw Error("Reviewer contract: invalid slide count context.");
+ if(!Number.isInteger(slideCount)||slideCount<1||slideCount>12)throw Error("Reviewer contract: invalid slide count context.");
  if(!Array.isArray(sources)||sources.length<1)throw Error("Reviewer contract: verified source context is required.");
  if(!["PASS","REJECT"].includes(review.decision))throw Error("Reviewer contract: decision must be PASS or REJECT.");
  if(typeof review.summary!=="string"||review.summary.trim().length<12||review.summary.length>2000)throw Error("Reviewer contract: summary must contain 12–2000 characters.");
@@ -69,4 +69,4 @@ export function isReviewerApproval(review){
  return review?.decision==="PASS"&&Array.isArray(review.claim_assessments)&&review.claim_assessments.length>0&&review.claim_assessments.every(item=>item.verdict==="supported")&&!review.issues.some(issue=>issue.severity==="critical"||issue.severity==="major");
 }
 
-export const REVIEWER_CONTRACT_VERSION="2.1.0";
+export const REVIEWER_CONTRACT_VERSION="2.2.0";
