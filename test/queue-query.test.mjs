@@ -15,12 +15,21 @@ test("generation query prefilters states, supported formats, and unpublished ide
   assert.deepEqual(filter.and[4], { property: "لینک انتشار", url: { is_empty: true } });
 });
 
-test("publisher query prefilters approved, ready, unpublished records", () => {
-  const filter = buildPublishQueueFilter();
+test("publisher query prefilters approved, ready, unpublished, and due records", () => {
+  const now = new Date("2026-12-17T16:00:00.000Z");
+  const filter = buildPublishQueueFilter(now);
   assert.deepEqual(filter, { and: [
     { property: "وضعیت", status: { equals: "آماده انتشار" } },
     { property: "وضعیت انتشار", select: { equals: "آماده" } },
     { property: "شناسه رسانه", rich_text: { is_empty: true } },
-    { property: "لینک انتشار", url: { is_empty: true } }
+    { property: "لینک انتشار", url: { is_empty: true } },
+    { or: [
+      { property: "تاریخ انتشار", date: { is_empty: true } },
+      { property: "تاریخ انتشار", date: { on_or_before: "2026-12-17T16:00:00.000Z" } }
+    ]}
   ]});
+});
+
+test("publisher query rejects an invalid current time", () => {
+  assert.throws(() => buildPublishQueueFilter("not-a-date"), /valid current time/);
 });

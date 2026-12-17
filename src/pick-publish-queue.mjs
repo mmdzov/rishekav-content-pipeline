@@ -17,7 +17,7 @@ async function queryPotentialCandidates() {
     const body = {
       page_size: 100,
       sorts: [{ timestamp: "created_time", direction: "ascending" }],
-      filter: buildPublishQueueFilter()
+      filter: buildPublishQueueFilter(new Date())
     };
     if (cursor) body.start_cursor = cursor;
     const response = await fetch(`https://api.notion.com/v1/data_sources/${dataSourceId}/query`, {
