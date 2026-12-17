@@ -33,6 +33,15 @@ function modelReviews(dataset){
  }));
 }
 
+test("benchmark preflight accepts the full 6-12 slide carousel range and rejects out-of-range posts",()=>{
+ const dataset=makeDataset();
+ dataset.cases[0].post.slides=Array.from({length:12},(_,i)=>({title:"Slide "+(i+1)}));
+ assert.equal(validateGoldBenchmarkDataset(dataset).posts,8);
+ const tooShort=makeDataset();tooShort.cases[0].post.slides=Array.from({length:5},(_,i)=>({title:"Slide "+(i+1)}));
+ assert.throws(()=>validateGoldBenchmarkDataset(tooShort),/missing its research claims or slides/);
+ const tooLong=makeDataset();tooLong.cases[0].post.slides=Array.from({length:13},(_,i)=>({title:"Slide "+(i+1)}));
+ assert.throws(()=>validateGoldBenchmarkDataset(tooLong),/missing its research claims or slides/);
+});
 test("preflight requires gold adjudication, minimum size, and mapped source excerpts",()=>{
  const dataset=makeDataset();
  assert.deepEqual(validateGoldBenchmarkDataset(dataset),{posts:8,claims:32,unsupported_claims:5});
