@@ -91,15 +91,24 @@ const runAcceptedTransaction = ({ patchRaw, secondReview = secondReviewRaw(), va
   });
   const parsedPatches = parseContentPatchResponse(raw, plan.targets);
   const patched = applyBoundedContentPatch(original, parsedPatches, plan.targets);
-  if (validation) {
-    validate(patched);
-    validatePersianLanguage(patched);
+  let deterministicValidationPassed = true;
+  try {
+    if (validation) {
+      validate(patched);
+      validatePersianLanguage(patched);
+    } else {
+      const invalidPost = structuredClone(patched);
+      invalidPost.slides[1].body = "Это кириллический текст с посторонней письменностью.";
+      validate(invalidPost);
+    }
+  } catch {
+    deterministicValidationPassed = false;
   }
   const checkedSecondReview = secondReview ? validateReview(secondReview, patched) : null;
   const outcome = decideRepairTransaction({
     patchParsed: true,
     patchApplied: true,
-    deterministicValidationPassed: validation,
+    deterministicValidationPassed,
     secondReview: checkedSecondReview,
     expectedClaimIds: claims(original)
   });
