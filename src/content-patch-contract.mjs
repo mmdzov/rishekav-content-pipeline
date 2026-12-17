@@ -114,7 +114,7 @@ export function buildSlideRepairContext(post, targetSlideIndex) {
     body: slide?.body ?? ""
   }));
   return {
-    thesis: post.thesis ?? post.goal ?? post.title,
+    thesis: post.thesis ?? post.title,
     postTitle: post.title,
     targetSlideIndex,
     targetSlide: structuredClone(slideSummary[targetSlideIndex]),
