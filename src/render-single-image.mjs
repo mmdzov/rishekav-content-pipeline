@@ -146,6 +146,8 @@ try {
       headlineOverflow: headline.scrollWidth > headline.clientWidth + 3 || h.left < c.left - 2 || h.right > c.right + 2,
       bodyOverflow: body.scrollWidth > body.clientWidth + 3 || (body.offsetHeight > 0 && b.bottom > f.top - 8),
       visualOverflow: visual.scrollWidth > visual.clientWidth + 3 || (visual.offsetHeight > 0 && v.bottom > f.top - 8),
+      visualChildOverflow: [...visual.querySelectorAll("*")].some(el => el.scrollWidth > el.clientWidth + 3),
+      visualTooSmall: ["comparison", "timeline", "flow", "cause_effect"].includes(visual.dataset.visualType) && v.height < 120,
       footerOverflow: footer.scrollWidth > footer.clientWidth + 3,
       footerMissing: f.height < 30,
       footerOutsideCanvas: f.bottom > canvas.getBoundingClientRect().bottom - 4
