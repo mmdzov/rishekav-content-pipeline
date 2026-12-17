@@ -3,11 +3,11 @@ const PATCHABLE_TEXT_FIELDS = new Set(["title", "body", "eyebrow", "caption", "r
 
 function parseTargetPath(path) {
   if (typeof path !== "string" || !path.trim()) throw new Error("Patch target must be a non-empty path.");
-  if (!/^[A-Za-z][A-Za-z0-9_]*(?:\\[\\d+\\]|\\.[A-Za-z][A-Za-z0-9_]*)*$/.test(path)) {
+  if (!/^[A-Za-z][A-Za-z0-9_]*(?:\[[0-9]+\]|\.[A-Za-z][A-Za-z0-9_]*)*$/.test(path)) {
     throw new Error("Patch target contains an unsupported path segment.");
   }
   const parts = [];
-  const tokens = /[A-Za-z][A-Za-z0-9_]*|\\[(\\d+)\\]/g;
+  const tokens = /[A-Za-z][A-Za-z0-9_]*|\[([0-9]+)\]/g;
   for (const match of path.matchAll(tokens)) {
     const key = match[1] === undefined ? match[0] : Number(match[1]);
     if (typeof key === "string" && FORBIDDEN_KEYS.has(key)) throw new Error("Patch target contains a forbidden property.");
@@ -62,10 +62,7 @@ export function applyBoundedContentPatch(post, patches, authorizedTargets) {
   return next;
 }
 
-/**
- * Build a narrative repair packet. It preserves the full ordered slide sequence
- * and includes research mappings so a local edit can be checked against its evidence.
- */
+/** Build full narrative and research context for one slide repair target. */
 export function buildSlideRepairContext(post, targetSlideIndex) {
   if (!post || typeof post !== "object" || !Array.isArray(post.slides)) throw new Error("Slide repair context requires a post with slides.");
   if (!Number.isInteger(targetSlideIndex) || targetSlideIndex < 0 || targetSlideIndex >= post.slides.length) {
