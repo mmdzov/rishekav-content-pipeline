@@ -48,14 +48,14 @@ test("rejects duplicate targets, empty values, missing paths, and non-text field
     { target: "slides[2].body", value: "دوم" }
   ], ["slides[2].body"]), /duplicate/);
   assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].body", value: " " }], ["slides[2].body"]), /non-empty/);
-  assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].missing", value: "متن" }], ["slides[2].missing"]), /does not exist/);
+  assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].missing", value: "متن" }], ["slides[2].missing"]), /approved reader-facing text field/);
   assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].type", value: "متن" }], ["slides[2].type"]), /approved reader-facing text field/);
 });
 
 test("rejects unsafe path syntax and prototype traversal", () => {
   const post = fixture();
   assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].__proto__.polluted", value: "x" }], ["slides[2].__proto__.polluted"]), /unsupported|forbidden/);
-  assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].body.extra", value: "x" }], ["slides[2].body.extra"]), /does not exist/);
+  assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].body.extra", value: "x" }], ["slides[2].body.extra"]), /approved reader-facing text field/);
 });
 
 test("builds repair context with thesis, target, neighbors, and the complete ordered sequence", () => {
