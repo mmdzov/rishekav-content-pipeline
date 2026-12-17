@@ -28,8 +28,9 @@ test("patch changes only its authorized leaf and preserves all unaffected conten
     ["slides[2].body"]
   );
   assert.equal(next.slides[2].body, "پیامد اصلاح‌شده با حفظ پیوند استدلال");
-  next.slides[2].body = before.slides[2].body;
-  assert.deepEqual(next, before);
+  const unaffectedProjection = structuredClone(next);
+  unaffectedProjection.slides[2].body = before.slides[2].body;
+  assert.deepEqual(unaffectedProjection, before);
   assert.deepEqual(post, before);
 });
 
