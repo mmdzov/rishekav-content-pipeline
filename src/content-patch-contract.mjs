@@ -1,4 +1,5 @@
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
+const PATCHABLE_TEXT_FIELDS = new Set(["title", "body", "eyebrow", "caption", "research_summary"]);
 
 function parseTargetPath(path) {
   if (typeof path !== "string" || !path.trim()) {
@@ -77,7 +78,11 @@ export function applyBoundedContentPatch(post, patches, authorizedTargets) {
       throw new Error("Patch replacement must be a non-empty string: " + target);
     }
     seen.add(target);
-    return { target, value, parts: parseTargetPath(target) };
+    const parts = parseTargetPath(target);
+    if (!PATCHABLE_TEXT_FIELDS.has(parts[parts.length - 1])) {
+      throw new Error("Patch target is not an approved reader-facing text field: " + target);
+    }
+    return { target, value, parts };
   });
 
   const next = structuredClone(post);
