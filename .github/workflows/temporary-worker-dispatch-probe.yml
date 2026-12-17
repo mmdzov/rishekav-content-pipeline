@@ -1,0 +1,16 @@
+name: Temporary Worker dispatch permission probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  permission-probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Confirm dispatch only
+        run: |
+          echo "Worker GitHub Actions dispatch permission verified."
+          echo "This workflow does not checkout, modify files, access secrets, or publish content."
