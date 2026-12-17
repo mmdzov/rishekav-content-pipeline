@@ -50,7 +50,7 @@ jobs:
           if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
             throw new Error("PAGE_ID must be a valid UUID.");
           }
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `page_id=${id}\\nhas_candidate=true\\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `page_id=${id}\nhas_candidate=true\n`);
           NODE
 
       - name: Resolve selected page
