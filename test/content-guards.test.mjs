@@ -152,32 +152,54 @@ test("rejects empty research claims rather than counting them as evidence",()=>{
  assert.throws(()=>validate(p),/non-empty string/);
 });
 
-test("builds a single-image payload from the reviewed carousel argument",async()=>{
+test("builds a single-image payload only from an independent image brief",async()=>{
  const {buildSingleImagePayload}=await import("../src/single-image-generation.mjs");
  const {validateSingleImagePayload}=await import("../src/single-image-contract.mjs");
- const source={title:"عنوان اصلی پست",caption:"این کپشن برای یک محتوای آموزشی معتبر است و بیش از سی نویسه دارد.",slides:[
-  {type:"cover",title:"چرا رشد همیشه نشانه موفقیت نیست؟",body:"گاهی رشد فروش، فشار نقدینگی را بیشتر می‌کند.",eyebrow:"اقتصاد کسب‌وکار"},
-  ...Array.from({length:4},(_,i)=>({type:"content",title:"نکته "+i,body:"متن پشتیبان"})),
-  {type:"content",title:"نتیجه نهایی",body:"جمع‌بندی"}
- ]};
- const payload=buildSingleImagePayload({postId:"RSK-TEST-IMAGE",post:source});
+ const post={title:"عنوان اصلی پست",caption:"این کپشن برای یک محتوای آموزشی معتبر است و بیش از سی نویسه دارد."};
+ const image={
+  headline:"چرا رشد همیشه نشانه موفقیت نیست؟",
+  body:"گاهی افزایش فروش، پول کافی برای پرداخت هزینه‌های فردا باقی نمی‌گذارد.",
+  altText:"تصویر مستقل درباره تفاوت رشد فروش و توان پرداخت هزینه‌های جاری.",
+  visual:{type:"statement",kicker:"یک تمایز مهم",emphasis:"فروش بیشتر، تضمین نقدینگی نیست"},
+  designBrief:{
+   independent:true,
+   concept:"رشد فروش می‌تواند هم‌زمان فشار نقدینگی ایجاد کند.",
+   takeaway:"فروش بیشتر همیشه به معنی توان پرداخت بیشتر نیست.",
+   visualMechanism:"تفاوت میان ثبت فروش و زمان واقعی ورود پول به حساب نشان داده شود.",
+   layout:"یک مسیر دوشاخه، فروش ثبت‌شده را از پول وصول‌شده جدا کند.",
+   essentialText:"فروش ثبت‌شده ≠ پول وصول‌شده"
+  }
+ };
+ const payload=buildSingleImagePayload({postId:"RSK-TEST-IMAGE",post,image});
  assert.equal(payload.format,"single_image");
- assert.equal(payload.image.headline,source.slides[0].title);
- assert.equal(payload.image.body,source.slides[0].body);
- assert.equal(payload.image.visual.emphasis,source.slides.at(-1).title);
+ assert.equal(payload.image.headline,image.headline);
+ assert.equal(payload.image.designBrief.concept,image.designBrief.concept);
  assert.equal(validateSingleImagePayload(payload),payload);
 });
-test("truncates long single-image copy within the renderer contract",async()=>{
+test("refuses to derive a single-image payload from carousel slides",async()=>{
  const {buildSingleImagePayload}=await import("../src/single-image-generation.mjs");
- const source={title:"عنوان اصلی پست",caption:"این کپشن برای یک محتوای آموزشی معتبر است و بیش از سی نویسه دارد.",slides:[
-  {type:"cover",title:"چرا رشد همیشه نشانه موفقیت نیست؟",body:"واژه ".repeat(120)},
-  ...Array.from({length:5},(_,i)=>({type:"content",title:"نکته "+i,body:"متن"}))
- ]};
- const payload=buildSingleImagePayload({postId:"RSK-TEST-IMAGE",post:source});
+ const post={title:"عنوان اصلی پست",caption:"این کپشن برای یک محتوای آموزشی معتبر است و بیش از سی نویسه دارد.",slides:[{title:"عنوان اسلاید اول",body:"متن اسلاید اول"}]};
+ assert.throws(()=>buildSingleImagePayload({postId:"RSK-TEST-IMAGE",post}),/independently authored image payload/);
+});
+test("truncates long independently authored single-image copy within the renderer contract",async()=>{
+ const {buildSingleImagePayload}=await import("../src/single-image-generation.mjs");
+ const image={
+  headline:"عنوان مستقل برای تصویر تک‌قابی",
+  body:"واژه ".repeat(120),
+  altText:"توصیف تصویر مستقل برای دسترس‌پذیری.",
+  visual:{type:"statement",kicker:"نکته",emphasis:"یک پیام مستقل"},
+  designBrief:{
+   independent:true,concept:"یک مفهوم مستقل و روشن برای تصویر.",
+   takeaway:"مخاطب باید یک نکته روشن را به خاطر بسپارد.",
+   visualMechanism:"رابطه میان دو مفهوم به شکل دیداری نشان داده می‌شود.",
+   layout:"دو بخش تصویری با یک ارتباط روشن در مرکز قاب.",
+   essentialText:"پیام اصلی"
+  }
+ };
+ const payload=buildSingleImagePayload({postId:"RSK-TEST-IMAGE",post:{title:"عنوان اصلی پست",caption:"این کپشن برای یک محتوای آموزشی معتبر است و بیش از سی نویسه دارد."},image});
  assert.ok(payload.image.body.length<=420);
  assert.ok(!payload.image.body.endsWith(" "));
 });
-
 test("maps opaque language-repair IDs back to exact expected field paths",()=>{
  const targets=[{path:"slides[0].body",text:"آلوده"},{path:"slides[3].body",text:"آلوده دوم"}];
  assert.deepEqual(mapLanguageRepairIds([{id:"F1",text:"متن پاک اول"},{id:"F2",text:"متن پاک دوم"}],targets),[
