@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       page_id:
-        description: "Optional exact Notion page ID; leave empty to select the oldest pending ChatGPT-generated carousel"
+        description: "Optional exact Notion page ID; leave empty to select the oldest pending ChatGPT-generated post (carousel or single image)"
         type: string
         required: false
 
@@ -47,7 +47,7 @@ jobs:
           echo "page_id=$PAGE_ID" >> "$GITHUB_OUTPUT"
           echo "has_candidate=true" >> "$GITHUB_OUTPUT"
 
-      - name: Select oldest pending ChatGPT-generated carousel
+      - name: Select oldest pending ChatGPT-generated post (carousel or single image)
         id: queue
         if: ${{ steps.manual.outputs.has_candidate != 'true' }}
         env:
