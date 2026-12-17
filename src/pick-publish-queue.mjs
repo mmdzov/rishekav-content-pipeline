@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import { selectOldestPublishCandidate } from "./publish-queue.mjs";
+import { buildPublishQueueFilter } from "./publish-queue-query.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const dataSourceId = process.env.NOTION_CONTENT_DATA_SOURCE_ID?.trim() || "42d5db9b-2d46-811a-9b6f-000bcab45cd1";
@@ -16,12 +17,7 @@ async function queryPotentialCandidates() {
     const body = {
       page_size: 100,
       sorts: [{ timestamp: "created_time", direction: "ascending" }],
-      filter: {
-        and: [
-          { property: "وضعیت", status: { equals: "آماده انتشار" } },
-          { property: "وضعیت انتشار", select: { equals: "آماده" } }
-        ]
-      }
+      filter: buildPublishQueueFilter()
     };
     if (cursor) body.start_cursor = cursor;
     const response = await fetch(`https://api.notion.com/v1/data_sources/${dataSourceId}/query`, {

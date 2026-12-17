@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import { isGenerationCandidate, selectGenerationBatch } from "./generation-queue.mjs";
+import { buildGenerationQueueFilter } from "./generation-queue-query.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const dataSourceId = process.env.NOTION_CONTENT_DATA_SOURCE_ID?.trim() || "42d5db9b-2d46-811a-9b6f-000bcab45cd1";
@@ -40,12 +41,7 @@ async function queryCandidates() {
     const body = {
       page_size: 100,
       sorts: [{ timestamp: "created_time", direction: "ascending" }],
-      filter: {
-        and: [
-          { property: "وضعیت", status: { equals: "در حال تولید" } },
-          { property: "وضعیت انتشار", select: { equals: "آماده" } }
-        ]
-      }
+      filter: buildGenerationQueueFilter()
     };
     if (cursor) body.start_cursor = cursor;
     const data = await notion(`/data_sources/${dataSourceId}/query`, {
