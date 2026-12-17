@@ -10,6 +10,7 @@ import {buildSingleImagePayload} from "./single-image-generation.mjs";
 import {resolveGenerationDisposition} from "./generation-mode.mjs";
 import {createContentRepairAllowance,reserveContentRepairAllowance} from "./content-repair-policy.mjs";
 import {buildLanguageRepairMessages,LANGUAGE_REPAIR_MAX_TOKENS} from "./language-repair.mjs";
+import {summarizeLanguageRepairResponse} from "./language-repair-diagnostics.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
 const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
 const inferenceBudget=createInferenceBudget();
@@ -97,11 +98,27 @@ if(languageFields.length){
   }
  }
  for(const field of failedFields){
-  const retried=await infer(buildLanguageRepairMessages([field],{retry:true}),LANGUAGE_REPAIR_MAX_TOKENS,{...languageRepairRetryRequestOptions(selectedModel.id),timeoutMs:120000,stage:"persian_language_repair_retry"});
-  if(retried.finishReason==="length")throw Error("Retried single-field Persian repair was truncated at max_tokens: "+field.path);
-  const correction=parseJson(retried.content);
-  const mapped=mapLanguageRepairIds(correction.replacements,[field]);
-  replacementsByPath.set(field.path,mapped[0].text);
+  let retried;
+  try{
+   retried=await infer(buildLanguageRepairMessages([field],{retry:true}),LANGUAGE_REPAIR_MAX_TOKENS,{...languageRepairRetryRequestOptions(selectedModel.id),timeoutMs:120000,stage:"persian_language_repair_retry"});
+   if(retried.finishReason==="length")throw Error("Retried single-field Persian repair was truncated at max_tokens.");
+   const correction=parseJson(retried.content);
+   const mapped=mapLanguageRepairIds(correction.replacements,[field]);
+   replacementsByPath.set(field.path,mapped[0].text);
+  }catch(error){
+   console.error(JSON.stringify({
+    event:"persian_language_repair_retry_failed",
+    field:field.path,
+    model:retried?.model||selectedModel.id,
+    finish_reason:retried?.finishReason||null,
+    response_shape:retried?summarizeLanguageRepairResponse(retried.content):null,
+    completion_tokens:retried?.usage?.completion_tokens??null,
+    error_name:error.name||"Error",
+    error:String(error.message||error).slice(0,180),
+    action:"fail_closed_no_candidate"
+   }));
+   throw Error("Persian language repair retry failed for "+field.path+": "+String(error.message||error).slice(0,160));
+  }
  }
  const replacements=languageFields.map(field=>({path:field.path,text:replacementsByPath.get(field.path)}));
  applyLanguageRepair(parsed,replacements);
