@@ -128,18 +128,36 @@ validatePersianLanguage(parsed);
 try{
  validate(parsed);
 }catch(contractError){
- console.warn(JSON.stringify({event:"content_contract_failure",model:g.model,message:String(contractError.message||contractError).slice(0,1000),action:"single_structural_repair_attempt"}));
- const structural=await repairContent("structural_repair",[
-  {role:"system",content:"Repair the supplied carousel JSON so it strictly satisfies the stated content schema. Return one complete valid JSON object only. Preserve all factual meaning, research claims, IDs, source titles, URLs, source mappings, counterpoints, limitations and confidence. Do not invent facts, sources, numbers or claims. The first slide must have type cover; every later slide must have type content. There must be 6–12 slides, each with a non-empty Persian title and body. Preserve existing reader-facing wording unless a field is missing or structurally invalid. Each visual must use only flow, metric, grid, network or numbered with 1–6 valid items; if a visual is malformed, remove that visual rather than inventing data. Ensure category and goal use one of the allowed values. Repair only schema defects."},
-  {role:"user",content:JSON.stringify({validation_errors:contractError.message,post:parsed})}
- ],STRUCTURAL_REPAIR_MAX_TOKENS,structuralRepairRequestOptions(selectedModel.id));
- if(structural.finishReason==="length")throw Error("Structural repair response was truncated at max_tokens; refusing to parse incomplete JSON.");
- parsed=parseJson(structural.content);
- normalizeVisuals(parsed,({slide,type,reason})=>console.warn(JSON.stringify({event:"visual_normalized",slide,received_type:type,reason,action:"visual_removed_text_preserved"})));
- normalizeSlideTypes(parsed,details=>console.warn(JSON.stringify({event:"slide_type_normalized",...details,action:"position_based_schema_repair"})));
- validatePersianLanguage(parsed);
- validate(parsed);
- console.log(JSON.stringify({event:"content_contract_repaired",model:structural.model}));
+ const message=String(contractError.message||contractError);
+ console.warn(JSON.stringify({event:"content_contract_failure",model:g.model,message:message.slice(0,1000),action:message.includes("Invalid research counterpoints")?"targeted_counterpoints_repair":"single_structural_repair_attempt"}));
+ if(message.includes("Invalid research counterpoints")){
+  const value=parsed?.research?.counterpoints;
+  const shape=Array.isArray(value)?"array":value===null?"null":typeof value;
+  console.warn(JSON.stringify({event:"research_counterpoints_shape",type:shape,count:Array.isArray(value)?value.length:null,invalid_items:Array.isArray(value)?value.filter(item=>typeof item!=="string").length:null}));
+  const repaired=await repairContent("counterpoints_repair",[
+   {role:"system",content:"Repair ONLY the research.counterpoints field into a JSON object with exactly one key: counterpoints. Its value must be an array of concise non-empty strings. Preserve the meaning of the supplied counterpoints; if the supplied value is a single string, convert it to a one-item array; if it is an array, retain valid string entries and convert each non-string entry into a concise faithful string. Do not add new claims, facts, sources, limitations, or slide content. Return only valid JSON."},
+   {role:"user",content:JSON.stringify({counterpoints:value})}
+  ],2000,generationRepairRequestOptions(selectedModel.id));
+  if(repaired.finishReason==="length")throw Error("Counterpoints repair response was truncated at max_tokens; refusing to parse incomplete JSON.");
+  const correction=parseJson(repaired.content);
+  if(!correction||!Array.isArray(correction.counterpoints)||correction.counterpoints.some(item=>typeof item!=="string"||!item.trim()))throw Error("Counterpoints repair did not return a non-empty string array.");
+  parsed.research.counterpoints=correction.counterpoints;
+  validatePersianLanguage(parsed);
+  validate(parsed);
+  console.log(JSON.stringify({event:"counterpoints_repair_complete",model:repaired.model,count:correction.counterpoints.length,requested_tokens:2000}));
+ }else{
+  const structural=await repairContent("structural_repair",[
+   {role:"system",content:"Repair the supplied carousel JSON so it strictly satisfies the stated content schema. Return one complete valid JSON object only. Preserve all factual meaning, research claims, IDs, source titles, URLs, source mappings, counterpoints, limitations and confidence. Do not invent facts, sources, numbers or claims. The first slide must have type cover; every later slide must have type content. There must be 6–12 slides, each with a non-empty Persian title and body. Preserve existing reader-facing wording unless a field is missing or structurally invalid. Each visual must use only flow, metric, grid, network or numbered with 1–6 valid items; if a visual is malformed, remove that visual rather than inventing data. Ensure category and goal use one of the allowed values. Repair only schema defects."},
+   {role:"user",content:JSON.stringify({validation_errors:contractError.message,post:parsed})}
+  ],STRUCTURAL_REPAIR_MAX_TOKENS,structuralRepairRequestOptions(selectedModel.id));
+  if(structural.finishReason==="length")throw Error("Structural repair response was truncated at max_tokens; refusing to parse incomplete JSON.");
+  parsed=parseJson(structural.content);
+  normalizeVisuals(parsed,({slide,type,reason})=>console.warn(JSON.stringify({event:"visual_normalized",slide,received_type:type,reason,action:"visual_removed_text_preserved"})));
+  normalizeSlideTypes(parsed,details=>console.warn(JSON.stringify({event:"slide_type_normalized",...details,action:"position_based_schema_repair"})));
+  validatePersianLanguage(parsed);
+  validate(parsed);
+  console.log(JSON.stringify({event:"content_contract_repaired",model:structural.model}));
+ }
 }
 const p=validate(parsed);
 async function evidence(s){
