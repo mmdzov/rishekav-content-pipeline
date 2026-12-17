@@ -1,5 +1,5 @@
 import fs from "node:fs/promises";
-import { selectGenerationBatch } from "./generation-queue.mjs";
+import { isGenerationCandidate, selectGenerationBatch } from "./generation-queue.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const dataSourceId = process.env.NOTION_CONTENT_DATA_SOURCE_ID?.trim() || "42d5db9b-2d46-811a-9b6f-000bcab45cd1";
@@ -61,9 +61,13 @@ async function queryCandidates() {
 
 const rows = await queryCandidates();
 const eligiblePages = [];
+const seen = new Set();
 for (const row of rows) {
+  if (!row?.id || seen.has(row.id)) continue;
+  seen.add(row.id);
   const page = await notion(`/pages/${row.id}`);
-  eligiblePages.push(page);
+  if (isGenerationCandidate(page)) eligiblePages.push(page);
+  if (eligiblePages.length === batchLimit) break;
 }
 const pageIds = selectGenerationBatch(eligiblePages, batchLimit);
 const matrix = pageIds.length
