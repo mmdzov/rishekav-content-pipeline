@@ -77,6 +77,19 @@ test("detects foreign scripts in standalone single-image copy and design brief",
  applyLanguageRepair(p,[{path:"image.visual.emphasis",text:"تأکید فارسی اصلاح‌شده"}]);
  assert.deepEqual(findUnexpectedScripts(p),[]);
 });
+test("scans nested infographic labels and details for foreign scripts",()=>{
+ const p={title:"عنوان معتبر",caption:"کپشن فارسی معتبر",image:{
+  headline:"عنوان فارسی",
+  altText:"توصیف فارسی تصویر",
+  designBrief:{independent:true,concept:"مفهوم فارسی",takeaway:"نتیجه فارسی",visualMechanism:"سازوکار فارسی",layout:"چیدمان فارسی",essentialText:"متن فارسی"},
+  visual:{type:"cause_effect",cause:{title:"علت فارسی",detail:"شرح علت ע آلوده"},effect:{title:"پیامد فارسی",detail:"شرح پیامد فارسی"},mechanism:"توضیح سازوکار فارسی"}
+ }};
+ assert.deepEqual(findUnexpectedScripts(p).map(x=>x.path),["image.visual.cause.detail"]);
+ const fields=getUnexpectedScriptFields(p);
+ assert.deepEqual(fields.map(x=>x.path),["image.visual.cause.detail"]);
+ applyLanguageRepair(p,[{path:"image.visual.cause.detail",text:"شرح علت فارسی اصلاح‌شده"}]);
+ assert.deepEqual(findUnexpectedScripts(p),[]);
+});
 test("allows established English technical terms in Persian copy",()=>{
  const p=structuredClone(post);
  p.title="تحلیل سیستم و Just Culture در سازمان";
