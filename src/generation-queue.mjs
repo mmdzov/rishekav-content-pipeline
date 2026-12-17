@@ -25,3 +25,19 @@ export function isGenerationCandidate(page) {
     && !mediaId
     && !permalink;
 }
+
+export function selectGenerationBatch(pages, limit = 5) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 5) {
+    throw new RangeError("Generation batch limit must be an integer between 1 and 5.");
+  }
+  const selected = [];
+  const seen = new Set();
+  for (const page of pages ?? []) {
+    const id = String(page?.id ?? "").trim();
+    if (!id || seen.has(id) || !isGenerationCandidate(page)) continue;
+    seen.add(id);
+    selected.push(id);
+    if (selected.length === limit) break;
+  }
+  return selected;
+}
