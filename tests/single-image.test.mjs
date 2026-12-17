@@ -48,6 +48,57 @@ test("validates metric visual", () => {
   payload.image.visual = { type: "metric", value: "۳۲٪", label: "نمونه شاخص", context: "زمینه اختیاری" };
   assert.equal(singleImageVisualType(validateSingleImagePayload(payload)), "metric");
 });
+test("validates a two-sided comparison visual", () => {
+  const payload = structuredClone(valid);
+  payload.image.visual = {
+    type: "comparison",
+    right: { label: "فروش ثبت‌شده", detail: "مبلغی که در حساب‌ها به‌عنوان فروش ثبت شده است." },
+    left: { label: "پول وصول‌شده", detail: "مبلغی که مشتری واقعاً به حساب واریز کرده است." },
+    takeaway: "برای پرداخت هزینه‌ها، پول وصول‌شده اهمیت دارد."
+  };
+  assert.equal(singleImageVisualType(validateSingleImagePayload(payload)), "comparison");
+});
+test("validates a short timeline with 2–4 distinct steps", () => {
+  const payload = structuredClone(valid);
+  payload.image.visual = {
+    type: "timeline",
+    items: [
+      { title: "ثبت سفارش", detail: "مشتری سفارش خود را ثبت می‌کند." },
+      { title: "ارسال کالا", detail: "فروشنده کالا را برای مشتری می‌فرستد." },
+      { title: "دریافت پول", detail: "وجه سفارش به حساب فروشنده می‌رسد." }
+    ],
+    result: "زمان ثبت سفارش و دریافت پول می‌تواند متفاوت باشد."
+  };
+  assert.equal(singleImageVisualType(validateSingleImagePayload(payload)), "timeline");
+});
+test("validates a process flow visual", () => {
+  const payload = structuredClone(valid);
+  payload.image.visual = {
+    type: "flow",
+    items: [
+      { title: "مشاهده", detail: "اطلاعات اولیه را جمع‌آوری کن." },
+      { title: "مقایسه", detail: "گزینه‌ها را با معیار یکسان بسنج." },
+      { title: "تصمیم", detail: "بر اساس شواهد انتخاب کن." }
+    ],
+    outcome: "تصمیم را با معیار روشن و شواهد بگیر."
+  };
+  assert.equal(singleImageVisualType(validateSingleImagePayload(payload)), "flow");
+});
+test("validates a cause-and-effect visual", () => {
+  const payload = structuredClone(valid);
+  payload.image.visual = {
+    type: "cause_effect",
+    cause: { title: "وصول دیرهنگام", detail: "مشتری دیرتر از موعد پول را پرداخت می‌کند." },
+    effect: { title: "کمبود نقدینگی", detail: "کسب‌وکار برای پرداخت هزینه‌های جاری پول کافی ندارد." },
+    mechanism: "زمان ورود پول از زمان سررسید هزینه‌ها عقب می‌ماند."
+  };
+  assert.equal(singleImageVisualType(validateSingleImagePayload(payload)), "cause_effect");
+});
+test("rejects timeline payloads with too few steps", () => {
+  const payload = structuredClone(valid);
+  payload.image.visual = { type: "timeline", items: [{ title: "شروع", detail: "مرحله نخست اتفاق می‌افتد." }] };
+  assert.throws(() => validateSingleImagePayload(payload), /timeline visual requires 2–4 steps/);
+});
 test("rejects foreign scripts in single-image reader-facing copy", () => {
   const payload = structuredClone(valid); payload.image.headline = "متن آلوده कलंक";
   assert.throws(() => validateSingleImagePayload(payload), /foreign scripts/);
