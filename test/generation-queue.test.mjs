@@ -17,6 +17,10 @@ test("accepts a fresh ChatGPT-generated carousel awaiting technical rendering", 
   assert.equal(isGenerationCandidate(page()), true);
 });
 
+test("accepts a fresh ChatGPT-generated single-image post awaiting technical rendering", () => {
+  assert.equal(isGenerationCandidate(page({ "قالب": { select: { name: "تک‌تصویری" } } })), true);
+});
+
 test("rejects content that has not entered direct generation", () => {
   assert.equal(isGenerationCandidate(page({ "وضعیت": { status: { name: "ایده" } } })), false);
 });
@@ -25,8 +29,9 @@ test("rejects content not marked ready for the publication queue", () => {
   assert.equal(isGenerationCandidate(page({ "وضعیت انتشار": { select: { name: "نیازمند بررسی" } } })), false);
 });
 
-test("rejects non-carousel formats from this first direct path", () => {
-  assert.equal(isGenerationCandidate(page({ "قالب": { select: { name: "تک‌تصویری" } } })), false);
+test("rejects unsupported formats", () => {
+  assert.equal(isGenerationCandidate(page({ "قالب": { select: { name: "استوری" } } })), false);
+  assert.equal(isGenerationCandidate(page({ "قالب": { select: { name: "نامعتبر" } } })), false);
 });
 
 test("rejects already published or ambiguous records", () => {

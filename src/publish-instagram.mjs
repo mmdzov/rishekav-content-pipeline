@@ -4,6 +4,7 @@ import { validateCarouselPayload } from "./content-guards.mjs";
 import { findExactPublishedPost, reconcileWithPolling } from "./windsor-publish-reconciliation.mjs";
 import { extractContentId } from "./metrics-queue-reconcile.mjs";
 import { buildInstagramPublishAction } from "./instagram-publish-plan.mjs";
+import { isPublicationDue } from "./publication-schedule.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const windsorKey = process.env.WINDSOR_API_KEY?.trim();
@@ -197,6 +198,9 @@ try {
   }
   if (publishStatus !== "آماده") {
     throw new Error(`Publish lock rejected: expected "آماده", found "${publishStatus || "missing"}". Never reset this automatically.`);
+  }
+  if (!isPublicationDue(page)) {
+    throw new Error("Planned publication time is in the future or invalid; refusing early publication.");
   }
   const existingMediaId = page.properties?.["شناسه رسانه"]?.rich_text
     ?.map((part) => part.plain_text ?? part.text?.content ?? "").join("").trim() ?? "";

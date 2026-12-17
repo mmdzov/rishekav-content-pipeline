@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { isPublicationDue } from "./publication-schedule.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const dataSourceId = process.env.NOTION_CONTENT_DATA_SOURCE_ID?.trim() || "42d5db9b-2d46-811a-9b6f-000bcab45cd1";
@@ -103,7 +104,7 @@ const candidates = pages.filter(page => {
   const publication = propertyValue(properties["وضعیت انتشار"]);
   const mediaId = propertyValue(properties["شناسه رسانه"]);
   const permalink = propertyValue(properties["لینک انتشار"]);
-  return editorial === "آماده انتشار" && publication === "آماده" && !mediaId && !permalink;
+  return editorial === "آماده انتشار" && publication === "آماده" && !mediaId && !permalink && isPublicationDue(page);
 });
 
 if (candidates.length === 0) {
