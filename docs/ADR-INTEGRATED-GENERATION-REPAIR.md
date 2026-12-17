@@ -123,3 +123,17 @@ The reviewer must also return an explicit repair target set limited to existing 
 - A patch cannot modify claims, sources, source mappings, counterpoints, limitations, slide order, visual payloads, or metadata.
 - Second-review rejection and exhausted budget stop candidate creation without a third attempt.
 - No patch request is sent unless both patch and second-review budget are pre-reserved.
+
+
+## Budget preflight implementation foundation
+
+Added `inspectInferencePlanCapacity(budget, plan)` as a pure preflight helper. It checks the combined request count and requested-token total for a multi-stage phase without mutating or consuming the live budget. Individual inference calls continue to reserve their own request immediately before dispatch.
+
+Offline tests cover:
+- a patch + independent second-review plan that fits;
+- request-count exhaustion;
+- requested-token exhaustion;
+- malformed plans;
+- proof that preflight itself does not mutate budget counters.
+
+This is only the reservation primitive. Production repair is still not wired: the caller must invoke preflight before dispatching the first patch request, and the reviewer schema/prompt must first provide typed repairability and exact targets. The current 9-request/52,000-token limits remain unchanged.
