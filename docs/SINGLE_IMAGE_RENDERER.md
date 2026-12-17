@@ -10,7 +10,10 @@ This is an isolated first implementation of the Rishekav single-image format. It
 - Required metadata: `postId`, `title`, `caption`, `image.headline`, `image.altText`, and `image.designBrief`.
 - `designBrief` must explicitly set `independent: true` and define `concept`, `takeaway`, `visualMechanism`, `layout`, and `essentialText`.
 - Single-image content must be authored as a standalone composition. The builder rejects missing independent image content; it never extracts or condenses carousel slides.
-- Supported visual treatments: `statement`, `quote`, and `metric`.
+- The visual object is mandatory. Select a visual structure that matches the idea; do not force a chart, metric, or causal claim when the evidence does not support it.
+- Supported visual treatments: `statement`, `quote`, `metric`, `comparison`, `timeline`, `flow`, and `cause_effect`.
+- Structured visuals are real information layouts, not decorative cards: comparison uses two opposing panels; timeline shows 2–4 ordered events; flow shows 2–4 process steps; cause_effect connects a stated cause to an effect through an explicit mechanism.
+- The renderer uses Persian-first typography, a restrained ink/stone/terracotta palette, and fixed 1080×1350 output. QA rejects clipping, overflow, missing fonts, and structural visuals that render too small.
 - Reader-facing text is inserted with DOM `textContent`, not HTML interpolation.
 
 ## Run locally
