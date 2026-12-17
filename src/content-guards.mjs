@@ -30,6 +30,27 @@ export function parseJson(input){
 
 export function validFreeModel(id,set){return typeof id==="string"&&set instanceof Set&&set.has(id);}
 
+function singleImageTextRefs(post){
+ const image=post?.singleImage??post?.image;
+ if(!image||typeof image!=="object")return [];
+ const root=post?.singleImage?"singleImage":"image";
+ const refs=[];
+ const add=(path,parent,key)=>{
+  const value=parent?.[key];
+  if(typeof value==="string")refs.push({path,value,parent,key});
+ };
+ for(const key of ["headline","body","eyebrow","altText"])add(root+"."+key,image,key);
+ const brief=image.designBrief;
+ for(const key of ["concept","takeaway","visualMechanism","layout","essentialText"])add(root+".designBrief."+key,brief,key);
+ const visual=image.visual;
+ for(const key of ["kicker","emphasis","quote","attribution","value","label","context"])add(root+".visual."+key,visual,key);
+ for(const [i,item] of (Array.isArray(visual?.items)?visual.items:[]).entries()){
+  if(item&&typeof item==="object")for(const key of ["title","label","detail","value"])add(root+".visual.items["+i+"]."+key,item,key);
+  else if(typeof item==="string")refs.push({path:root+".visual.items["+i+"]",value:item,parent:visual.items,key:i});
+ }
+ return refs;
+}
+
 export function findUnexpectedScripts(post){
  const fields=[];
  const add=(path,value)=>{
@@ -47,6 +68,7 @@ export function findUnexpectedScripts(post){
   add("slides["+i+"].visual.result",slide?.visual?.result);
   add("slides["+i+"].visual.label",slide?.visual?.label);
  }
+ for(const ref of singleImageTextRefs(post))add(ref.path,ref.value);
  return fields;
 }
 export function getUnexpectedScriptFields(post){
@@ -65,6 +87,7 @@ export function getUnexpectedScriptFields(post){
   add("slides["+i+"].visual.result",slide?.visual,"result");
   add("slides["+i+"].visual.label",slide?.visual,"label");
  }
+ refs.push(...singleImageTextRefs(post));
  const paths=new Set(findUnexpectedScripts(post).map(issue=>issue.path));
  return refs.filter(ref=>paths.has(ref.path)).map(({path,value})=>({path,text:value}));
 }
@@ -112,6 +135,7 @@ export function applyLanguageRepair(post,replacements){
   add("slides["+i+"].visual.result",slide?.visual,"result");
   add("slides["+i+"].visual.label",slide?.visual,"label");
  }
+ refs.push(...singleImageTextRefs(post));
  const byPath=new Map(replacements.map(item=>[item.path,item.text]));
  for(const ref of refs)if(byPath.has(ref.path))ref.parent[ref.key]=byPath.get(ref.path);
  const remaining=findUnexpectedScripts(post);

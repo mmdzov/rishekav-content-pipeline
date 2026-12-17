@@ -6,28 +6,25 @@ function truncateAtWord(value, max) {
   return (boundary > max * 0.65 ? clipped.slice(0, boundary) : clipped).trimEnd() + "…";
 }
 
-export function buildSingleImagePayload({ postId, post }) {
-  if (!post || !Array.isArray(post.slides) || post.slides.length < 6 || post.slides.length > 8) {
-    throw new Error("Single-image generation requires the complete reviewed 6–8-slide argument.");
+export function buildSingleImagePayload({ postId, post, image }) {
+  if (!post || typeof post !== "object" || Array.isArray(post)) {
+    throw new Error("Single-image generation requires post metadata.");
   }
-  const cover = post.slides[0];
-  const conclusion = post.slides.at(-1);
-  const headline = String(cover?.title ?? "").trim();
-  const body = truncateAtWord(cover?.body ?? "", 420);
-  const eyebrow = truncateAtWord(cover?.eyebrow ?? "", 80);
-  const emphasis = truncateAtWord(conclusion?.title ?? "", 120);
-  const image = {
-    headline,
-    body,
-    altText: truncateAtWord([headline, body, emphasis].filter(Boolean).join(" — "), 1000),
-    visual: { type: "statement", kicker: "نکتهٔ محوری", emphasis }
+  if (!image || typeof image !== "object" || Array.isArray(image)) {
+    throw new Error("Single-image generation requires an independently authored image payload; carousel-derived content is not supported.");
+  }
+  const independentImage = {
+    ...image,
+    headline: truncateAtWord(image.headline, 180),
+    body: truncateAtWord(image.body, 420),
+    altText: truncateAtWord(image.altText, 1000)
   };
-  if (eyebrow) image.eyebrow = eyebrow;
+  if (image.eyebrow) independentImage.eyebrow = truncateAtWord(image.eyebrow, 80);
   return {
     postId,
     format: "single_image",
     title: post.title,
     caption: post.caption,
-    image
+    image: independentImage
   };
 }

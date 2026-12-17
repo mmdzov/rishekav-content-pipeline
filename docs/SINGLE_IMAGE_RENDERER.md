@@ -7,7 +7,9 @@ This is an isolated first implementation of the Rishekav single-image format. It
 - `format` must be `single_image`.
 - One output file: `image.jpg`.
 - Canvas: 1080×1350 (4:5), JPEG, maximum 8 MB.
-- Required metadata: `postId`, `title`, `caption`, `image.headline`, and `image.altText`.
+- Required metadata: `postId`, `title`, `caption`, `image.headline`, `image.altText`, and `image.designBrief`.
+- `designBrief` must explicitly set `independent: true` and define `concept`, `takeaway`, `visualMechanism`, `layout`, and `essentialText`.
+- Single-image content must be authored as a standalone composition. The builder rejects missing independent image content; it never extracts or condenses carousel slides.
 - Supported visual treatments: `statement`, `quote`, and `metric`.
 - Reader-facing text is inserted with DOM `textContent`, not HTML interpolation.
 

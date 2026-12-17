@@ -1,3 +1,4 @@
+import { findUnexpectedScripts } from "./content-guards.mjs";
 const visualTypes = new Set(["statement", "quote", "metric"]);
 
 function isPlainObject(value) {
@@ -27,6 +28,18 @@ export function validateSingleImagePayload(post) {
     if (!text(image.body, { max: 420, optional: true })) fail("Invalid image body");
     if (!text(image.altText, { min: 8, max: 1000 })) fail("Image altText must contain 8–1000 characters");
 
+    const brief = image.designBrief;
+    if (!isPlainObject(brief)) {
+      fail("Missing independent single-image designBrief");
+    } else {
+      if (brief.independent !== true) fail("Single-image designBrief must explicitly declare independent=true");
+      if (!text(brief.concept, { min: 12, max: 240 })) fail("designBrief.concept must contain 12–240 characters");
+      if (!text(brief.takeaway, { min: 12, max: 240 })) fail("designBrief.takeaway must contain 12–240 characters");
+      if (!text(brief.visualMechanism, { min: 12, max: 360 })) fail("designBrief.visualMechanism must contain 12–360 characters");
+      if (!text(brief.layout, { min: 12, max: 360 })) fail("designBrief.layout must contain 12–360 characters");
+      if (!text(brief.essentialText, { min: 4, max: 240 })) fail("designBrief.essentialText must contain 4–240 characters");
+    }
+
     const visual = image.visual ?? { type: "statement" };
     if (!isPlainObject(visual) || !visualTypes.has(visual.type)) {
       fail("Unsupported single-image visual type");
@@ -42,6 +55,9 @@ export function validateSingleImagePayload(post) {
       if (!text(visual.emphasis, { max: 120, optional: true })) fail("Invalid statement emphasis");
     }
   }
+
+  const languageIssues = findUnexpectedScripts(post);
+  if (languageIssues.length) fail("Unexpected foreign scripts in single-image reader-facing text: " + JSON.stringify(languageIssues));
 
   if (errors.length) throw new Error("Single-image payload contract failed: " + errors.join("; "));
   return post;
