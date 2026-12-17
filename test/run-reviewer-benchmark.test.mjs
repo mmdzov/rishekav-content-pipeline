@@ -60,8 +60,8 @@ test("preflight requires gold adjudication, minimum size, and mapped source exce
 });
 test("benchmark prompt example matches the typed reviewer issue contract",()=>{
  const prompt=buildReviewerBatchMessages(makeDataset().cases)[0].content;
- assert.match(prompt,/\\\\\\\"repairability\\\\\\\":\\\\\\\"local_text\\\\\\\"/);
- assert.match(prompt,/\\\\\\\"target_fields\\\\\\\":\\\\\\\[string\\\\\\\]/);
+ assert.ok(prompt.includes('"repairability":"local_text"'));
+ assert.ok(prompt.includes('"target_fields":[string]'));
 });
 test("prompt excludes all human gold labels and adjudication metadata",()=>{
  const dataset=makeDataset();
