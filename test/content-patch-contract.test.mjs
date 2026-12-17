@@ -62,13 +62,22 @@ test("rejects unsafe path syntax and prototype traversal", () => {
 test("builds repair context with thesis, target, neighbors, and the complete ordered sequence", () => {
   const post = fixture();
   const context = buildSlideRepairContext(post, 2);
-  assert.equal(context.thesis, post.goal);
+  assert.equal(context.thesis, post.title);
   assert.equal(context.targetSlide.title, "پیامد");
   assert.equal(context.previousSlide.title, "علت نخست");
   assert.equal(context.nextSlide.title, "راهکار");
   assert.equal(context.fullSequence.length, post.slides.length);
   context.fullSequence[1].body = "mutated";
   assert.equal(post.slides[1].body, "توضیح علت نخست");
+});
+
+test("uses an explicit thesis when present and never substitutes the generic content goal",()=>{
+ const post=fixture();
+ post.thesis="تز روشن درباره رابطه علت و پیامد";
+ const context=buildSlideRepairContext(post,2);
+ assert.equal(context.thesis,post.thesis);
+ delete post.thesis;
+ assert.equal(buildSlideRepairContext(post,2).thesis,post.title);
 });
 
 test("rejects an invalid slide index rather than silently dropping context", () => {
