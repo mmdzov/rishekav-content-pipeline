@@ -44,8 +44,14 @@ jobs:
         env:
           PAGE_ID: ${{ inputs.page_id }}
         run: |
-          echo "page_id=$PAGE_ID" >> "$GITHUB_OUTPUT"
-          echo "has_candidate=true" >> "$GITHUB_OUTPUT"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const id = process.env.PAGE_ID?.trim() ?? "";
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+            throw new Error("PAGE_ID must be a valid UUID.");
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `page_id=${id}\\nhas_candidate=true\\n`);
+          NODE
 
       - name: Resolve selected page
         id: selected
@@ -66,6 +72,7 @@ jobs:
           node --check src/fetch-notion.mjs
           node --check src/publish-instagram.mjs
           node --check src/pick-publish-queue.mjs
+          node --check src/publish-queue.mjs
           node --test
 
       - name: Fetch approved Notion payload
