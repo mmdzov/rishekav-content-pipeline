@@ -5,8 +5,10 @@ import { createContentRepairAllowance, reserveContentRepairAllowance } from "../
 test("Persian and structural repair have independent single-use allowances", () => {
   const allowance = createContentRepairAllowance();
   assert.equal(reserveContentRepairAllowance(allowance, "persian_language_repair"), "persian_language_repair");
+  assert.equal(reserveContentRepairAllowance(allowance, "counterpoints_repair"), "counterpoints_repair");
   assert.equal(reserveContentRepairAllowance(allowance, "structural_repair"), "structural_repair");
   assert.throws(() => reserveContentRepairAllowance(allowance, "persian_language_repair"), /already been consumed/);
+  assert.throws(() => reserveContentRepairAllowance(allowance, "counterpoints_repair"), /already been consumed/);
   assert.throws(() => reserveContentRepairAllowance(allowance, "structural_repair"), /already been consumed/);
 });
 
