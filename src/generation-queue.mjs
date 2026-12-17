@@ -9,6 +9,8 @@ function readProperty(property) {
   return "";
 }
 
+const supportedFormats = new Set(["اسلایدی", "تک‌تصویری"]);
+
 export function isGenerationCandidate(page) {
   const properties = page?.properties ?? {};
   const editorialStatus = readProperty(properties["وضعیت"]);
@@ -19,7 +21,7 @@ export function isGenerationCandidate(page) {
 
   return editorialStatus === "در حال تولید"
     && publicationStatus === "آماده"
-    && format === "اسلایدی"
+    && supportedFormats.has(format)
     && !mediaId
     && !permalink;
 }
