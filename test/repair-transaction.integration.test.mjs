@@ -100,6 +100,7 @@ const runAcceptedTransaction = ({ patchRaw, secondReview = secondReviewRaw(), va
       const invalidPost = structuredClone(patched);
       invalidPost.slides[1].body = "Это кириллический текст с посторонней письменностью.";
       validate(invalidPost);
+      validatePersianLanguage(invalidPost);
     }
   } catch {
     deterministicValidationPassed = false;
