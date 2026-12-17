@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       page_id:
-        description: "Optional exact Notion page ID; leave empty to select the oldest pending ChatGPT-generated post (carousel or single image)"
+        description: "Optional exact Notion page ID; leave empty to select up to five pending posts (carousel or single image)"
         type: string
         required: false
 
@@ -18,9 +18,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  render-and-qa:
+  select:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    outputs:
+      matrix: ${{ steps.queue.outputs.matrix || steps.manual.outputs.matrix }}
+      has_candidates: ${{ steps.queue.outputs.has_candidates || steps.manual.outputs.has_candidates }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -30,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Check renderer path and tests
+      - name: Validate renderer path and unit tests
         run: |
           node --check src/pick-generation-queue.mjs
           node --check src/generation-queue.mjs
@@ -44,54 +46,55 @@ jobs:
         env:
           PAGE_ID: ${{ inputs.page_id }}
         run: |
-          echo "page_id=$PAGE_ID" >> "$GITHUB_OUTPUT"
-          echo "has_candidate=true" >> "$GITHUB_OUTPUT"
+          node -e 'const fs=require("node:fs"); const id=process.env.PAGE_ID; if (!/^[0-9a-f-]{32,36}$/i.test(id)) throw new Error("PAGE_ID must be a Notion UUID."); fs.appendFileSync(process.env.GITHUB_OUTPUT, "matrix="+JSON.stringify({include:[{page_id:id}]})+"\nhas_candidates=true\n");'
 
-      - name: Select oldest pending ChatGPT-generated post (carousel or single image)
+      - name: Select up to five pending posts
         id: queue
-        if: ${{ steps.manual.outputs.has_candidate != 'true' }}
+        if: ${{ steps.manual.outputs.has_candidates != 'true' }}
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+          GENERATION_BATCH_LIMIT: "5"
         run: node src/pick-generation-queue.mjs
 
-      - name: Resolve selected page
-        id: selected
-        run: |
-          if [ -n "${{ steps.manual.outputs.page_id }}" ]; then
-            echo "page_id=${{ steps.manual.outputs.page_id }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "page_id=${{ steps.queue.outputs.page_id }}" >> "$GITHUB_OUTPUT"
-          fi
+  render:
+    needs: select
+    if: ${{ needs.select.outputs.has_candidates == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
 
-      - name: Stop cleanly when no content is waiting
-        if: ${{ steps.manual.outputs.has_candidate != 'true' && steps.queue.outputs.has_candidate != 'true' }}
-        run: echo "No pending ChatGPT-generated content; no inference or editorial review is run."
+      - name: Install dependencies
+        run: npm install
 
-      - name: Fetch ChatGPT-generated Notion payload
-        if: ${{ steps.selected.outputs.page_id != '' }}
+      - name: Fetch selected Notion payload
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
-          NOTION_PAGE_ID: ${{ steps.selected.outputs.page_id }}
+          NOTION_PAGE_ID: ${{ matrix.page_id }}
           EXPECTED_CONTENT_STATUS: "در حال تولید"
         run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
 
       - name: Install Chromium
-        if: ${{ steps.selected.outputs.page_id != '' }}
         run: npx playwright install --with-deps chromium
 
       - name: Render and validate JPEGs
-        if: ${{ steps.selected.outputs.page_id != '' }}
         run: |
           npm run render:auto -- --input /tmp/rishekav-notion-post.json --out dist
           npm run validate:auto -- --dir dist
           cp /tmp/rishekav-notion-post.json dist/post-payload.json
 
       - name: Mark ready only after technical render and QA
-        if: ${{ steps.selected.outputs.page_id != '' }}
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
-          NOTION_PAGE_ID: ${{ steps.selected.outputs.page_id }}
+          NOTION_PAGE_ID: ${{ matrix.page_id }}
           DIST_DIR: dist
         run: node src/mark-ready.mjs
 
@@ -99,7 +102,7 @@ jobs:
         if: always() && hashFiles('dist/render-report.json') != ''
         uses: actions/upload-artifact@v6
         with:
-          name: rishekav-chatgpt-direct-render-${{ github.run_id }}
+          name: rishekav-chatgpt-direct-render-${{ github.run_id }}-${{ matrix.page_id }}
           path: |
             dist/render-report.json
             dist/qa-report.json
