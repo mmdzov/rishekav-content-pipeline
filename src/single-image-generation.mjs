@@ -1,5 +1,5 @@
 function truncateAtWord(value, max) {
-  const text = String(value ?? "").trim().replace(/\\s+/g, " ");
+  const text = String(value ?? "").trim().replace(/\s+/g, " ");
   if (text.length <= max) return text;
   const clipped = text.slice(0, max - 1);
   const boundary = clipped.lastIndexOf(" ");
