@@ -84,20 +84,6 @@ for (let index = 0; index < queriedPages.length; index += 1) {
   pages.push(detailed);
 }
 
-const target = pages.find(page => page.id?.replaceAll("-", "") === "42e5db9b2d468110beba c6de4d8bf958".replaceAll(" ", ""));
-if (target) {
-  const properties = target.properties || {};
-  console.log("Queue diagnostic for RSK-C-25:", JSON.stringify({
-    pageId: target.id,
-    propertyKeys: Object.keys(properties),
-    values: Object.fromEntries(["وضعیت", "وضعیت انتشار", "شناسه رسانه", "لینک انتشار"].map(key => [key, {
-      type: properties[key]?.type || null,
-      value: propertyValue(properties[key]),
-      raw: properties[key] || null
-    }]))
-  }));
-}
-
 const candidates = pages.filter(page => {
   const properties = page.properties || {};
   const editorial = propertyValue(properties["وضعیت"]);
