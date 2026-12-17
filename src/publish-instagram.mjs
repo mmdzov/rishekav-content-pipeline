@@ -46,11 +46,10 @@ async function notionRequest(method, endpoint, body) {
   return data;
 }
 
+import { buildPublicationNotionProperties } from "./publication-notion-properties.mjs";
+
 async function updateNotion(status, extras = {}) {
-  const properties = {
-    "وضعیت انتشار": { select: { name: status } },
-    ...extras
-  };
+  const properties = buildPublicationNotionProperties(status, extras);
   return notionRequest("PATCH", `/pages/${pageId}`, { properties });
 }
 
