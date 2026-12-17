@@ -61,12 +61,12 @@ test("a complete plan fitting budget does not mutate counters", () => {
 
 test("patch/validation/review failures are terminal and never authorize another attempt", () => {
   for (const args of [
-    { patchParsed: false, patchApplied: false, deterministicValidationPassed: false, secondReview: null },
-    { patchParsed: true, patchApplied: false, deterministicValidationPassed: false, secondReview: null },
-    { patchParsed: true, patchApplied: true, deterministicValidationPassed: false, secondReview: null },
-    { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "REJECT", claim_assessments: [{ verdict: "supported" }], issues: [] } },
-    { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "PASS", claim_assessments: [{ verdict: "not_supported" }], issues: [] } },
-    { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "PASS", claim_assessments: [{ verdict: "supported" }], issues: [{ severity: "major" }] } }
+    { patchParsed: false, patchApplied: false, deterministicValidationPassed: false, secondReview: null, expectedClaimIds: ["c1"] },
+    { patchParsed: true, patchApplied: false, deterministicValidationPassed: false, secondReview: null, expectedClaimIds: ["c1"] },
+    { patchParsed: true, patchApplied: true, deterministicValidationPassed: false, secondReview: null, expectedClaimIds: ["c1"] },
+    { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "REJECT", claim_assessments: [{ claim_id: "c1", verdict: "supported" }], issues: [] }, expectedClaimIds: ["c1"] },
+    { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "PASS", claim_assessments: [{ claim_id: "c1", verdict: "not_supported" }], issues: [] }, expectedClaimIds: ["c1"] },
+    { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "PASS", claim_assessments: [{ claim_id: "c1", verdict: "supported" }], issues: [{ severity: "major" }] }, expectedClaimIds: ["c1"] }
   ]) {
     const result = decideRepairTransaction(args);
     assert.equal(result.accepted, false);
@@ -75,5 +75,24 @@ test("patch/validation/review failures are terminal and never authorize another 
 });
 
 test("transaction accepts only after every gate succeeds", () => {
-  assert.deepEqual(decideRepairTransaction({ patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "PASS", claim_assessments: [{ verdict: "supported" }], issues: [] } }), { accepted: true, terminal: true, reason: "repair_transaction_accepted" });
+  assert.deepEqual(decideRepairTransaction({ patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "PASS", claim_assessments: [{ claim_id: "c1", verdict: "supported" }], issues: [] }, expectedClaimIds: ["c1"] }), { accepted: true, terminal: true, reason: "repair_transaction_accepted" });
+});
+
+test("repair policy rejects missing claim assessments and unknown issue severity", () => {
+  const empty = review(); empty.claim_assessments = [];
+  assert.equal(planRepairTransaction({ review: empty, post, budget: budget(), patchMaxTokens: 1800, reviewerMaxTokens: 4000 }).reason, "unsupported_claim_blocks_text_only_repair");
+  const invalidSeverity = localIssue({ severity: "urgent" });
+  assert.equal(planRepairTransaction({ review: review([invalidSeverity]), post, budget: budget(), patchMaxTokens: 1800, reviewerMaxTokens: 4000 }).reason, "invalid_issue_severity");
+});
+
+test("second review must assess the exact expected claim ID set", () => {
+  const base = { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, expectedClaimIds: ["c1", "c2"] };
+  const missing = { decision: "PASS", claim_assessments: [{ claim_id: "c1", verdict: "supported" }], issues: [] };
+  const wrong = { decision: "PASS", claim_assessments: [{ claim_id: "c1", verdict: "supported" }, { claim_id: "other", verdict: "supported" }], issues: [] };
+  const invalidSeverity = { decision: "PASS", claim_assessments: [{ claim_id: "c1", verdict: "supported" }, { claim_id: "c2", verdict: "supported" }], issues: [{ severity: "urgent" }] };
+  for (const secondReview of [missing, wrong, invalidSeverity]) {
+    const result = decideRepairTransaction({ ...base, secondReview });
+    assert.equal(result.accepted, false);
+    assert.equal(result.reason, "independent_second_review_failed");
+  }
 });
