@@ -54,7 +54,7 @@ jobs:
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
-          GENERATION_BATCH_LIMIT: "5"
+          GENERATION_BATCH_LIMIT: "1"
         run: node src/pick-generation-queue.mjs
 
   render:
