@@ -65,4 +65,11 @@ test("deduplicates assessment and issue references",()=>{
  assert.deepEqual(result.claim_assessments[0].source_titles,["Source C1"]);
  assert.deepEqual(result.issues[0].claim_ids,["C1"]);assert.deepEqual(result.issues[0].slide_numbers,[3]);
 });
-test("contract version is explicit for audit records",()=>assert.equal(REVIEWER_CONTRACT_VERSION,"2.1.0"));
+test("accepts reviewer references across the full 6–12 slide carousel range",()=>{
+ const twelveSlideContext={...context,slideCount:12};
+ const twelveSlidePass={...pass,claim_assessments:[assessment("C1",{slide_numbers:[12]}),assessment("C2",{slide_numbers:[11]})]};
+ assert.equal(evaluateReviewerDecision(PRIMARY_REVIEWER_MODEL_ID,twelveSlidePass,twelveSlideContext).decision,"PASS");
+ assert.throws(()=>validateReviewerResponse(pass,{...context,slideCount:13}),/invalid slide count/);
+});
+
+test("contract version is explicit for audit records",()=>assert.equal(REVIEWER_CONTRACT_VERSION,"2.2.0"));
