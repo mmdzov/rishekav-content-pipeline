@@ -100,7 +100,8 @@ const runAcceptedTransaction = ({ patchRaw, secondReview = secondReviewRaw(), va
     patchParsed: true,
     patchApplied: true,
     deterministicValidationPassed: validation,
-    secondReview: checkedSecondReview
+    secondReview: checkedSecondReview,
+    expectedClaimIds: claims(original)
   });
   return { original, patched, outcome, plan };
 };
