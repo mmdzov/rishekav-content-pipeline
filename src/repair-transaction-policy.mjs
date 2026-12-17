@@ -1,7 +1,7 @@
 
 import { inspectInferencePlanCapacity } from "./inference-budget.mjs";
 
-const TARGET = /^slides\\[(\\d+)\\]\\.(title|body|eyebrow)$/;
+const TARGET = /^slides\[(\d+)\]\.(title|body|eyebrow)$/;
 const SEVERITIES = new Set(["critical", "major", "minor"]);
 
 function resolveExistingText(post, path) {
