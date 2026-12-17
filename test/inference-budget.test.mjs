@@ -4,7 +4,8 @@ import {
   createInferenceBudget,
   reserveInferenceRequest,
   inferenceBudgetSnapshot,
-  classifyInferenceFailure
+  classifyInferenceFailure,
+  inspectInferencePlanCapacity
 } from "../src/inference-budget.mjs";
 
 test("default budget covers the bounded worst-case structural-repair path", () => {
@@ -99,4 +100,49 @@ test("classifier is diagnostic only and does not mutate or consume inference bud
   const before = inferenceBudgetSnapshot(budget);
   assert.equal(classifyInferenceFailure({ status: 503 }), "provider_server_error");
   assert.deepEqual(inferenceBudgetSnapshot(budget), before);
+});
+
+
+// The preflight must cover the entire repair transaction, not just its first model call.
+test("preflights the complete repair plus independent-review phase without consuming budget", () => {
+  const budget = createInferenceBudget();
+  reserveInferenceRequest(budget, 12000, "generation");
+  reserveInferenceRequest(budget, 7000, "structured_output_repair");
+  const before = inferenceBudgetSnapshot(budget);
+  const plan = [
+    { stage: "bounded_content_patch", maxTokens: 2500 },
+    { stage: "independent_post_patch_review", maxTokens: 4000 }
+  ];
+  const result = inspectInferencePlanCapacity(budget, plan);
+  assert.equal(result.allowed, true);
+  assert.equal(result.requiredRequests, 2);
+  assert.equal(result.requiredTokens, 6500);
+  assert.deepEqual(inferenceBudgetSnapshot(budget), before);
+});
+
+test("rejects a repair plan if either request count or token capacity is insufficient", () => {
+  const requestBound = createInferenceBudget({ maxRequests: 2, maxRequestedTokens: 10000 });
+  reserveInferenceRequest(requestBound, 5000, "generation");
+  const requestResult = inspectInferencePlanCapacity(requestBound, [
+    { stage: "patch", maxTokens: 1000 },
+    { stage: "review", maxTokens: 1000 }
+  ]);
+  assert.equal(requestResult.allowed, false);
+  assert.deepEqual(requestResult.blockedBy, ["request_limit"]);
+
+  const tokenBound = createInferenceBudget({ maxRequests: 5, maxRequestedTokens: 7000 });
+  reserveInferenceRequest(tokenBound, 5000, "generation");
+  const tokenResult = inspectInferencePlanCapacity(tokenBound, [
+    { stage: "patch", maxTokens: 1500 },
+    { stage: "review", maxTokens: 1000 }
+  ]);
+  assert.equal(tokenResult.allowed, false);
+  assert.deepEqual(tokenResult.blockedBy, ["requested_token_limit"]);
+});
+
+test("rejects malformed inference plans before reporting capacity", () => {
+  const budget = createInferenceBudget();
+  assert.throws(() => inspectInferencePlanCapacity(budget, []), /at least one request/);
+  assert.throws(() => inspectInferencePlanCapacity(budget, [{ stage: "patch", maxTokens: 0 }]), /positive integer/);
+  assert.throws(() => inspectInferencePlanCapacity(budget, [{ maxTokens: 100 }]), /requires a stage/);
 });

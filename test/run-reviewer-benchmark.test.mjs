@@ -12,7 +12,7 @@ function makeDataset(){
   const labels=claims.map((claim,j)=>({claim_id:claim.id,verdict:unsupported&&j===0?"not_supported":"supported"}));
   cases.push({
    case_id:"CASE-"+i,case_type:"real",source_post_id:"notion-post-"+i,adjudication_status:"gold",adjudicator_count:2,expected_decision:unsupported?"REJECT":"PASS",expected_claim_assessments:labels,
-   post:{title:"Post "+i,caption:"Caption "+i,expected_decision:"LEAKED_DECISION",research:{claims,gold_labels:"LEAKED_GOLD"},slides:[{title:"Slide 1"},{title:"Slide 2"},{title:"Slide 3"},{title:"Slide 4"}]},
+   post:{title:"Post "+i,caption:"Caption "+i,expected_decision:"LEAKED_DECISION",research:{claims,gold_labels:"LEAKED_GOLD"},slides:[{title:"Slide 1"},{title:"Slide 2"},{title:"Slide 3"},{title:"Slide 4"},{title:"Slide 5"},{title:"Slide 6"}]},
    source_evidence:sources,
    secret_expected_label:"DO_NOT_SEND_THIS_LABEL"
   });
@@ -27,12 +27,21 @@ function modelReviews(dataset){
   review:{
    decision:item.expected_decision,
    claim_assessments:item.expected_claim_assessments.map((label,j)=>({claim_id:label.claim_id,verdict:label.verdict,rationale:"The mapped evidence was checked against the exact bounded claim wording.",source_titles:[item.source_evidence[j].title],slide_numbers:[j+1]})),
-   issues:item.expected_claim_assessments.filter(x=>x.verdict==="not_supported").map(x=>({severity:"major",description:"The mapped source does not support this claim as written.",claim_ids:[x.claim_id],slide_numbers:[1]})),
+   issues:item.expected_claim_assessments.filter(x=>x.verdict==="not_supported").map(x=>({severity:"major",description:"The mapped source does not support this claim as written.",claim_ids:[x.claim_id],slide_numbers:[1],repairability:"evidence_dependent",target_fields:[]})),
    summary:"Every claim was checked against the supplied source excerpts and slide wording."
   }
  }));
 }
 
+test("benchmark preflight accepts the full 6-12 slide carousel range and rejects out-of-range posts",()=>{
+ const dataset=makeDataset();
+ dataset.cases[0].post.slides=Array.from({length:12},(_,i)=>({title:"Slide "+(i+1)}));
+ assert.equal(validateGoldBenchmarkDataset(dataset).posts,8);
+ const tooShort=makeDataset();tooShort.cases[0].post.slides=Array.from({length:5},(_,i)=>({title:"Slide "+(i+1)}));
+ assert.throws(()=>validateGoldBenchmarkDataset(tooShort),/missing its research claims or slides/);
+ const tooLong=makeDataset();tooLong.cases[0].post.slides=Array.from({length:13},(_,i)=>({title:"Slide "+(i+1)}));
+ assert.throws(()=>validateGoldBenchmarkDataset(tooLong),/missing its research claims or slides/);
+});
 test("preflight requires gold adjudication, minimum size, and mapped source excerpts",()=>{
  const dataset=makeDataset();
  assert.deepEqual(validateGoldBenchmarkDataset(dataset),{posts:8,claims:32,unsupported_claims:5});
@@ -48,6 +57,11 @@ test("preflight requires gold adjudication, minimum size, and mapped source exce
  assert.throws(()=>validateGoldBenchmarkDataset(labelledId),/case_id must not encode/);
  const unmapped=makeDataset();unmapped.cases[0].source_evidence[0].claims_supported=[];
  assert.throws(()=>validateGoldBenchmarkDataset(unmapped),/lack mapped excerpt evidence/);
+});
+test("benchmark prompt example matches the typed reviewer issue contract",()=>{
+ const prompt=buildReviewerBatchMessages(makeDataset().cases)[0].content;
+ assert.ok(prompt.includes('"repairability":"local_text"'));
+ assert.ok(prompt.includes('"target_fields":[string]'));
 });
 test("prompt excludes all human gold labels and adjudication metadata",()=>{
  const dataset=makeDataset();

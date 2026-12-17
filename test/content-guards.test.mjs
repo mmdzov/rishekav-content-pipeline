@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validate, parseJson, validFreeModel, normalizeVisuals, normalizeSlideTypes, findUnexpectedScripts, getUnexpectedScriptFields, mapLanguageRepairIds, applyLanguageRepair, validatePersianLanguage, isValidVisual } from "../src/content-guards.mjs";
+import { validate, parseJson, validFreeModel, normalizeVisuals, normalizeSlideTypes, findUnexpectedScripts, getUnexpectedScriptFields, mapLanguageRepairIds, normalizeLanguageRepairResponse, applyLanguageRepair, validatePersianLanguage, isValidVisual } from "../src/content-guards.mjs";
 const post={title:"عنوان آزمایشی معتبر",caption:"این یک کپشن آموزشی آزمایشی با دعوت به تعامل است.",category:"فلسفه و تفکر نقادانه",goal:"تحلیل",slides:[{type:"cover",title:"کاور",body:"متن کاور"},...Array.from({length:5},(_,i)=>({type:"content",title:"اسلاید "+i,body:"متن آزمایشی اسلاید"}))],research:{claims:[{id:"C1",claim:"ادعای نخست"},{id:"C2",claim:"ادعای دوم"}],sources:[{title:"A",url:"https://a.example",claims_supported:["C1"]},{title:"B",url:"https://b.example",claims_supported:["C2"]},{title:"C",url:"https://c.example",claims_supported:["C1"]}],confidence:"medium",research_summary:"خلاصه پژوهش",counterpoints:[],limitations:[]}};
 test("validates carousel",()=>assert.equal(validate(post).slides.length,6));
 test("blocks unverified model",()=>assert.equal(validFreeModel("paid-model",new Set(["x:free"])),false));
@@ -245,4 +245,12 @@ test("bounds Persian repair output and reasoning for one-field requests",async()
  }
  assert.deepEqual(languageRepairRequestOptions("nvidia/nemotron-3.5-lightning:free").reasoning,{max_tokens:32});
  assert.deepEqual(languageRepairRetryRequestOptions("nvidia/nemotron-3.5-lightning:free").reasoning,{max_tokens:32});
+});
+
+test("normalizes only the exact single-field F1 language-repair shorthand",()=>{
+ const target=[{path:"slides[2].title",text:"آلوده"}];
+ assert.deepEqual(normalizeLanguageRepairResponse({id:"F1",text:"عنوان فارسی پاک"},target),{replacements:[{id:"F1",text:"عنوان فارسی پاک"}]});
+ assert.deepEqual(normalizeLanguageRepairResponse({id:"F2",text:"عنوان فارسی پاک"},target),{id:"F2",text:"عنوان فارسی پاک"});
+ assert.deepEqual(normalizeLanguageRepairResponse({id:"F1",text:"عنوان" ,extra:true},target),{id:"F1",text:"عنوان",extra:true});
+ assert.deepEqual(normalizeLanguageRepairResponse({id:"F1",text:"عنوان"},[...target,...target]),{id:"F1",text:"عنوان"});
 });

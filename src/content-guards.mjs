@@ -69,6 +69,15 @@ export function getUnexpectedScriptFields(post){
  return refs.filter(ref=>paths.has(ref.path)).map(({path,value})=>({path,text:value}));
 }
 
+export function normalizeLanguageRepairResponse(response,targets){
+ if(!response||typeof response!=="object"||Array.isArray(response))return response;
+ const keys=Object.keys(response).sort();
+ if(keys.length===2&&keys[0]==="id"&&keys[1]==="text"&&Array.isArray(targets)&&targets.length===1&&response.id==="F1"&&typeof response.text==="string"){
+  return {replacements:[response]};
+ }
+ return response;
+}
+
 export function mapLanguageRepairIds(replacements,targets){
  if(!Array.isArray(replacements))throw Error("Language repair must return a replacements array.");
  if(!Array.isArray(targets)||!targets.length)throw Error("Language repair has no expected target fields.");

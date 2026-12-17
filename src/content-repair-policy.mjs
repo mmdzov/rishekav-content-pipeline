@@ -1,4 +1,4 @@
-const CONTENT_REPAIR_STAGES = new Set(["persian_language_repair", "structural_repair"]);
+const CONTENT_REPAIR_STAGES = new Set(["persian_language_repair", "counterpoints_repair", "structural_repair"]);
 
 export function createContentRepairAllowance() {
   return new Set();

@@ -30,3 +30,41 @@ export function classifyInferenceFailure(error={}){
  return"unknown_failure";
 }
 export function inferenceBudgetSnapshot(budget){return{requests:budget.requests,maxRequests:budget.maxRequests,requestedTokens:budget.requestedTokens,maxRequestedTokens:budget.maxRequestedTokens,promptTokens:budget.promptTokens,completionTokens:budget.completionTokens,totalTokens:budget.totalTokens};}
+
+
+/**
+ * Check capacity for a complete multi-request phase before starting any part
+ * of it. This is intentionally a preflight only: individual infer() calls
+ * still reserve their own request immediately before dispatch.
+ */
+export function inspectInferencePlanCapacity(budget, plan) {
+ if (!budget || !Array.isArray(plan) || plan.length === 0) {
+  throw new TypeError("Inference plan requires a budget and at least one request.");
+ }
+ const normalized = plan.map((item, index) => {
+  if (!item || typeof item.stage !== "string" || !item.stage.trim()) {
+   throw new TypeError("Inference plan item " + index + " requires a stage.");
+  }
+  const maxTokens = Number(item.maxTokens);
+  if (!Number.isInteger(maxTokens) || maxTokens < 1) {
+   throw new TypeError("Inference plan item " + index + " requires positive integer maxTokens.");
+  }
+  return { stage: item.stage, maxTokens };
+ });
+ const requiredRequests = normalized.length;
+ const requiredTokens = normalized.reduce((sum, item) => sum + item.maxTokens, 0);
+ const remainingRequests = budget.maxRequests - budget.requests;
+ const remainingTokens = budget.maxRequestedTokens - budget.requestedTokens;
+ return {
+  allowed: requiredRequests <= remainingRequests && requiredTokens <= remainingTokens,
+  requiredRequests,
+  requiredTokens,
+  remainingRequests,
+  remainingTokens,
+  blockedBy: [
+   ...(requiredRequests > remainingRequests ? ["request_limit"] : []),
+   ...(requiredTokens > remainingTokens ? ["requested_token_limit"] : [])
+  ],
+  plan: normalized
+ };
+}
