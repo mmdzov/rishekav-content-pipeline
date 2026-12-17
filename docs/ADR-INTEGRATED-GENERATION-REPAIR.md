@@ -137,3 +137,16 @@ Offline tests cover:
 - proof that preflight itself does not mutate budget counters.
 
 This is only the reservation primitive. Production repair is still not wired: the caller must invoke preflight before dispatching the first patch request, and the reviewer schema/prompt must first provide typed repairability and exact targets. The current 9-request/52,000-token limits remain unchanged.
+
+
+## Reviewer repairability contract — implemented foundation
+
+Reviewer contract version `2.3.0` now requires each issue to declare:
+- `repairability`: `local_text`, `evidence_dependent`, `global_argument`, or `not_repairable`;
+- `target_fields`: exact existing slide text paths, or an empty array for non-local issues.
+
+Only `slides[n].title`, `slides[n].body`, and `slides[n].eyebrow` are eligible local targets. The target's zero-based array index must map exactly to one of the declared one-based slide numbers. Critical issues cannot be local_text. Non-local classifications cannot authorize targets. Unsupported claim findings created by deterministic normalization are explicitly classified `evidence_dependent`.
+
+The independent reviewer system prompt now requires these fields and defines the distinctions. Offline tests cover valid local targets, missing/unsafe/mismatched targets, severity/classification independence, critical blocking, and non-local target rejection.
+
+This is still a contract foundation only. The generation pipeline does not yet invoke Patch, does not reserve a live repair transaction, and does not create a candidate after patching. Full-post validation and second independent review remain mandatory future integration gates.
