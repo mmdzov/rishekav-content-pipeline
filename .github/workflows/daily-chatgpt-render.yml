@@ -1,0 +1,109 @@
+name: Daily ChatGPT-generated content renderer
+
+on:
+  schedule:
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+    inputs:
+      page_id:
+        description: "Optional exact Notion page ID; leave empty to select the oldest pending ChatGPT-generated carousel"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-chatgpt-direct-render
+  cancel-in-progress: false
+
+jobs:
+  render-and-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Check renderer path and tests
+        run: |
+          node --check src/pick-generation-queue.mjs
+          node --check src/generation-queue.mjs
+          node --check src/fetch-notion.mjs
+          node --check src/mark-ready.mjs
+          node --test
+
+      - name: Use explicitly selected page
+        id: manual
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.page_id != '' }}
+        env:
+          PAGE_ID: ${{ inputs.page_id }}
+        run: |
+          echo "page_id=$PAGE_ID" >> "$GITHUB_OUTPUT"
+          echo "has_candidate=true" >> "$GITHUB_OUTPUT"
+
+      - name: Select oldest pending ChatGPT-generated carousel
+        id: queue
+        if: ${{ steps.manual.outputs.has_candidate != 'true' }}
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+        run: node src/pick-generation-queue.mjs
+
+      - name: Resolve selected page
+        id: selected
+        run: |
+          if [ -n "${{ steps.manual.outputs.page_id }}" ]; then
+            echo "page_id=${{ steps.manual.outputs.page_id }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "page_id=${{ steps.queue.outputs.page_id }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Stop cleanly when no content is waiting
+        if: ${{ steps.manual.outputs.has_candidate != 'true' && steps.queue.outputs.has_candidate != 'true' }}
+        run: echo "No pending ChatGPT-generated content; no inference or editorial review is run."
+
+      - name: Fetch ChatGPT-generated Notion payload
+        if: ${{ steps.selected.outputs.page_id != '' }}
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ steps.selected.outputs.page_id }}
+          EXPECTED_CONTENT_STATUS: "در حال تولید"
+        run: node src/fetch-notion.mjs --out /tmp/rishekav-notion-post.json
+
+      - name: Install Chromium
+        if: ${{ steps.selected.outputs.page_id != '' }}
+        run: npx playwright install --with-deps chromium
+
+      - name: Render and validate JPEGs
+        if: ${{ steps.selected.outputs.page_id != '' }}
+        run: |
+          npm run render:auto -- --input /tmp/rishekav-notion-post.json --out dist
+          npm run validate:auto -- --dir dist
+          cp /tmp/rishekav-notion-post.json dist/post-payload.json
+
+      - name: Mark ready only after technical render and QA
+        if: ${{ steps.selected.outputs.page_id != '' }}
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_PAGE_ID: ${{ steps.selected.outputs.page_id }}
+          DIST_DIR: dist
+        run: node src/mark-ready.mjs
+
+      - name: Upload render evidence
+        if: always() && hashFiles('dist/render-report.json') != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: rishekav-chatgpt-direct-render-${{ github.run_id }}
+          path: |
+            dist/render-report.json
+            dist/qa-report.json
+            dist/post-payload.json
+            dist/*.jpg
+          if-no-files-found: ignore
+          retention-days: 30
