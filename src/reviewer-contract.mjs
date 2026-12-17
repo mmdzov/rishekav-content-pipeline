@@ -73,7 +73,7 @@ export function evaluateReviewerDecision(modelId,review,context={}){
  const issues=[...authorized.issues];
  for(const item of unsupported){
   if(!issues.some(issue=>issue.claim_ids.includes(item.claim_id)&&["critical","major"].includes(issue.severity))){
-   issues.push({severity:"major",description:"Claim "+item.claim_id+" was not supported by its mapped verified evidence: "+item.rationale,claim_ids:[item.claim_id],slide_numbers:item.slide_numbers});
+   issues.push({severity:"major",description:"Claim "+item.claim_id+" was not supported by its mapped verified evidence: "+item.rationale,claim_ids:[item.claim_id],slide_numbers:item.slide_numbers,repairability:"evidence_dependent",target_fields:[]});
   }
  }
  const blocking=issues.some(issue=>issue.severity==="critical"||issue.severity==="major")||unsupported.length>0;
