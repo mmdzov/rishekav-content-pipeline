@@ -88,3 +88,38 @@ For every fixture measure:
 ## Implementation boundary
 
 This ADR does not authorize a wholesale rewrite, independent slide-batch generation, relaxed editorial/evidence gates, live Shadow reruns, or publishing. The first implementation PR should add fixtures, pure patch-contract helpers, deterministic assembly tests, and failure-matrix coverage. Only after those pass should the production generator be refactored in small steps.
+
+
+## Repairability classification — required before production integration
+
+The current reviewer output identifies affected claims/slides and severity, but it does not declare whether an issue is safe to repair locally. Severity alone is not a repair policy. A major issue may be locally repairable, while a minor issue may expose a global thesis problem.
+
+Before the generator may invoke bounded semantic repair, the reviewer contract must add an explicit, testable classification:
+
+- `local_text`: a bounded reader-facing text correction is sufficient; the issue must identify one or more exact slide numbers and must not require changing evidence, claim meaning, slide order, or the thesis.
+- `evidence_dependent`: wording is unsupported or overstates mapped evidence; do not use a generic prose patch. The evidence/claim relationship must be corrected under a separate evidence-constrained policy, or the draft is rejected.
+- `global_argument`: the thesis, progression, transitions across multiple sections, or conclusion is structurally unsound; reject the draft rather than patching isolated symptoms.
+- `not_repairable`: ambiguous target, insufficient context, conflicting review findings, or any other uncertainty; fail closed.
+
+The reviewer must also return an explicit repair target set limited to existing reader-facing text paths. Application code must independently verify that every target corresponds to the declared slide numbers and the permitted field allowlist. The model cannot authorize arbitrary paths by returning them.
+
+### Repair loop acceptance rules
+
+1. Only `local_text` issues are candidates for the first bounded patch implementation.
+2. Any `critical` issue, `evidence_dependent`, `global_argument`, or `not_repairable` classification blocks automatic patching.
+3. Patch context must include the complete ordered post, thesis/title, target and neighboring slides, caption, research claims, mapped source excerpts, counterpoints and limitations. Evidence may be read as context but may not be changed by this patch type.
+4. The patch output must be a typed replacement list. Code checks exact target identity, existing string leaf, allowlist membership, duplicate targets, non-empty replacement, and target-to-slide correspondence.
+5. Apply patch to a clone. Re-run the complete deterministic schema, Persian, source/claim mapping, and evidence gates. Any change to claims, sources, counterpoints, limitations, slide structure, visuals, or metadata is rejected.
+6. Re-run the independent whole-post reviewer on the complete patched post. The patch is accepted only if the second review passes and reports no critical/major issue. A second failed review ends the run; no repair loop or repeated patching.
+7. Budget for patch generation and second review must be reserved before making the first request. If the run's request/token ceiling cannot accommodate both, do not start repair.
+8. No deterministic lexical-overlap score is represented as semantic-coherence validation. Whole-post coherence remains an explicit independent reviewer judgment, backed by deterministic structural/evidence gates.
+
+### Required offline tests before integration
+
+- Severity and repairability are independent: a major `local_text` issue may be considered only under policy; a minor `global_argument` issue must still block.
+- Any critical issue blocks patching regardless of classification.
+- Evidence-dependent issues cannot be routed to text-only patch.
+- Returned target paths must map to the declared slide numbers and approved fields.
+- A patch cannot modify claims, sources, source mappings, counterpoints, limitations, slide order, visual payloads, or metadata.
+- Second-review rejection and exhausted budget stop candidate creation without a third attempt.
+- No patch request is sent unless both patch and second-review budget are pre-reserved.
