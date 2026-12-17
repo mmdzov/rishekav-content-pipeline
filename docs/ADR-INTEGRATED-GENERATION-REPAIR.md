@@ -1,6 +1,6 @@
 # ADR: Integrated content generation with context-aware bounded repair
 
-**Status:** Proposed for implementation; no production behavior changed.
+**Status:** Bounded local-text repair wired in `generate-post.mjs`; live Shadow validation still pending.
 **Date:** 2026-12-17
 **Evidence:** Shadow Pilot #16–#18; main commit `70153d39c22a2d691e21ff479eb89d5a82da48ae`.
 
@@ -150,3 +150,22 @@ Only `slides[n].title`, `slides[n].body`, and `slides[n].eyebrow` are eligible l
 The independent reviewer system prompt now requires these fields and defines the distinctions. Offline tests cover valid local targets, missing/unsafe/mismatched targets, severity/classification independence, critical blocking, and non-local target rejection.
 
 This is still a contract foundation only. The generation pipeline does not yet invoke Patch, does not reserve a live repair transaction, and does not create a candidate after patching. Full-post validation and second independent review remain mandatory future integration gates.
+
+
+## Implementation update — 2026-12-17
+
+The bounded local-text transaction is now wired into `src/generate-post.mjs` on PR #92. It is invoked only after a contract-valid primary reviewer REJECT and a successful policy/budget preflight.
+
+Execution order:
+1. Preflight exactly two requests against the shared inference budget.
+2. Dispatch one bounded Patch request using the generation model; reserve through the existing `infer()` immediately before dispatch.
+3. Parse strict raw JSON and require exact one-to-one coverage of authorized slide-text targets.
+4. Apply replacements to a clone only; validate the complete post and Persian language.
+5. Dispatch one independent full-post review using the approved primary reviewer and the original claim/source context.
+6. Accept only PASS with exact claim-ID coverage, all claims supported, and no major/critical issue.
+
+No Patch or post-patch review retry is added. Truncation, malformed output, timeout, validation failure, or review failure terminates the run before output files and Notion candidate persistence. The review audit records Patch usage, second-review usage, and the transaction outcome.
+
+Offline end-to-end tests cover the successful sequence and key terminal failure paths. CI passed on implementation head `c0720e373930375bbb4c3f38e990438301b0720e` (Unit Tests `50054037604`, Content pipeline validation `50054037421`, Metrics queue validation `50054037377`).
+
+This implementation has not yet been exercised against a live inference response. PR #92 remains Draft. Do not run Shadow or open Gate C until final code review confirms this wiring; any later Shadow must remain no-publish.
