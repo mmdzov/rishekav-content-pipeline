@@ -5,14 +5,14 @@ body { color: #25282A; font-family: "Vazirmatn", sans-serif; direction: rtl; }
 .single-topline { min-height: 48px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; color: #77736D; }
 .single-brand { color: #25282A; font: 700 27px "Estedad Variable", "Vazirmatn", sans-serif; letter-spacing: -1px; }
 .single-eyebrow { font-size: 21px; font-weight: 500; }
-.single-content { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 12px 32px; }
-.single-accent { width: 96px; height: 10px; border-radius: 10px; background: #A94F38; margin-bottom: 48px; flex-shrink: 0; }
+.single-content { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; padding: 72px 12px 24px; }
+.single-accent { width: 96px; height: 10px; border-radius: 10px; background: #A94F38; margin-bottom: 32px; flex-shrink: 0; }
 .single-kicker { color: #A94F38; font-size: 23px; font-weight: 700; margin-bottom: 22px; min-height: 0; }
 .single-kicker:empty { display: none; }
-h1 { margin: 0 0 30px; max-width: 900px; color: #25282A; font: 700 68px/1.42 "Estedad Variable", "Vazirmatn", sans-serif; letter-spacing: -1px; overflow-wrap: anywhere; }
-.single-body { margin: 0; max-width: 880px; color: #55524D; white-space: pre-line; font: 400 31px/1.75 "Vazirmatn", sans-serif; overflow-wrap: anywhere; }
+h1 { margin: 0 0 30px; max-width: 900px; color: #25282A; font: 700 62px/1.42 "Estedad Variable", "Vazirmatn", sans-serif; letter-spacing: -1px; overflow-wrap: anywhere; }
+.single-body { margin: 0; max-width: 880px; color: #55524D; white-space: pre-line; font: 400 28px/1.75 "Vazirmatn", sans-serif; overflow-wrap: anywhere; }
 .single-body:empty { display: none; }
-.single-visual { margin-top: 44px; max-width: 880px; }
+.single-visual { margin-top: 34px; width: 100%; max-width: 880px; }
 .single-visual:empty { display: none; }
 .single-quote { border-right: 8px solid #A94F38; padding: 22px 30px 22px 18px; background: #ECE7DE; border-radius: 14px 0 0 14px; }
 .single-quote-text { color: #25282A; font: 600 34px/1.65 "Estedad Variable", "Vazirmatn", sans-serif; }
@@ -24,3 +24,34 @@ h1 { margin: 0 0 30px; max-width: 900px; color: #25282A; font: 700 68px/1.42 "Es
 .single-emphasis { display: inline-block; margin-top: 26px; padding: 12px 22px; border-radius: 12px; color: #A94F38; background: #F0E5DC; font-size: 25px; font-weight: 700; }
 .single-emphasis:empty { display: none; }
 .single-footer { min-height: 52px; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #D8D1C5; padding-top: 20px; color: #77736D; font-size: 21px; font-weight: 500; }
+
+/* Structured one-frame explanations */
+.single-comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; direction: rtl; }
+.single-comparison-card { min-width: 0; min-height: 190px; display: flex; flex-direction: column; justify-content: flex-start; gap: 16px; padding: 24px 22px; border: 1px solid #D8D1C5; border-radius: 18px; background: #ECE7DE; }
+.single-comparison-right { border-top: 8px solid #A94F38; }
+.single-comparison-left { border-top: 8px solid #77736D; }
+.single-comparison-label { color: #25282A; font: 700 25px/1.45 "Estedad Variable", "Vazirmatn", sans-serif; }
+.single-comparison-detail { color: #55524D; font: 400 21px/1.7 "Vazirmatn", sans-serif; }
+.single-visual-takeaway { margin-top: 18px; padding: 18px 22px; border-radius: 14px; background: #F0E5DC; color: #944631; text-align: center; font: 700 23px/1.55 "Estedad Variable", "Vazirmatn", sans-serif; }
+.single-timeline { position: relative; display: flex; flex-direction: column; gap: 13px; padding-right: 4px; }
+.single-timeline-step { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: stretch; min-height: 78px; }
+.single-timeline-step:not(:last-child)::before { content: ""; position: absolute; right: 18px; top: 39px; bottom: -14px; width: 3px; background: #D8D1C5; }
+.single-timeline-marker { position: relative; z-index: 1; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #A94F38; color: #FFF; font: 700 19px "Vazirmatn", sans-serif; }
+.single-timeline-copy { min-width: 0; padding: 12px 18px; border: 1px solid #D8D1C5; border-radius: 14px; background: #ECE7DE; }
+.single-timeline-title { color: #25282A; font: 700 23px/1.4 "Estedad Variable", "Vazirmatn", sans-serif; }
+.single-timeline-detail { margin-top: 3px; color: #55524D; font: 400 19px/1.6 "Vazirmatn", sans-serif; }
+.single-flow { display: flex; direction: rtl; align-items: stretch; gap: 8px; width: 100%; }
+.single-flow-card { flex: 1 1 0; min-width: 0; padding: 18px 14px; border: 1px solid #D8D1C5; border-radius: 16px; background: #ECE7DE; }
+.single-flow-number { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #A94F38; color: #FFF; font: 700 16px "Vazirmatn", sans-serif; }
+.single-flow-title { margin-top: 12px; color: #25282A; font: 700 20px/1.4 "Estedad Variable", "Vazirmatn", sans-serif; }
+.single-flow-detail { margin-top: 6px; color: #55524D; font: 400 17px/1.6 "Vazirmatn", sans-serif; }
+.single-flow-arrow { align-self: center; flex: 0 0 22px; color: #A94F38; font: 700 25px "Vazirmatn", sans-serif; text-align: center; }
+.single-cause-effect { display: grid; grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1fr); gap: 10px; align-items: stretch; direction: rtl; }
+.single-cause-card, .single-effect-card { min-width: 0; padding: 22px 18px; border: 1px solid #D8D1C5; border-radius: 16px; background: #ECE7DE; }
+.single-cause-card { border-top: 8px solid #77736D; }
+.single-effect-card { border-top: 8px solid #A94F38; }
+.single-cause-label, .single-effect-label { color: #A94F38; font-size: 18px; font-weight: 700; }
+.single-cause-title, .single-effect-title { margin-top: 8px; color: #25282A; font: 700 23px/1.4 "Estedad Variable", "Vazirmatn", sans-serif; }
+.single-cause-detail, .single-effect-detail { margin-top: 7px; color: #55524D; font: 400 18px/1.6 "Vazirmatn", sans-serif; }
+.single-cause-arrow { align-self: center; color: #A94F38; font: 700 30px "Vazirmatn", sans-serif; text-align: center; }
+.single-cause-mechanism { margin-top: 16px; padding: 16px 20px; border-radius: 14px; background: #F0E5DC; color: #944631; text-align: center; font: 600 20px/1.55 "Vazirmatn", sans-serif; }
