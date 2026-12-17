@@ -48,6 +48,10 @@ test("validates metric visual", () => {
   payload.image.visual = { type: "metric", value: "۳۲٪", label: "نمونه شاخص", context: "زمینه اختیاری" };
   assert.equal(singleImageVisualType(validateSingleImagePayload(payload)), "metric");
 });
+test("rejects foreign scripts in single-image reader-facing copy", () => {
+  const payload = structuredClone(valid); payload.image.headline = "متن آلوده कलंक";
+  assert.throws(() => validateSingleImagePayload(payload), /foreign scripts/);
+});
 test("rejects oversized caption", () => {
   const payload = structuredClone(valid); payload.caption = "ا".repeat(2201);
   assert.throws(() => validateSingleImagePayload(payload), /Caption/);
