@@ -1,3 +1,4 @@
+import { findUnexpectedScripts } from "./content-guards.mjs";
 const visualTypes = new Set(["statement", "quote", "metric"]);
 
 function isPlainObject(value) {
@@ -54,6 +55,9 @@ export function validateSingleImagePayload(post) {
       if (!text(visual.emphasis, { max: 120, optional: true })) fail("Invalid statement emphasis");
     }
   }
+
+  const languageIssues = findUnexpectedScripts(post);
+  if (languageIssues.length) fail("Unexpected foreign scripts in single-image reader-facing text: " + JSON.stringify(languageIssues));
 
   if (errors.length) throw new Error("Single-image payload contract failed: " + errors.join("; "));
   return post;
