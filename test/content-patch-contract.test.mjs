@@ -49,7 +49,7 @@ test("rejects duplicate targets, empty values, missing paths, and non-text field
   ], ["slides[2].body"]), /duplicate/);
   assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].body", value: " " }], ["slides[2].body"]), /non-empty/);
   assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].missing", value: "متن" }], ["slides[2].missing"]), /does not exist/);
-  assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].type", value: "متن" }], ["slides[2].type"]), /existing text fields/);
+  assert.throws(() => applyBoundedContentPatch(post, [{ target: "slides[2].type", value: "متن" }], ["slides[2].type"]), /approved reader-facing text field/);
 });
 
 test("rejects unsafe path syntax and prototype traversal", () => {
