@@ -1,6 +1,8 @@
+
 import { inspectInferencePlanCapacity } from "./inference-budget.mjs";
 
-const TARGET = /^slides\[(\d+)\]\.(title|body|eyebrow)$/;
+const TARGET = /^slides\\[(\\d+)\\]\\.(title|body|eyebrow)$/;
+const SEVERITIES = new Set(["critical", "major", "minor"]);
 
 function resolveExistingText(post, path) {
   const match = typeof path === "string" ? path.match(TARGET) : null;
@@ -21,12 +23,14 @@ export function planRepairTransaction({ review, post, budget, patchMaxTokens, re
     return reject("no_repairable_rejection");
   }
   if (!post || !Array.isArray(post.slides) || post.slides.length === 0) return reject("invalid_post");
-  if (!Array.isArray(review.claim_assessments) || review.claim_assessments.some(item => item?.verdict !== "supported")) {
+  if (!Array.isArray(review.claim_assessments) || review.claim_assessments.length === 0 ||
+      review.claim_assessments.some(item => item?.verdict !== "supported")) {
     return reject("unsupported_claim_blocks_text_only_repair");
   }
 
   const targets = [];
   for (const issue of review.issues) {
+    if (!SEVERITIES.has(issue?.severity)) return reject("invalid_issue_severity");
     if (issue?.repairability !== "local_text") return reject("non_local_issue_blocks_transaction");
     if (issue.severity === "critical") return reject("critical_issue_blocks_transaction");
     if (!Array.isArray(issue.slide_numbers) || issue.slide_numbers.length === 0 ||
@@ -57,15 +61,21 @@ export function planRepairTransaction({ review, post, budget, patchMaxTokens, re
 }
 
 /** A transaction succeeds only when every post-patch gate is explicitly true. */
-export function decideRepairTransaction({ patchParsed, patchApplied, deterministicValidationPassed, secondReview }) {
+export function decideRepairTransaction({ patchParsed, patchApplied, deterministicValidationPassed, secondReview, expectedClaimIds }) {
   if (!patchParsed) return { accepted: false, terminal: true, reason: "invalid_patch_response" };
   if (!patchApplied) return { accepted: false, terminal: true, reason: "patch_rejected" };
   if (!deterministicValidationPassed) return { accepted: false, terminal: true, reason: "post_patch_validation_failed" };
-  const secondReviewPassed = secondReview?.decision === "PASS" &&
-    Array.isArray(secondReview.claim_assessments) && secondReview.claim_assessments.length > 0 &&
-    secondReview.claim_assessments.every(item => item?.verdict === "supported") &&
-    Array.isArray(secondReview.issues) &&
-    !secondReview.issues.some(issue => issue?.severity === "critical" || issue?.severity === "major");
+  const expected = Array.isArray(expectedClaimIds) ? expectedClaimIds : [];
+  const assessments = secondReview?.claim_assessments;
+  const actualIds = Array.isArray(assessments) ? assessments.map(item => item?.claim_id) : [];
+  const exactClaimCoverage = expected.length > 0 && new Set(expected).size === expected.length &&
+    actualIds.length === expected.length && new Set(actualIds).size === actualIds.length &&
+    expected.every(id => actualIds.includes(id));
+  const validIssues = Array.isArray(secondReview?.issues) &&
+    secondReview.issues.every(issue => SEVERITIES.has(issue?.severity));
+  const secondReviewPassed = secondReview?.decision === "PASS" && exactClaimCoverage &&
+    assessments.every(item => item?.verdict === "supported") && validIssues &&
+    !secondReview.issues.some(issue => issue.severity === "critical" || issue.severity === "major");
   if (!secondReviewPassed) return { accepted: false, terminal: true, reason: "independent_second_review_failed" };
   return { accepted: true, terminal: true, reason: "repair_transaction_accepted" };
 }
