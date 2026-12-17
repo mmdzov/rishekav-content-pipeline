@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
-import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,getUnexpectedScriptFields,mapLanguageRepairIds,applyLanguageRepair,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
+import {parseJson,validate,validatePersianLanguage,findUnexpectedScripts,getUnexpectedScriptFields,mapLanguageRepairIds,normalizeLanguageRepairResponse,applyLanguageRepair,normalizeVisuals,normalizeSlideTypes,extractAssistantText,retainVerifiedSources,categories,goals} from "./content-guards.mjs";
 import {resolveAcademicAbstract,discoverAcademicEvidence,shouldTryAcademicFallback,isLikelyInterstitialPage} from "./source-evidence.mjs";
 import {selectApprovedFreeModel,inspectApprovedModelCatalog,selectIndependentReviewerModels,APPROVED_FREE_MODELS,APPROVED_REVIEWER_MODELS,PRIMARY_REVIEWER_MODEL_ID,generationRequestOptions,generationRepairRequestOptions,structuralRepairRequestOptions,STRUCTURAL_REPAIR_MAX_TOKENS,languageRepairRequestOptions,languageRepairRetryRequestOptions,primaryReviewerRetryDelay} from "./inference-policy.mjs";
 import {createInferenceBudget,reserveInferenceRequest,recordInferenceUsage,inferenceBudgetSnapshot,classifyInferenceFailure} from "./inference-budget.mjs";
@@ -92,7 +92,7 @@ if(languageFields.length){
   try{
    const corrected=await infer(buildLanguageRepairMessages([field]),LANGUAGE_REPAIR_MAX_TOKENS,{...languageRepairRequestOptions(selectedModel.id),timeoutMs:120000,stage:"persian_language_repair"});
    if(corrected.finishReason==="length")throw Error("Single-field Persian repair was truncated at max_tokens.");
-   const correction=parseJson(corrected.content);
+   const correction=normalizeLanguageRepairResponse(parseJson(corrected.content),[field]);
    const mapped=mapLanguageRepairIds(correction.replacements,[field]);
    replacementsByPath.set(field.path,mapped[0].text);
   }catch(error){
@@ -105,7 +105,7 @@ if(languageFields.length){
   try{
    retried=await infer(buildLanguageRepairMessages([field],{retry:true}),LANGUAGE_REPAIR_MAX_TOKENS,{...languageRepairRetryRequestOptions(selectedModel.id),timeoutMs:120000,stage:"persian_language_repair_retry"});
    if(retried.finishReason==="length")throw Error("Retried single-field Persian repair was truncated at max_tokens.");
-   const correction=parseJson(retried.content);
+   const correction=normalizeLanguageRepairResponse(parseJson(retried.content),[field]);
    const mapped=mapLanguageRepairIds(correction.replacements,[field]);
    replacementsByPath.set(field.path,mapped[0].text);
   }catch(error){
