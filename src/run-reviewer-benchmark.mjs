@@ -22,7 +22,7 @@ export function validateGoldBenchmarkDataset(dataset){
   sourcePostIds.add(item.source_post_id);
   if(item.adjudication_status!=="gold"||!Number.isInteger(Number(item.adjudicator_count))||Number(item.adjudicator_count)<2)throw new Error("Preflight blocked: every case must be gold-labelled by at least two adjudicators ("+item.case_id+").");
   if(!["PASS","REJECT"].includes(item.expected_decision))throw new Error("Preflight blocked: invalid expected decision ("+item.case_id+").");
-  if(!item.post||!Array.isArray(item.post.research?.claims)||item.post.research.claims.length===0||!Array.isArray(item.post.slides)||item.post.slides.length<1||item.post.slides.length>8)throw new Error("Preflight blocked: case is missing its research claims or slides ("+item.case_id+").");
+  if(!item.post||!Array.isArray(item.post.research?.claims)||item.post.research.claims.length===0||!Array.isArray(item.post.slides)||item.post.slides.length<6||item.post.slides.length>12)throw new Error("Preflight blocked: case is missing its research claims or slides ("+item.case_id+").");
   if(!Array.isArray(item.source_evidence)||item.source_evidence.length===0)throw new Error("Preflight blocked: case has no source evidence ("+item.case_id+").");
   const ids=item.post.research.claims.map(claim=>claim?.id);
   if(ids.some(id=>typeof id!=="string"||!id.trim())||new Set(ids).size!==ids.length)throw new Error("Preflight blocked: invalid or duplicate claim IDs ("+item.case_id+").");
