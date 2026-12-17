@@ -3,7 +3,7 @@ import {enforcePrimaryReviewerDecision,PRIMARY_REVIEWER_MODEL_ID} from "./infere
 const SEVERITIES=new Set(["critical","major","minor"]);
 const VERDICTS=new Set(["supported","not_supported"]);
 const REPAIRABILITY=new Set(["local_text","evidence_dependent","global_argument","not_repairable"]);
-const REPAIR_TARGET=/^slides\\[(\\d+)\\]\\.(title|body|eyebrow)$/;
+const REPAIR_TARGET=/^slides\[(\d+)\]\.(title|body|eyebrow)$/;
 
 export function validateReviewerResponse(review,{claimIds=[],slideCount=8,sources=[]}={}){
  if(!review||typeof review!=="object"||Array.isArray(review))throw Error("Reviewer contract: response must be an object.");
