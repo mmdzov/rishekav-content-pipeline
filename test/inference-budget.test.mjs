@@ -103,6 +103,7 @@ test("classifier is diagnostic only and does not mutate or consume inference bud
 });
 
 
+// The preflight must cover the entire repair transaction, not just its first model call.
 test("preflights the complete repair plus independent-review phase without consuming budget", () => {
   const budget = createInferenceBudget();
   reserveInferenceRequest(budget, 12000, "generation");
