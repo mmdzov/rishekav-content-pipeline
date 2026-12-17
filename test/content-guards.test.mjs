@@ -63,6 +63,20 @@ test("detects Hindi and Hebrew contamination in reader-facing copy",()=>{
  assert.throws(()=>validatePersianLanguage(p),/Unexpected non-Persian scripts/);
 });
 
+test("detects foreign scripts in standalone single-image copy and design brief",()=>{
+ const p={title:"عنوان معتبر",caption:"کپشن فارسی معتبر",image:{
+  headline:"عنوان فارسی",
+  body:"متن فارسی",
+  altText:"توصیف فارسی تصویر",
+  designBrief:{independent:true,concept:"مفهوم فارسی",takeaway:"نتیجه فارسی",visualMechanism:"سازوکار فارسی",layout:"چیدمان فارسی",essentialText:"متن فارسی"},
+  visual:{type:"statement",emphasis:"متن ע آلوده"}
+ }};
+ assert.deepEqual(findUnexpectedScripts(p).map(x=>x.path),["image.visual.emphasis"]);
+ const fields=getUnexpectedScriptFields(p);
+ assert.deepEqual(fields.map(x=>x.path),["image.visual.emphasis"]);
+ applyLanguageRepair(p,[{path:"image.visual.emphasis",text:"تأکید فارسی اصلاح‌شده"}]);
+ assert.deepEqual(findUnexpectedScripts(p),[]);
+});
 test("allows established English technical terms in Persian copy",()=>{
  const p=structuredClone(post);
  p.title="تحلیل سیستم و Just Culture در سازمان";
