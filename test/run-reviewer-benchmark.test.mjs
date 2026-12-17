@@ -27,7 +27,7 @@ function modelReviews(dataset){
   review:{
    decision:item.expected_decision,
    claim_assessments:item.expected_claim_assessments.map((label,j)=>({claim_id:label.claim_id,verdict:label.verdict,rationale:"The mapped evidence was checked against the exact bounded claim wording.",source_titles:[item.source_evidence[j].title],slide_numbers:[j+1]})),
-   issues:item.expected_claim_assessments.filter(x=>x.verdict==="not_supported").map(x=>({severity:"major",description:"The mapped source does not support this claim as written.",claim_ids:[x.claim_id],slide_numbers:[1]})),
+   issues:item.expected_claim_assessments.filter(x=>x.verdict==="not_supported").map(x=>({severity:"major",description:"The mapped source does not support this claim as written.",claim_ids:[x.claim_id],slide_numbers:[1],repairability:"evidence_dependent",target_fields:[]})),
    summary:"Every claim was checked against the supplied source excerpts and slide wording."
   }
  }));
