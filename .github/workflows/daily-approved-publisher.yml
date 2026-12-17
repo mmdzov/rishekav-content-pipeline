@@ -2,7 +2,7 @@ name: Rishekav daily approved-content publisher
 
 on:
   schedule:
-    - cron: "15 16 * * *"
+    - cron: "0 17 * * *"
   workflow_dispatch:
     inputs:
       page_id:
