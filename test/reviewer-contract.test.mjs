@@ -72,7 +72,7 @@ test("accepts reviewer references across the full 6–12 slide carousel range",(
  assert.throws(()=>validateReviewerResponse(pass,{...context,slideCount:13}),/invalid slide count/);
 });
 
-test("contract version is explicit for audit records",()=>assert.equal(REVIEWER_CONTRACT_VERSION,"2.2.0"));
+test("contract version is explicit for audit records",()=>assert.equal(REVIEWER_CONTRACT_VERSION,"2.3.0"));
 
 
 test("accepts local text repair only with exact allowlisted slide targets",()=>{
@@ -85,7 +85,7 @@ test("accepts local text repair only with exact allowlisted slide targets",()=>{
 test("rejects local text repair when targets are missing, unsafe or mapped to another slide",()=>{
  const base={severity:"minor",description:"ابهام محدود در متن وجود دارد و اصلاح جمله کافی است.",claim_ids:[],slide_numbers:[3],repairability:"local_text",target_fields:["slides[2].body"]};
  assert.throws(()=>validateReviewerResponse({...pass,issues:[{...base,target_fields:[]}]},context),/require slide numbers and exact target fields/);
- assert.throws(()=>validateReviewerResponse({...pass,issues:[{...base,target_fields:["research.claims[0].text"]}]},context),/approved text field/);
+ assert.throws(()=>validateReviewerResponse({...pass,issues:[{...base,target_fields:["research.claims[0].text"]}]},context),/map to a declared slide/);
  assert.throws(()=>validateReviewerResponse({...pass,issues:[{...base,target_fields:["slides[1].body"]}]},context),/map to a declared slide/);
 });
 
