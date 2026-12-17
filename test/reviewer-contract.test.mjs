@@ -8,7 +8,7 @@ const context={claimIds:["C1","C2"],slideCount:7,sources};
 const assessment=(claim_id,overrides={})=>({claim_id,verdict:"supported",rationale:"The mapped evidence directly supports the bounded wording of this claim.",source_titles:["Source "+claim_id],slide_numbers:[claim_id==="C1"?2:4],...overrides});
 const assessments=[assessment("C1"),assessment("C2")];
 const pass={decision:"PASS",summary:"ادعاها با شواهد ارائه‌شده سازگارند و محدودیت‌ها رعایت شده‌اند.",claim_assessments:assessments,issues:[]};
-const issue={severity:"major",description:"این ادعا فراتر از شواهد منبع تعمیم داده شده است.",claim_ids:["C1"],slide_numbers:[3]};
+const issue={severity:"major",description:"این ادعا فراتر از شواهد منبع تعمیم داده شده است.",claim_ids:["C1"],slide_numbers:[3],repairability:"evidence_dependent",target_fields:[]};
 
 test("accepts a clean PASS only when every claim has a mapped assessment",()=>{
  const result=evaluateReviewerDecision(PRIMARY_REVIEWER_MODEL_ID,pass,context);
@@ -73,3 +73,32 @@ test("accepts reviewer references across the full 6–12 slide carousel range",(
 });
 
 test("contract version is explicit for audit records",()=>assert.equal(REVIEWER_CONTRACT_VERSION,"2.2.0"));
+
+
+test("accepts local text repair only with exact allowlisted slide targets",()=>{
+ const local={severity:"major",description:"متن اسلاید مبهم است و بدون تغییر ادعا قابل بازنویسی است.",claim_ids:[],slide_numbers:[3],repairability:"local_text",target_fields:["slides[2].body"]};
+ const result=evaluateReviewerDecision(PRIMARY_REVIEWER_MODEL_ID,{...pass,issues:[local]},context);
+ assert.equal(result.issues[0].repairability,"local_text");
+ assert.deepEqual(result.issues[0].target_fields,["slides[2].body"]);
+});
+
+test("rejects local text repair when targets are missing, unsafe or mapped to another slide",()=>{
+ const base={severity:"minor",description:"ابهام محدود در متن وجود دارد و اصلاح جمله کافی است.",claim_ids:[],slide_numbers:[3],repairability:"local_text",target_fields:["slides[2].body"]};
+ assert.throws(()=>validateReviewerResponse({...pass,issues:[{...base,target_fields:[]}]},context),/require slide numbers and exact target fields/);
+ assert.throws(()=>validateReviewerResponse({...pass,issues:[{...base,target_fields:["research.claims[0].text"]}]},context),/approved text field/);
+ assert.throws(()=>validateReviewerResponse({...pass,issues:[{...base,target_fields:["slides[1].body"]}]},context),/map to a declared slide/);
+});
+
+test("severity and repairability are independent; critical local repair is forbidden",()=>{
+ const globalMinor={severity:"minor",description:"پیشروی استدلال در چند بخش پیوستگی ندارد.",claim_ids:[],slide_numbers:[3],repairability:"global_argument",target_fields:[]};
+ assert.equal(validateReviewerResponse({...pass,issues:[globalMinor]},context).issues[0].repairability,"global_argument");
+ const criticalLocal={...globalMinor,severity:"critical",repairability:"local_text",target_fields:["slides[2].body"]};
+ assert.throws(()=>validateReviewerResponse({...pass,issues:[criticalLocal]},context),/critical issues cannot be locally repairable/);
+});
+
+test("non-local issue classes cannot authorize text patch targets",()=>{
+ for(const repairability of ["evidence_dependent","global_argument","not_repairable"]){
+  const item={severity:"major",description:"ایراد نیازمند اصلاح فراتر از بازنویسی متن است.",claim_ids:["C1"],slide_numbers:[3],repairability,target_fields:["slides[2].body"]};
+  assert.throws(()=>validateReviewerResponse({...pass,issues:[item]},context),/non-local issues must not authorize/);
+ }
+});
