@@ -2,7 +2,7 @@ name: Daily ChatGPT-generated content renderer
 
 on:
   schedule:
-    - cron: "0 16 * * *"
+    - cron: "17 16 * * *"
   workflow_dispatch:
     inputs:
       page_id:
