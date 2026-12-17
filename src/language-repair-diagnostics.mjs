@@ -19,7 +19,7 @@ export function summarizeLanguageRepairResponse(content) {
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       summary.top_level_keys = Object.keys(parsed).slice(0, 12);
       const replacements = parsed.replacements;
-      summary.replacements_type = Array.isArray(replacements) ? "array" : replacements === null ? "null" : typeof replacements;
+      summary.replacements_type = replacements === undefined ? "missing" : Array.isArray(replacements) ? "array" : replacements === null ? "null" : typeof replacements;
       summary.replacement_count = Array.isArray(replacements) ? replacements.length : null;
       const first = Array.isArray(replacements) ? replacements[0] : null;
       if (first && typeof first === "object" && !Array.isArray(first)) {
