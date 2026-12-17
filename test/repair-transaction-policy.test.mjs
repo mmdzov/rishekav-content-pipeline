@@ -61,10 +61,12 @@ test("a complete plan fitting budget does not mutate counters", () => {
 
 test("patch/validation/review failures are terminal and never authorize another attempt", () => {
   for (const args of [
-    { patchParsed: false, patchApplied: false, deterministicValidationPassed: false, secondReviewPassed: false },
-    { patchParsed: true, patchApplied: false, deterministicValidationPassed: false, secondReviewPassed: false },
-    { patchParsed: true, patchApplied: true, deterministicValidationPassed: false, secondReviewPassed: false },
-    { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReviewPassed: false }
+    { patchParsed: false, patchApplied: false, deterministicValidationPassed: false, secondReview: null },
+    { patchParsed: true, patchApplied: false, deterministicValidationPassed: false, secondReview: null },
+    { patchParsed: true, patchApplied: true, deterministicValidationPassed: false, secondReview: null },
+    { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "REJECT", claim_assessments: [{ verdict: "supported" }], issues: [] } },
+    { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "PASS", claim_assessments: [{ verdict: "not_supported" }], issues: [] } },
+    { patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "PASS", claim_assessments: [{ verdict: "supported" }], issues: [{ severity: "major" }] } }
   ]) {
     const result = decideRepairTransaction(args);
     assert.equal(result.accepted, false);
@@ -73,5 +75,5 @@ test("patch/validation/review failures are terminal and never authorize another 
 });
 
 test("transaction accepts only after every gate succeeds", () => {
-  assert.deepEqual(decideRepairTransaction({ patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReviewPassed: true }), { accepted: true, terminal: true, reason: "repair_transaction_accepted" });
+  assert.deepEqual(decideRepairTransaction({ patchParsed: true, patchApplied: true, deterministicValidationPassed: true, secondReview: { decision: "PASS", claim_assessments: [{ verdict: "supported" }], issues: [] } }), { accepted: true, terminal: true, reason: "repair_transaction_accepted" });
 });
