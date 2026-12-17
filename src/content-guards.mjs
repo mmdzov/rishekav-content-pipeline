@@ -43,7 +43,11 @@ function singleImageTextRefs(post){
  const brief=image.designBrief;
  for(const key of ["concept","takeaway","visualMechanism","layout","essentialText"])add(root+".designBrief."+key,brief,key);
  const visual=image.visual;
- for(const key of ["kicker","emphasis","quote","attribution","value","label","context"])add(root+".visual."+key,visual,key);
+ for(const key of ["kicker","emphasis","quote","attribution","value","label","context","takeaway","result","outcome","mechanism"])add(root+".visual."+key,visual,key);
+ for(const part of ["left","right","cause","effect"]){
+  const value=visual?.[part];
+  for(const key of ["label","title","detail"])add(root+".visual."+part+"."+key,value,key);
+ }
  for(const [i,item] of (Array.isArray(visual?.items)?visual.items:[]).entries()){
   if(item&&typeof item==="object")for(const key of ["title","label","detail","value"])add(root+".visual.items["+i+"]."+key,item,key);
   else if(typeof item==="string")refs.push({path:root+".visual.items["+i+"]",value:item,parent:visual.items,key:i});

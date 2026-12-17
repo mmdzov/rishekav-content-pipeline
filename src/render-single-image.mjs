@@ -71,11 +71,63 @@ try {
       metric.appendChild(node("div", "single-metric-label", visual.label));
       if (visual.context) metric.appendChild(node("div", "single-metric-context", visual.context));
       root.appendChild(metric);
+    } else if (type === "comparison") {
+      const comparison = node("div", "single-comparison", "");
+      for (const side of ["right", "left"]) {
+        const value = visual[side];
+        const card = node("article", "single-comparison-card single-comparison-" + side, "");
+        card.appendChild(node("div", "single-comparison-label", value.label));
+        card.appendChild(node("div", "single-comparison-detail", value.detail));
+        comparison.appendChild(card);
+      }
+      root.appendChild(comparison);
+      root.appendChild(node("div", "single-visual-takeaway", visual.takeaway));
+    } else if (type === "timeline") {
+      const timeline = node("div", "single-timeline", "");
+      for (const [index, item] of visual.items.entries()) {
+        const step = node("article", "single-timeline-step", "");
+        step.appendChild(node("span", "single-timeline-marker", String(index + 1)));
+        const copy = node("div", "single-timeline-copy", "");
+        copy.appendChild(node("div", "single-timeline-title", item.title));
+        copy.appendChild(node("div", "single-timeline-detail", item.detail));
+        step.appendChild(copy);
+        timeline.appendChild(step);
+      }
+      root.appendChild(timeline);
+      if (visual.result) root.appendChild(node("div", "single-visual-takeaway", visual.result));
+    } else if (type === "flow") {
+      const flow = node("div", "single-flow", "");
+      for (const [index, item] of visual.items.entries()) {
+        if (index > 0) flow.appendChild(node("span", "single-flow-arrow", "←"));
+        const card = node("article", "single-flow-card", "");
+        card.appendChild(node("span", "single-flow-number", String(index + 1)));
+        card.appendChild(node("div", "single-flow-title", item.title));
+        card.appendChild(node("div", "single-flow-detail", item.detail));
+        flow.appendChild(card);
+      }
+      root.appendChild(flow);
+      if (visual.outcome) root.appendChild(node("div", "single-visual-takeaway", visual.outcome));
+    } else if (type === "cause_effect") {
+      const chain = node("div", "single-cause-effect", "");
+      const cause = node("article", "single-cause-card", "");
+      cause.appendChild(node("div", "single-cause-label", "علت"));
+      cause.appendChild(node("div", "single-cause-title", visual.cause.title));
+      cause.appendChild(node("div", "single-cause-detail", visual.cause.detail));
+      const effect = node("article", "single-effect-card", "");
+      effect.appendChild(node("div", "single-effect-label", "پیامد"));
+      effect.appendChild(node("div", "single-effect-title", visual.effect.title));
+      effect.appendChild(node("div", "single-effect-detail", visual.effect.detail));
+      chain.appendChild(cause);
+      chain.appendChild(node("div", "single-cause-arrow", "←"));
+      chain.appendChild(effect);
+      root.appendChild(chain);
+      root.appendChild(node("div", "single-cause-mechanism", visual.mechanism));
     } else {
       set("kicker", visual.kicker);
       const emphasis = node("div", "single-emphasis", visual.emphasis);
       root.appendChild(emphasis);
     }
+    root.dataset.visualType = type;
     document.getElementById("canvas").dataset.postId = postId;
   }, { image, visual, type: singleImageVisualType(post), postId: post.postId });
 
@@ -94,6 +146,8 @@ try {
       headlineOverflow: headline.scrollWidth > headline.clientWidth + 3 || h.left < c.left - 2 || h.right > c.right + 2,
       bodyOverflow: body.scrollWidth > body.clientWidth + 3 || (body.offsetHeight > 0 && b.bottom > f.top - 8),
       visualOverflow: visual.scrollWidth > visual.clientWidth + 3 || (visual.offsetHeight > 0 && v.bottom > f.top - 8),
+      visualChildOverflow: [...visual.querySelectorAll("*")].some(el => el.scrollWidth > el.clientWidth + 3),
+      visualTooSmall: ["comparison", "timeline", "flow", "cause_effect"].includes(visual.dataset.visualType) && v.height < 120,
       footerOverflow: footer.scrollWidth > footer.clientWidth + 3,
       footerMissing: f.height < 30,
       footerOutsideCanvas: f.bottom > canvas.getBoundingClientRect().bottom - 4

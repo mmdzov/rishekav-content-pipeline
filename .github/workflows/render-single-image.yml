@@ -8,8 +8,7 @@ on:
       - "src/build-single-image-fixture.mjs"
       - "src/render-single-image.mjs"
       - "src/validate-single-image.mjs"
-      - "fixtures/single-image-01.json"
-      - "fixtures/single-image-source-argument.json"
+      - "fixtures/single-image-*.json"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/render-single-image.yml"
@@ -20,8 +19,7 @@ on:
       - "src/build-single-image-fixture.mjs"
       - "src/render-single-image.mjs"
       - "src/validate-single-image.mjs"
-      - "fixtures/single-image-01.json"
-      - "fixtures/single-image-source-argument.json"
+      - "fixtures/single-image-*.json"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/render-single-image.yml"
@@ -51,6 +49,18 @@ jobs:
         run: npm run render:single -- --input /tmp/rishekav-single-image-payload.json --out dist-single
       - name: Validate single-image JPEG
         run: npm run validate:single -- --dir dist-single
+      - name: Render comparison infographic
+        run: npm run render:single -- --input fixtures/single-image-comparison.json --out dist-comparison
+      - name: Validate comparison infographic
+        run: npm run validate:single -- --dir dist-comparison
+      - name: Render process-flow infographic
+        run: npm run render:single -- --input fixtures/single-image-flow.json --out dist-flow
+      - name: Validate process-flow infographic
+        run: npm run validate:single -- --dir dist-flow
+      - name: Render cause-effect infographic
+        run: npm run render:single -- --input fixtures/single-image-cause-effect.json --out dist-cause-effect
+      - name: Validate cause-effect infographic
+        run: npm run validate:single -- --dir dist-cause-effect
       - name: Upload render and QA artifacts
         uses: actions/upload-artifact@v6
         with:
@@ -59,5 +69,14 @@ jobs:
             dist-single/image.jpg
             dist-single/render-report.json
             dist-single/qa-report.json
+            dist-comparison/image.jpg
+            dist-comparison/render-report.json
+            dist-comparison/qa-report.json
+            dist-flow/image.jpg
+            dist-flow/render-report.json
+            dist-flow/qa-report.json
+            dist-cause-effect/image.jpg
+            dist-cause-effect/render-report.json
+            dist-cause-effect/qa-report.json
           if-no-files-found: error
           retention-days: 7
