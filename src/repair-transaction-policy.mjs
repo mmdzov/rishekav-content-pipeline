@@ -57,10 +57,15 @@ export function planRepairTransaction({ review, post, budget, patchMaxTokens, re
 }
 
 /** A transaction succeeds only when every post-patch gate is explicitly true. */
-export function decideRepairTransaction({ patchParsed, patchApplied, deterministicValidationPassed, secondReviewPassed }) {
+export function decideRepairTransaction({ patchParsed, patchApplied, deterministicValidationPassed, secondReview }) {
   if (!patchParsed) return { accepted: false, terminal: true, reason: "invalid_patch_response" };
   if (!patchApplied) return { accepted: false, terminal: true, reason: "patch_rejected" };
   if (!deterministicValidationPassed) return { accepted: false, terminal: true, reason: "post_patch_validation_failed" };
+  const secondReviewPassed = secondReview?.decision === "PASS" &&
+    Array.isArray(secondReview.claim_assessments) && secondReview.claim_assessments.length > 0 &&
+    secondReview.claim_assessments.every(item => item?.verdict === "supported") &&
+    Array.isArray(secondReview.issues) &&
+    !secondReview.issues.some(issue => issue?.severity === "critical" || issue?.severity === "major");
   if (!secondReviewPassed) return { accepted: false, terminal: true, reason: "independent_second_review_failed" };
   return { accepted: true, terminal: true, reason: "repair_transaction_accepted" };
 }
