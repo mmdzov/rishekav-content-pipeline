@@ -12,7 +12,7 @@ function makeDataset(){
   const labels=claims.map((claim,j)=>({claim_id:claim.id,verdict:unsupported&&j===0?"not_supported":"supported"}));
   cases.push({
    case_id:"CASE-"+i,case_type:"real",source_post_id:"notion-post-"+i,adjudication_status:"gold",adjudicator_count:2,expected_decision:unsupported?"REJECT":"PASS",expected_claim_assessments:labels,
-   post:{title:"Post "+i,caption:"Caption "+i,expected_decision:"LEAKED_DECISION",research:{claims,gold_labels:"LEAKED_GOLD"},slides:[{title:"Slide 1"},{title:"Slide 2"},{title:"Slide 3"},{title:"Slide 4"}]},
+   post:{title:"Post "+i,caption:"Caption "+i,expected_decision:"LEAKED_DECISION",research:{claims,gold_labels:"LEAKED_GOLD"},slides:[{title:"Slide 1"},{title:"Slide 2"},{title:"Slide 3"},{title:"Slide 4"},{title:"Slide 5"},{title:"Slide 6"}]},
    source_evidence:sources,
    secret_expected_label:"DO_NOT_SEND_THIS_LABEL"
   });
