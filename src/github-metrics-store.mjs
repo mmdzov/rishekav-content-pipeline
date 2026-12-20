@@ -23,13 +23,13 @@ export async function readMetricsStore() {
   const raw = await response.text();
   const data = JSON.parse(raw);
   if (!response.ok) throw new Error("Could not read GitHub metrics store (HTTP " + response.status + ").");
-  const decoded = Buffer.from(data.content.replace(/\n/g, ""), "base64").toString("utf8");
+  const decoded = Buffer.from(data.content.split(String.fromCharCode(10)).join(""), "base64").toString("utf8");
   const store = JSON.parse(decoded);
   if (store.version !== 1 || !Array.isArray(store.queue) || !Array.isArray(store.snapshots)) throw new Error("GitHub metrics store schema is invalid.");
   return { sha: data.sha, store };
 }
 export async function writeMetricsStore(store, sha, message) {
-  const body = { message, content: Buffer.from(JSON.stringify(store, null, 2) + "\n").toString("base64"), branch };
+  const body = { message, content: Buffer.from(JSON.stringify(store, null, 2) + String.fromCharCode(10)).toString("base64"), branch };
   if (sha) body.sha = sha;
   return request(api + "/repos/" + repo + "/contents/" + storePath, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
