@@ -5,6 +5,7 @@ import { findExactPublishedPost, reconcileWithPolling } from "./windsor-publish-
 import { extractContentId } from "./metrics-queue-reconcile.mjs";
 import { buildInstagramPublishAction } from "./instagram-publish-plan.mjs";
 import { isPublicationDue } from "./publication-schedule.mjs";
+import { readMetricsStore, writeMetricsStore, checkpointEntries } from "./github-metrics-store.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const windsorKey = process.env.WINDSOR_API_KEY?.trim();
@@ -79,34 +80,6 @@ function findInstagramPermalink(value) {
     if (found) return found;
   }
   return null;
-}
-
-async function registerMetricsQueue({ postId, mediaId, permalink, publishedAt }) {
-  if (!mediaId) throw new Error("Cannot enqueue metrics without the confirmed Instagram media ID.");
-  const checkpoints = [{ label: "24h", hours: 24 }, { label: "72h", hours: 72 }, { label: "7d", hours: 168 }];
-  for (const checkpoint of checkpoints) {
-    const queueTitle = `${postId} | ${checkpoint.label}`;
-    const existing = await notionRequest("POST", `/data_sources/${metricsQueueId}/query`, {
-      filter: { property: "Queue Item", title: { equals: queueTitle } },
-      page_size: 10
-    });
-    if ((existing.results ?? []).length > 1) throw new Error(`Duplicate metrics queue entries exist for ${queueTitle}.`);
-    if ((existing.results ?? []).length === 1) continue;
-    const dueAt = new Date(new Date(publishedAt).getTime() + checkpoint.hours * 3600000).toISOString();
-    const properties = {
-      "Queue Item": { title: [{ text: { content: queueTitle } }] },
-      "Content ID": { rich_text: [{ text: { content: postId } }] },
-      "Media ID": { rich_text: [{ text: { content: mediaId } }] },
-      "Permalink": { url: permalink || null },
-      "Published At": { date: { start: publishedAt } },
-      "Checkpoint": { select: { name: checkpoint.label } },
-      "Due At": { date: { start: dueAt } },
-      "Status": { select: { name: "Pending" } },
-      "Attempts": { number: 0 }
-    };
-    await notionRequest("POST", "/pages", { parent: { type: "data_source_id", data_source_id: metricsQueueId }, properties });
-  }
-  console.log("Metrics queue registered: 24h, 72h and 7d checkpoints.");
 }
 
 function findMediaId(value) {
@@ -304,7 +277,18 @@ try {
   if (permalink) extras["لینک انتشار"] = { url: permalink };
   await updateNotion("منتشرشده", extras);
   notionPublishedStatusSaved = true;
-  await registerMetricsQueue({ postId: metricsContentId, mediaId, permalink, publishedAt });
+  try {
+    const current = await readMetricsStore();
+    const entries = checkpointEntries({ contentId: metricsContentId, mediaId, permalink, publishedAt });
+    const known = new Set(current.store.queue.map(item => item.id));
+    for (const entry of entries) if (!known.has(entry.id)) current.store.queue.push(entry);
+    await writeMetricsStore(current.store, current.sha, "Queue Instagram metrics checkpoints for " + metricsContentId);
+    console.log("GitHub metrics queue registered: 24h, 72h and 7d.");
+  } catch (queueError) {
+    // Instagram publication is already confirmed and Notion is marked published.
+    // Metrics scheduling is a recoverable side task and must never turn a real post into a failed publish run.
+    console.error("WARNING: Instagram post is published, but GitHub metrics queue registration needs recovery: " + String(queueError.message || queueError).slice(0, 500));
+  }
 
   console.log(JSON.stringify({
     status: "published",

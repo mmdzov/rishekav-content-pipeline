@@ -134,3 +134,21 @@ test("due queue selection safely ignores partial data-source query records", () 
   };
   assert.deepEqual(selectDueQueuePages([partialQueryRecord], now), []);
 });
+
+
+test("GitHub metrics queue creates three durable checkpoints from actual publish time", async () => {
+  const { checkpointEntries } = await import("../src/github-metrics-store.mjs");
+  const entries = checkpointEntries({
+    contentId: "RSK-C-99",
+    mediaId: "987654321",
+    permalink: "https://www.instagram.com/p/example/",
+    publishedAt: "2026-12-20T19:31:00.000Z"
+  });
+  assert.deepEqual(entries.map(item => item.checkpoint), ["24h", "72h", "7d"]);
+  assert.deepEqual(entries.map(item => item.dueAt), [
+    "2026-12-21T19:31:00.000Z",
+    "2026-12-23T19:31:00.000Z",
+    "2026-12-27T19:31:00.000Z"
+  ]);
+  assert.ok(entries.every(item => item.status === "Pending" && item.attempts === 0));
+});
