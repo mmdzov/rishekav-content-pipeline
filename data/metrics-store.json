@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "queue": [
+    {
+      "id": "RSK-C-39|24h",
+      "contentId": "RSK-C-39",
+      "mediaId": "17917131345577171",
+      "permalink": "https://www.instagram.com/p/DhLqLynDuQ_/",
+      "publishedAt": "2026-12-20T19:31:00.000Z",
+      "checkpoint": "24h",
+      "dueAt": "2026-12-21T19:31:00.000Z",
+      "status": "Pending",
+      "attempts": 0,
+      "lastAttemptAt": null,
+      "lastResult": null
+    },
+    {
+      "id": "RSK-C-39|72h",
+      "contentId": "RSK-C-39",
+      "mediaId": "17917131345577171",
+      "permalink": "https://www.instagram.com/p/DhLqLynDuQ_/",
+      "publishedAt": "2026-12-20T19:31:00.000Z",
+      "checkpoint": "72h",
+      "dueAt": "2026-12-23T19:31:00.000Z",
+      "status": "Pending",
+      "attempts": 0,
+      "lastAttemptAt": null,
+      "lastResult": null
+    },
+    {
+      "id": "RSK-C-39|7d",
+      "contentId": "RSK-C-39",
+      "mediaId": "17917131345577171",
+      "permalink": "https://www.instagram.com/p/DhLqLynDuQ_/",
+      "publishedAt": "2026-12-20T19:31:00.000Z",
+      "checkpoint": "7d",
+      "dueAt": "2026-12-27T19:31:00.000Z",
+      "status": "Pending",
+      "attempts": 0,
+      "lastAttemptAt": null,
+      "lastResult": null
+    }
+  ],
+  "snapshots": []
+}
