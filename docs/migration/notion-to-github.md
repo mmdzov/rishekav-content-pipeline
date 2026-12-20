@@ -1,6 +1,6 @@
 # Notion → GitHub migration
 
-Status: **In progress — metadata inventory staged; production cutover not started.**
+Status: **Phase 1 export complete; Phase 2 runtime foundation underway; production cutover not started. See [2026-12-21 checkpoint](./STATUS-2026-12-21.md).**
 
 ## Decisions
 
