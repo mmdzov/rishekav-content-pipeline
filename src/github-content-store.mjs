@@ -162,12 +162,26 @@ export function createGitHubContentStore({
     return { ...result, record: records[index] };
   }
 
+  async function insert(kind, record, message) {
+    const current = await read(kind);
+    if (!record || typeof record !== "object" || Array.isArray(record)) throw new TypeError("New record must be an object.");
+    if (current.store.records.some(existing => existing.id === record.id)) {
+      throw new Error("Duplicate " + kind + " record ID: " + record.id);
+    }
+    const next = { ...current.store, records: [...current.store.records, record] };
+    assertDataset(kind, next);
+    const result = await write(kind, next, current.sha, message || "Add " + record.id);
+    return { ...result, record };
+  }
+
   return Object.freeze({
     readContent: () => read("content"),
     readResearch: () => read("research"),
     writeContent: (store, sha, message) => write("content", store, sha, message),
     writeResearch: (store, sha, message) => write("research", store, sha, message),
     updateContent: (id, patch, message) => update("content", id, patch, message),
-    updateResearch: (id, patch, message) => update("research", id, patch, message)
+    updateResearch: (id, patch, message) => update("research", id, patch, message),
+    addContent: (record, message) => insert("content", record, message),
+    addResearch: (record, message) => insert("research", record, message)
   });
 }
