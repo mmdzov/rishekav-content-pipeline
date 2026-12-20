@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "exportedAt": "2026-12-20T00:00:00.000Z",
+  "sourceDataSource": "collection://42d5db9b-2d46-81a2-8c07-000b7a220099",
+  "count": 4,
+  "records": [
+    {
+      "source": "notion",
+      "notionPageId": "4365db9b2d4681ba9301d488a9ace3ad",
+      "notionUrl": "https://app.notion.com/p/4365db9b2d4681ba9301d488a9ace3ad",
+      "Status": "Active",
+      "Source": "https://app.notion.com/p/4365db9b2d4681bc8243f1cadcc50213",
+      "Category": "Guide",
+      "Project": "RISHEKAV",
+      "date:Document date:start": "2026-12-14",
+      "date:Document date:is_datetime": 0,
+      "Name": "RISHEKAV \\| CURRENT STATE",
+      "url": "https://app.notion.com/p/4365db9b2d4681ba9301d488a9ace3ad"
+    },
+    {
+      "source": "notion",
+      "notionPageId": "4365db9b2d4681bc8243f1cadcc50213",
+      "notionUrl": "https://app.notion.com/p/4365db9b2d4681bc8243f1cadcc50213",
+      "Status": "Draft",
+      "Source": "https://app.notion.com/p/42d5db9b2d4681d8bf26d969de90bcdc",
+      "Category": "Plan",
+      "Project": "RISHEKAV",
+      "date:Document date:start": "2026-12-14",
+      "date:Document date:is_datetime": 0,
+      "Name": "ریشه‌کاو \\| معماری حداقلی تولید و انتشار خودکار",
+      "url": "https://app.notion.com/p/4365db9b2d4681bc8243f1cadcc50213"
+    },
+    {
+      "source": "notion",
+      "notionPageId": "42d5db9b2d4681278777d7f1ab4c021f",
+      "notionUrl": "https://app.notion.com/p/42d5db9b2d4681278777d7f1ab4c021f",
+      "Status": "Active",
+      "Source": "",
+      "Category": "Strategy",
+      "Project": "RISHEKAV",
+      "date:Document date:is_datetime": 0,
+      "Name": "RISHEKAV \\| مرکز فرماندهی",
+      "url": "https://app.notion.com/p/42d5db9b2d4681278777d7f1ab4c021f"
+    },
+    {
+      "source": "notion",
+      "notionPageId": "42d5db9b2d468197ad5afe8c74298563",
+      "notionUrl": "https://app.notion.com/p/42d5db9b2d468197ad5afe8c74298563",
+      "Status": "Active",
+      "Source": "https://developers.notion.com/prompts/setup",
+      "Category": "Guide",
+      "Project": "Notion setup",
+      "date:Document date:is_datetime": 0,
+      "Name": "Agent Operating Guide",
+      "url": "https://app.notion.com/p/42d5db9b2d468197ad5afe8c74298563"
+    }
+  ]
+}
