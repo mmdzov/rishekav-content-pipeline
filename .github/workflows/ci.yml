@@ -53,6 +53,7 @@ jobs:
           node --check src/generate-post.mjs
           node --check src/check-generation-lock.mjs
           node --check src/github-content-store.mjs
+          node --check src/github-content-queue.mjs
           node --check src/source-evidence.mjs
           node --check src/content-guards.mjs
           node --check src/single-image-contract.mjs
