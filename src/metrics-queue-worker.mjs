@@ -41,7 +41,8 @@ for (const item of due) {
       const rows = Array.isArray(payload.data) ? payload.data : Array.isArray(payload) ? payload : [];
       const matches = rows.filter(row => String(row.media_id ?? "") === String(item.mediaId));
       const permalinkCandidate = String(matches[0]?.media_permalink ?? "");
-      if (!response.ok || payload.error || matches.length !== 1 || !permalinkCandidate.startsWith("https://www.instagram.com/") || !/\\/(p|reel|tv)\\//.test(permalinkCandidate)) {
+      const parsedPermalink = new URL(permalinkCandidate);
+      if (!response.ok || payload.error || matches.length !== 1 || parsedPermalink.hostname !== "www.instagram.com" || !["p", "reel", "tv"].includes(parsedPermalink.pathname.split("/").filter(Boolean)[0])) {
         throw new Error("Windsor did not return one verified permalink for this media ID.");
       }
       permalink = matches[0].media_permalink;
