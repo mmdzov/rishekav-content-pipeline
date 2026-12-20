@@ -1,6 +1,16 @@
 name: Daily ChatGPT-generated content renderer
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/render.mjs"
+      - "src/layout-repair.mjs"
+      - "src/render-selected.mjs"
+      - "src/validate.mjs"
+      - "src/validate-selected.mjs"
+      - "src/mark-ready.mjs"
+      - ".github/workflows/daily-chatgpt-render.yml"
   schedule:
     - cron: "17 16 * * *"
   workflow_dispatch:
