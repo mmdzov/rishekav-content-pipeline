@@ -15,32 +15,18 @@ test("resolves and validates the renderer payload from a GitHub Markdown record"
 });
 
 test("rejects a status mismatch before returning a payload", () => {
-  assert.throws(
-    () => resolveGitHubPayload({ record: publishedFixture, expectedStatus: "آماده انتشار" }),
-    /editorialStatus must be/
-  );
+  assert.throws(() => resolveGitHubPayload({ record: publishedFixture, expectedStatus: "آماده انتشار" }), /editorialStatus must be/);
 });
 
 test("rejects duplicate renderer payloads and mismatched format", () => {
   const record = { ...publishedFixture, editorialStatus: "آماده انتشار", format: "اسلایدی" };
-  const rendererFence = record.bodyMarkdown.match(/```json[\\s\\S]*?```/i)?.[0];
+  const rendererFence = record.bodyMarkdown.match(/```json[\s\S]*?```/i)?.[0];
   assert.ok(rendererFence);
-  assert.throws(
-    () => resolveGitHubPayload({ record: { ...record, bodyMarkdown: record.bodyMarkdown + "\\n\\n" + rendererFence } }),
-    /exactly one valid renderer JSON payload/
-  );
-    /exactly one valid renderer JSON payload/
-  );
-  assert.throws(
-    () => resolveGitHubPayload({ record: { ...record, format: "unsupported" } }),
-    /Unsupported or missing GitHub content format/
-  );
+  assert.throws(() => resolveGitHubPayload({ record: { ...record, bodyMarkdown: record.bodyMarkdown + "\n\n" + rendererFence } }), /exactly one valid renderer JSON payload/);
+  assert.throws(() => resolveGitHubPayload({ record: { ...record, format: "unsupported" } }), /Unsupported or missing GitHub content format/);
 });
 
-test("rejects missing and malformed renderer payloads", () => {
-  const record = { ...publishedFixture, editorialStatus: "آماده انتشار", format: "اسلایدی" };
-  assert.throws(
-    () => resolveGitHubPayload({ record: { ...record, bodyMarkdown: "## no payload" } }),
-    /found 0/
-  );
+test("rejects missing renderer payloads", () => {
+  const record = { ...publishedFixture, editorialStatus: "آماده انتشار", format: "اسلایدی", bodyMarkdown: "## no payload" };
+  assert.throws(() => resolveGitHubPayload({ record }), /found 0/);
 });
