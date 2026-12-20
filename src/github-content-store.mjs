@@ -19,6 +19,7 @@ function assertDataset(kind, value) {
     if (seen.has(record.id)) throw new Error("Duplicate " + kind + " ID: " + record.id);
     seen.add(record.id);
     if (typeof record.title !== "string" || !record.title.trim()) throw new Error(prefix + " has no title.");
+    if (typeof record.createdAt !== "string" || !Number.isFinite(Date.parse(record.createdAt))) throw new Error(prefix + " has no valid original createdAt timestamp.");
     if (typeof record.bodyMarkdown !== "string") throw new Error(prefix + " has no bodyMarkdown string.");
     if (!record.source || record.source.system !== "notion" || typeof record.source.pageId !== "string" || !record.source.pageId) {
       throw new Error(prefix + " has invalid Notion provenance.");
