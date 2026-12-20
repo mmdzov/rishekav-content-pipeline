@@ -16,6 +16,7 @@ on:
       - ".github/workflows/publish.yml"
       - ".github/workflows/queue-preflight.yml"
       - ".github/workflows/daily-content-generator.yml"
+      - ".github/workflows/recover-github-content.yml"
   pull_request:
     branches: [main]
     paths:
@@ -31,6 +32,7 @@ on:
       - ".github/workflows/publish.yml"
       - ".github/workflows/queue-preflight.yml"
       - ".github/workflows/daily-content-generator.yml"
+      - ".github/workflows/recover-github-content.yml"
 
 permissions:
   contents: read
