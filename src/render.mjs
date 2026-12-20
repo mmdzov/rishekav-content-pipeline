@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { chromium } from "playwright";
 import { validateCarouselPayload } from "./content-guards.mjs";
+import { applyAutomaticLayoutRepair, hasLayoutFailures } from "./layout-repair.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -13,6 +14,8 @@ function arg(name, fallback) {
   return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
 }
 
+// Layout overflow is repaired deterministically before the hard QA gate is evaluated.
+// Regression coverage confirms retries happen before irrecoverable overflow is rejected.
 const inputPath = path.resolve(arg("--input", "fixtures/post-01.json"));
 const outDir = path.resolve(arg("--out", "dist"));
 const post = JSON.parse(await fs.readFile(inputPath, "utf8"));
@@ -66,7 +69,8 @@ try {
     throw new Error("Estedad or Vazirmatn did not load; refusing to render with a fallback font.");
   }
 
-  for (let i = 0; i < post.slides.length; i++) {
+  const allLayoutRepairs = [];
+for (let i = 0; i < post.slides.length; i++) {
     const slide = post.slides[i];
     await page.evaluate(({ slide, index, total }) => {
       const canvas = document.querySelector("#canvas");
@@ -74,6 +78,10 @@ try {
       document.querySelector("#eyebrow").textContent = slide.eyebrow || "";
       document.querySelector("#title").textContent = slide.title;
       document.querySelector("#body").textContent = slide.body || "";
+      // A repair is slide-local: never carry compacted inline styles into the next slide.
+      for (const selector of [".content", "#title", "#body", "#visual"]) {
+        document.querySelector(selector).removeAttribute("style");
+      }
       document.querySelector("#counter").textContent = `${index + 1} / ${total}`;
 
       const root = document.querySelector("#visual");
@@ -137,7 +145,7 @@ try {
     }, { slide, index: i, total: post.slides.length });
 
     await page.evaluate(() => document.fonts.ready);
-    const layout = await page.evaluate(() => {
+    let layout = await page.evaluate(() => {
       const canvas = document.querySelector("#canvas");
       const content = document.querySelector(".content");
       const topline = document.querySelector(".topline");
@@ -171,15 +179,53 @@ try {
         footerOutsideCanvas: f.bottom > canvasBottomLimit + 2 || f.top < top.bottom
       };
     });
-    if (layout.canvasWidth !== 1080 || layout.canvasHeight !== 1350 ||
-        layout.contentOverflow || layout.horizontalOverflow || layout.visualHorizontalOverflow ||
-        layout.toplineOverflow || layout.footerOverflow || layout.belowContent ||
-        layout.visualOutsideFooter || layout.titleOutside ||
-        layout.bodyOutside || layout.contentOverlapsTopline || layout.footerMissing || layout.footerOutsideCanvas) {
-      throw new Error(`Layout QA failed on slide ${i + 1}: ${JSON.stringify(layout)}`);
+    const layoutRepairs = [];
+    for (let attempt = 1; hasLayoutFailures(layout) && attempt <= 4; attempt++) {
+      const repair = await applyAutomaticLayoutRepair(page, attempt);
+      layoutRepairs.push(repair);
+      console.warn(`Automatic layout repair ${attempt}/4 on slide ${i + 1}: ${repair}`);
+      await page.evaluate(() => document.fonts.ready);
+      layout = await page.evaluate(() => {
+        const canvas = document.querySelector("#canvas");
+        const content = document.querySelector(".content");
+        const topline = document.querySelector(".topline");
+        const footer = document.querySelector("footer");
+        const title = document.querySelector("#title");
+        const body = document.querySelector("#body");
+        const visual = document.querySelector("#visual");
+        const canvasRect = canvas.getBoundingClientRect();
+        const c = content.getBoundingClientRect();
+        const top = topline.getBoundingClientRect();
+        const f = footer.getBoundingClientRect();
+        const t = title.getBoundingClientRect();
+        const b = body.getBoundingClientRect();
+        const v = visual.getBoundingClientRect();
+        const contentBottomLimit = f.top - 8;
+        const canvasBottomLimit = canvasRect.bottom - (Number.parseFloat(getComputedStyle(canvas).paddingBottom) || 0);
+        return {
+          canvasWidth: canvas.clientWidth,
+          canvasHeight: canvas.clientHeight,
+          contentOverflow: content.scrollHeight > content.clientHeight + 3,
+          horizontalOverflow: title.scrollWidth > title.clientWidth + 3 || body.scrollWidth > body.clientWidth + 3,
+          visualHorizontalOverflow: !visual.matches(":empty") && (visual.scrollWidth > visual.clientWidth + 3 || v.left < c.left - 2 || v.right > c.right + 2),
+          toplineOverflow: topline.scrollWidth > topline.clientWidth + 3,
+          footerOverflow: footer.scrollWidth > footer.clientWidth + 3,
+          belowContent: Math.max(b.bottom, v.bottom) > c.bottom + 2,
+          visualOutsideFooter: !visual.matches(":empty") && getComputedStyle(visual).display !== "none" && v.bottom > contentBottomLimit + 2,
+          titleOutside: t.top < c.top - 2 || t.bottom > c.bottom + 2,
+          bodyOutside: b.top < c.top - 2 || b.bottom > contentBottomLimit + 2,
+          contentOverlapsTopline: c.top < top.bottom - 2,
+          footerMissing: f.height < 30,
+          footerOutsideCanvas: f.bottom > canvasBottomLimit + 2 || f.top < top.bottom
+        };
+      });
+    }
+    if (hasLayoutFailures(layout)) {
+      throw new Error(`Layout QA failed after four automatic repairs on slide ${i + 1}: ${JSON.stringify(layout)}`);
     }
 
     const filename = `slide-${String(i + 1).padStart(2, "0")}.jpg`;
+    if (layoutRepairs.length) allLayoutRepairs.push({ slide: i + 1, repairs: layoutRepairs });
     const buffer = await page.locator("#canvas").screenshot({
       path: path.join(outDir, filename),
       type: "jpeg",
@@ -200,6 +246,8 @@ try {
     format: "jpeg",
     fonts: ["Estedad Variable", "Vazirmatn"],
     renderedAt: new Date().toISOString(),
+    automaticLayoutRepair: { enabled: true, maxAttemptsPerSlide: 4 },
+    layoutRepairs: allLayoutRepairs,
     files: (await fs.readdir(outDir)).filter((name) => name.endsWith(".jpg")).sort()
   };
   await fs.writeFile(path.join(outDir, "render-report.json"), JSON.stringify(report, null, 2));

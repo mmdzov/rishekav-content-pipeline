@@ -119,11 +119,15 @@ jobs:
             echo "Expected the renderer to reject the deliberate overflow fixture, but it passed."
             exit 1
           fi
-          if ! grep -q "Layout QA failed on slide 2" <<< "$output"; then
+          if ! grep -q "Layout QA failed after four automatic repairs on slide 2" <<< "$output"; then
             echo "Renderer failed for an unexpected reason; this does not prove overflow detection."
             exit 1
           fi
-          echo "Confirmed: deliberate slide-2 overflow is rejected by layout QA."
+          if ! grep -q "Automatic layout repair 4/4 on slide 2" <<< "$output"; then
+            echo "Expected the renderer to attempt all four automatic repairs before rejecting extreme overflow."
+            exit 1
+          fi
+          echo "Confirmed: automatic repairs run before QA rejects an unfixable overflow."
 
       - name: Validate output
         run: npm run validate -- --dir dist
