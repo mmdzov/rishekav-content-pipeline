@@ -55,7 +55,7 @@ export function selectGitHubGenerationBatch(records, limit = 5) {
       seen.add(record.id);
       return true;
     })
-    .sort((a, b) => numericId(a) - numericId(b))
+    .sort(compareCreationOrder)
     .slice(0, limit)
     .map(record => record.id);
 }
