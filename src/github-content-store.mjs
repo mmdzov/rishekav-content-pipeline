@@ -42,7 +42,7 @@ function assertDataset(kind, value) {
 
 function decodeBase64Content(content) {
   if (typeof content !== "string" || !content.trim()) throw new Error("GitHub content response has no base64 content.");
-  return Buffer.from(content.replace(/\\s/g, ""), "base64").toString("utf8");
+  return Buffer.from(content.replace(/\s/g, ""), "base64").toString("utf8");
 }
 
 function safeMessage(message, fallback) {
@@ -64,8 +64,11 @@ export function validateContentResearchRelations(contentStore, researchStore) {
   for (const record of researchStore.records) {
     for (const id of record.relatedContentIds) if (!contentIds.has(id)) unresolvedResearchToContent.push({ researchId: record.id, contentId: id });
   }
-  return { valid: unresolvedContentToResearch.length === 0 && unresolvedResearchToContent.length === 0,
-    unresolvedContentToResearch, unresolvedResearchToContent };
+  return {
+    valid: unresolvedContentToResearch.length === 0 && unresolvedResearchToContent.length === 0,
+    unresolvedContentToResearch,
+    unresolvedResearchToContent
+  };
 }
 
 export function createGitHubContentStore({
@@ -76,8 +79,9 @@ export function createGitHubContentStore({
   timeoutMs = 30000
 } = {}) {
   const accessToken = typeof token === "string" ? token.trim() : "";
+  const repositoryParts = typeof repository === "string" ? repository.split("/") : [];
   if (!accessToken) throw new Error("GITHUB_TOKEN is required for the GitHub content store.");
-  if (!/^[^/]+\\/[^/]+$/.test(repository)) throw new TypeError("repository must be owner/name.");
+  if (repositoryParts.length !== 2 || repositoryParts.some(part => !part)) throw new TypeError("repository must be owner/name.");
   if (!branch || typeof branch !== "string") throw new TypeError("A GitHub data branch is required.");
   if (typeof fetchImpl !== "function") throw new TypeError("fetchImpl must be a function.");
 
@@ -132,7 +136,7 @@ export function createGitHubContentStore({
     if (typeof sha !== "string" || !sha) throw new Error("A previously-read blob SHA is required; creating or blind-overwriting a canonical store is forbidden.");
     const body = {
       message: safeMessage(message, "GitHub " + kind + " store"),
-      content: Buffer.from(JSON.stringify(store, null, 2) + "\\n", "utf8").toString("base64"),
+      content: Buffer.from(JSON.stringify(store, null, 2) + "\n", "utf8").toString("base64"),
       sha,
       branch
     };
