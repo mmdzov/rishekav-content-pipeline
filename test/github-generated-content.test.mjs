@@ -6,7 +6,7 @@ import { buildGitHubGeneratedContentRecord, nextGitHubContentId } from "../src/g
 
 const snapshot = JSON.parse(await readFile(new URL("../data/content-records.json", import.meta.url), "utf8"));
 const sourceRecord = snapshot.records.find(record => record.id === "RSK-C-39");
-const rendererPayload = resolveGitHubPayload({ record: sourceRecord, expectedStatus: "منتشرشده" });
+const rendererPayload = resolveGitHubPayload({ record: { ...sourceRecord, editorialStatus: "آماده انتشار" }, expectedStatus: "آماده انتشار" });
 
 test("allocates the next stable ID without assuming records are array-sorted", () => {
   assert.equal(nextGitHubContentId(snapshot.records), "RSK-C-40");
