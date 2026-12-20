@@ -14,6 +14,7 @@ function arg(name, fallback) {
   return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
 }
 
+// Layout overflow is repaired deterministically before the hard QA gate is evaluated.
 const inputPath = path.resolve(arg("--input", "fixtures/post-01.json"));
 const outDir = path.resolve(arg("--out", "dist"));
 const post = JSON.parse(await fs.readFile(inputPath, "utf8"));
