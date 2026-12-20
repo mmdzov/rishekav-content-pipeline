@@ -40,7 +40,7 @@ jobs:
         env:
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
-          WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"
+          WINDSOR_INSTAGRAM_ACCOUNT: "17841410560926534"\n          GITHUB_TOKEN: ${{ github.token }}\n          GITHUB_REPOSITORY: ${{ github.repository }}
         run: node src/metrics-queue-worker.mjs
       - name: Upload diagnostics
         if: always() && hashFiles('windsor-snapshot-report.json') != ''
