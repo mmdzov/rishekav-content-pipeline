@@ -319,7 +319,7 @@ if(githubStorage){
   generationModel:g.model,reviewerModel:rv.model,createdAt:reviewAudit.createdAt,shadow:shadowMode
  });
  const saved=await githubStore.addContent(record,"Create "+recordId+" from reviewed generation "+postId);
- if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`record_id=${recordId}\\npage_id=\\nready=${disposition.ready}\\nshadow=${disposition.shadow}\\nmodel=${g.model}\\nreview_model=${rv.model}\\ninference_requests=${inferenceBudget.requests}\\ninference_requested_tokens=${inferenceBudget.requestedTokens}\\ninference_total_tokens=${inferenceBudget.totalTokens}\\nreview_decision=${v.decision}\\nreview_issue_count=${v.issues.length}\\n`);
+ if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`record_id=${recordId}\npage_id=\nready=${disposition.ready}\nshadow=${disposition.shadow}\nmodel=${g.model}\nreview_model=${rv.model}\ninference_requests=${inferenceBudget.requests}\ninference_requested_tokens=${inferenceBudget.requestedTokens}\ninference_total_tokens=${inferenceBudget.totalTokens}\nreview_decision=${v.decision}\nreview_issue_count=${v.issues.length}\n`);
  console.log(JSON.stringify({recordId,postId,commitSha:saved.commitSha,decision:v.decision,shadow:shadowMode,publicationEligible:disposition.ready,slides:payload.slides?.length||1,sources:ev.length,model:g.model,reviewModel:rv.model,storage:"github"}));
 }else{
 const rich=s=>String(s).match(/[\s\S]{1,1800}/g)?.map(content=>({type:"text",text:{content}}))||[{type:"text",text:{content:""}}];
