@@ -8,6 +8,7 @@ import {
 const contentRecord = (overrides = {}) => ({
   id: "RSK-C-1",
   title: "نمونه محتوا",
+  createdAt: "2026-12-01T10:00:00.000Z",
   editorialStatus: "ایده",
   publicationStatus: "آماده",
   format: "اسلایدی",
@@ -20,6 +21,7 @@ const contentRecord = (overrides = {}) => ({
 const researchRecord = (overrides = {}) => ({
   id: "RSK-R-1",
   title: "نمونه پژوهش",
+  createdAt: "2026-12-01T10:00:00.000Z",
   reviewStatus: "تأییدشده",
   bodyMarkdown: "## شواهد",
   relatedContentIds: ["RSK-C-1"],
