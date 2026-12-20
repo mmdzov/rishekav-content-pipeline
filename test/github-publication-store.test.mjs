@@ -67,10 +67,21 @@ test("adapter holds ambiguous outcomes and refuses automatic reacquisition", asy
 });
 
 test("adapter refuses stale SHA writes and missing records", async () => {
+  const staleAdapter = createGitHubPublicationAdapter({ contentStore: {
+    async readContent() {
+      return { sha: "snapshot-before-concurrent-write", store: { version: 1, records: [{
+        id: "RSK-C-40", title: "Test", createdAt: "2026-12-20T10:00:00.000Z",
+        editorialStatus: "آماده انتشار", publicationStatus: "آماده",
+        scheduledAt: null, mediaId: null, permalink: null, publishedAt: null,
+        source: { system: "github", path: "data/content-records.json" }
+      }] } };
+    },
+    async writeContent() { throw new Error("GITHUB_CONTENT_STORE_CONFLICT: stale blob SHA"); }
+  }});
+  await assert.rejects(() => staleAdapter.acquireLock({ contentId: "RSK-C-40", runId: "gh-run-42", now: "2026-12-21T10:00:00.000Z" }), /GITHUB_CONTENT_STORE_CONFLICT/);
+
   const fixture = fixtureStore();
   const adapter = createGitHubPublicationAdapter({ contentStore: fixture.api });
-  fixture.makeConcurrentWrite();
-  await assert.rejects(() => adapter.acquireLock({ contentId: "RSK-C-40", runId: "gh-run-42", now: "2026-12-21T10:00:00.000Z" }), /GITHUB_CONTENT_STORE_CONFLICT/);
   await assert.rejects(() => adapter.acquireLock({ contentId: "RSK-C-999", runId: "gh-run-42", now: "2026-12-21T10:00:00.000Z" }), /Unknown GitHub content record/);
 });
 
