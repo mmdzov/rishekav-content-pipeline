@@ -19,7 +19,7 @@ test("reconciles all historical Notion metric checkpoints and snapshots to stabl
   assert.ok(plan.snapshots.every(row => row.contentId.startsWith("RSK-C-")));
   assert.equal(plan.queue.find(row => row.id === "RSK-C-25|24h").status, "Complete");
   assert.equal(plan.queue.find(row => row.id === "RSK-C-2|24h").status, "Unavailable");
-  assert.equal(plan.diagnostics.legacyNumericIdsResolved, 3);
+  assert.equal(plan.diagnostics.legacyNumericIdsResolved, 5);
   assert.equal(plan.diagnostics.dateOnlyPublicationTimestamps, 1);
 });
 
