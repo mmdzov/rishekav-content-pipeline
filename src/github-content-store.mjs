@@ -21,8 +21,10 @@ function assertDataset(kind, value) {
     if (typeof record.title !== "string" || !record.title.trim()) throw new Error(prefix + " has no title.");
     if (typeof record.createdAt !== "string" || !Number.isFinite(Date.parse(record.createdAt))) throw new Error(prefix + " has no valid original createdAt timestamp.");
     if (typeof record.bodyMarkdown !== "string") throw new Error(prefix + " has no bodyMarkdown string.");
-    if (!record.source || record.source.system !== "notion" || typeof record.source.pageId !== "string" || !record.source.pageId) {
-      throw new Error(prefix + " has invalid Notion provenance.");
+    const notionSource = record.source?.system === "notion" && typeof record.source.pageId === "string" && Boolean(record.source.pageId);
+    const githubSource = record.source?.system === "github" && typeof record.source.path === "string" && Boolean(record.source.path);
+    if (!notionSource && !githubSource) {
+      throw new Error(prefix + " must retain valid Notion or GitHub origin provenance.");
     }
     if (kind === "content") {
       if (typeof record.editorialStatus !== "string" || typeof record.publicationStatus !== "string") {
@@ -151,7 +153,7 @@ export function createGitHubContentStore({
 
   async function update(kind, id, patch, message) {
     if (!patch || typeof patch !== "object" || Array.isArray(patch)) throw new TypeError("Record patch must be an object.");
-    if (Object.hasOwn(patch, "id")) throw new Error("Stable record IDs cannot be changed.");
+    if (["id", "createdAt", "source"].some(key => Object.hasOwn(patch, key))) throw new Error("Stable IDs, original creation timestamps, and source provenance cannot be changed.");
     const current = await read(kind);
     const index = current.store.records.findIndex(record => record.id === id);
     if (index < 0) throw new Error("Unknown " + kind + " record: " + id);
