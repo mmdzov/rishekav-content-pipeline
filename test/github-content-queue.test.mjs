@@ -6,6 +6,7 @@ import {
   isGitHubPublicationDue,
   isGitHubPublishCandidate,
   selectGitHubGenerationBatch,
+  selectOldestGitHubGenerationLock,
   selectOldestGitHubPublishCandidate
 } from "../src/github-content-queue.mjs";
 
@@ -68,5 +69,8 @@ test("generation queue uses supported formats, stable ordering, and a bounded ba
 
 test("generation lock is independent of publication eligibility", () => {
   assert.equal(hasGitHubGenerationLock([record(1)]), false);
-  assert.equal(hasGitHubGenerationLock([record(2, { editorialStatus: "در حال تولید", publicationStatus: "نیازمند بررسی" })]), true);
+  const first = record(8, { editorialStatus: "در حال تولید", createdAt: "2026-12-08T00:00:00.000Z" });
+  const older = record(2, { editorialStatus: "در حال تولید", publicationStatus: "نیازمند بررسی", createdAt: "2026-12-02T00:00:00.000Z" });
+  assert.equal(hasGitHubGenerationLock([first, older]), true);
+  assert.equal(selectOldestGitHubGenerationLock([first, older]).id, "RSK-C-2");
 });
