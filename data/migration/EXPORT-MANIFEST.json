@@ -51,7 +51,11 @@
       "disclaimer": "Heuristic only; does not guarantee absence of all sensitive information."
     },
     "productionWorkflowsChanged": false,
-    "notionSourceModified": false
+    "notionSourceModified": false,
+    "createdAtPreserved": {
+      "content": 39,
+      "research": 38
+    }
   },
   "next": "Implement GitHub-backed runtime stores and workflow adapters, then parity tests before production cutover."
 }
