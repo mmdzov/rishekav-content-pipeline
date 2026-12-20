@@ -5,6 +5,13 @@ function numericId(record) {
   return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
 }
 
+function compareCreationOrder(a, b) {
+  const aTime = Date.parse(a?.createdAt ?? "");
+  const bTime = Date.parse(b?.createdAt ?? "");
+  if (Number.isFinite(aTime) && Number.isFinite(bTime) && aTime !== bTime) return aTime - bTime;
+  return numericId(a) - numericId(b);
+}
+
 export function isGitHubPublicationDue(record, now = new Date()) {
   const scheduledAt = record?.scheduledAt;
   if (scheduledAt === null || scheduledAt === undefined || scheduledAt === "") return true;
@@ -26,7 +33,7 @@ export function isGitHubPublishCandidate(record, now = new Date()) {
 export function selectOldestGitHubPublishCandidate(records, now = new Date()) {
   return [...(records ?? [])]
     .filter(record => isGitHubPublishCandidate(record, now))
-    .sort((a, b) => numericId(a) - numericId(b))[0] ?? null;
+    .sort(compareCreationOrder)[0] ?? null;
 }
 
 export function isGitHubGenerationCandidate(record) {
