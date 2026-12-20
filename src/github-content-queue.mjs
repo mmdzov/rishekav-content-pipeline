@@ -60,6 +60,12 @@ export function selectGitHubGenerationBatch(records, limit = 5) {
     .map(record => record.id);
 }
 
+export function selectOldestGitHubGenerationLock(records) {
+  return [...(records ?? [])]
+    .filter(record => record?.editorialStatus === "در حال تولید")
+    .sort(compareCreationOrder)[0] ?? null;
+}
+
 export function hasGitHubGenerationLock(records) {
-  return (records ?? []).some(record => record?.editorialStatus === "در حال تولید");
+  return selectOldestGitHubGenerationLock(records) !== null;
 }
