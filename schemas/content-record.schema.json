@@ -104,20 +104,57 @@
     "source": {
       "type": "object",
       "required": [
-        "system",
-        "pageId"
+        "system"
       ],
       "properties": {
         "system": {
-          "const": "notion"
+          "enum": [
+            "notion",
+            "github"
+          ]
         },
         "pageId": {
+          "type": "string"
+        },
+        "path": {
           "type": "string"
         },
         "url": {
           "type": "string"
         }
-      }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "system": {
+              "const": "notion"
+            },
+            "pageId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "system",
+            "pageId"
+          ]
+        },
+        {
+          "properties": {
+            "system": {
+              "const": "github"
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "system",
+            "path"
+          ]
+        }
+      ]
     }
   },
   "additionalProperties": true
