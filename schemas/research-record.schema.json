@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/mmdzov/rishekav-content-pipeline/schemas/research-record.schema.json",
-  "title": "Rishekav research record",
+  "title": "Rishekav canonical research record",
   "type": "object",
   "required": [
     "id",
     "title",
-    "sourceType",
     "reviewStatus",
+    "bodyMarkdown",
+    "relatedContentIds",
     "source"
   ],
   "properties": {
@@ -28,7 +28,8 @@
     "publicationYear": {
       "type": [
         "integer",
-        "null"
+        "null",
+        "number"
       ]
     },
     "sourceType": {
@@ -41,13 +42,6 @@
       "type": [
         "string",
         "null"
-      ],
-      "enum": [
-        "قوی",
-        "متوسط",
-        "ضعیف",
-        "نامشخص",
-        null
       ]
     },
     "mainClaim": {
@@ -84,20 +78,20 @@
       "type": [
         "string",
         "null"
-      ],
-      "format": "uri"
+      ]
     },
     "relatedContentIds": {
       "type": "array",
       "items": {
-        "type": "string"
+        "type": "string",
+        "pattern": "^RSK-C-[0-9]+$"
       }
     },
     "reviewStatus": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": "string"
+    },
+    "bodyMarkdown": {
+      "type": "string"
     },
     "source": {
       "type": "object",
@@ -110,6 +104,9 @@
           "const": "notion"
         },
         "pageId": {
+          "type": "string"
+        },
+        "url": {
           "type": "string"
         }
       }
