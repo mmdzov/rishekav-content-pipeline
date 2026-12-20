@@ -63,6 +63,7 @@ jobs:
           node --check src/fetch-github-content.mjs
           node --check src/github-generated-content.mjs
           node --check src/github-render-transition.mjs
+          node --check src/github-publication-state.mjs
           node --check src/mark-github-ready.mjs
           node --check src/source-evidence.mjs
           node --check src/content-guards.mjs
