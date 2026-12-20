@@ -18,8 +18,8 @@ test("exported Notion content and research snapshots preserve complete, linked r
   assert.equal(content.recordCount, 39);
   assert.equal(research.records.length, 38);
   assert.equal(research.recordCount, 38);
-  assert.equal(content.records.every(record => typeof record.bodyMarkdown === "string" && record.source?.pageId), true);
-  assert.equal(research.records.every(record => typeof record.bodyMarkdown === "string" && record.source?.pageId), true);
+  assert.equal(content.records.every(record => typeof record.bodyMarkdown === "string" && record.source?.pageId && Number.isFinite(Date.parse(record.createdAt))), true);
+  assert.equal(research.records.every(record => typeof record.bodyMarkdown === "string" && record.source?.pageId && Number.isFinite(Date.parse(record.createdAt))), true);
 
   const relations = validateContentResearchRelations(content, research);
   assert.equal(relations.valid, true);
