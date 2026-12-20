@@ -82,34 +82,6 @@ function findInstagramPermalink(value) {
   return null;
 }
 
-async function registerMetricsQueue({ postId, mediaId, permalink, publishedAt }) {
-  if (!mediaId) throw new Error("Cannot enqueue metrics without the confirmed Instagram media ID.");
-  const checkpoints = [{ label: "24h", hours: 24 }, { label: "72h", hours: 72 }, { label: "7d", hours: 168 }];
-  for (const checkpoint of checkpoints) {
-    const queueTitle = `${postId} | ${checkpoint.label}`;
-    const existing = await notionRequest("POST", `/data_sources/${metricsQueueId}/query`, {
-      filter: { property: "Queue Item", title: { equals: queueTitle } },
-      page_size: 10
-    });
-    if ((existing.results ?? []).length > 1) throw new Error(`Duplicate metrics queue entries exist for ${queueTitle}.`);
-    if ((existing.results ?? []).length === 1) continue;
-    const dueAt = new Date(new Date(publishedAt).getTime() + checkpoint.hours * 3600000).toISOString();
-    const properties = {
-      "Queue Item": { title: [{ text: { content: queueTitle } }] },
-      "Content ID": { rich_text: [{ text: { content: postId } }] },
-      "Media ID": { rich_text: [{ text: { content: mediaId } }] },
-      "Permalink": { url: permalink || null },
-      "Published At": { date: { start: publishedAt } },
-      "Checkpoint": { select: { name: checkpoint.label } },
-      "Due At": { date: { start: dueAt } },
-      "Status": { select: { name: "Pending" } },
-      "Attempts": { number: 0 }
-    };
-    await notionRequest("POST", "/pages", { parent: { type: "data_source_id", data_source_id: metricsQueueId }, properties });
-  }
-  console.log("Metrics queue registered: 24h, 72h and 7d checkpoints.");
-}
-
 function findMediaId(value) {
   if (!value || typeof value !== "object") return null;
   if (Array.isArray(value)) {
