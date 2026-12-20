@@ -54,6 +54,9 @@ jobs:
           node --check src/check-generation-lock.mjs
           node --check src/github-content-store.mjs
           node --check src/github-content-queue.mjs
+          node --check src/pick-github-publish-queue.mjs
+          node --check src/pick-github-generation-queue.mjs
+          node --check src/check-github-generation-lock.mjs
           node --check src/source-evidence.mjs
           node --check src/content-guards.mjs
           node --check src/single-image-contract.mjs
