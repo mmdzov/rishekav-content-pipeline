@@ -124,10 +124,10 @@ jobs:
             exit 1
           fi
           if ! grep -q "Automatic layout repair 4/4 on slide 2" <<< "$output"; then
-  echo "Expected the renderer to attempt all four automatic repairs before rejecting extreme overflow."
-  exit 1
-fi
-echo "Confirmed: automatic repairs run before QA rejects an unfixable overflow."
+            echo "Expected the renderer to attempt all four automatic repairs before rejecting extreme overflow."
+            exit 1
+          fi
+          echo "Confirmed: automatic repairs run before QA rejects an unfixable overflow."
 
       - name: Validate output
         run: npm run validate -- --dir dist
