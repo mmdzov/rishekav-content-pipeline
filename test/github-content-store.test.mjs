@@ -108,7 +108,11 @@ test("rejects duplicate IDs, missing independent statuses, and attempts to chang
   await assert.rejects(client.writeContent(invalid, "blob-sha", "Invalid"), /Duplicate content ID/);
   await assert.rejects(
     client.updateContent("RSK-C-1", { id: "RSK-C-2" }, "Change ID"),
-    /Stable record IDs cannot be changed/
+    /Stable IDs, original creation timestamps, and source provenance cannot be changed/
+  );
+  await assert.rejects(
+    client.updateContent("RSK-C-1", { createdAt: "2026-12-22T00:00:00.000Z" }, "Change creation time"),
+    /Stable IDs, original creation timestamps, and source provenance cannot be changed/
   );
 });
 
@@ -152,7 +156,7 @@ test("adds a new stable-ID record without replacing an existing record", async (
       return jsonResponse(200, encodedFile(store));
     }
   });
-  const created = contentRecord({ id: "RSK-C-2", title: "محتوای دوم", researchIds: [] });
+  const created = contentRecord({ id: "RSK-C-2", title: "محتوای دوم", researchIds: [], source: { system: "github", path: "data/content-records.json" } });
   const result = await client.addContent(created, "Add RSK-C-2");
   assert.equal(result.record.id, "RSK-C-2");
   const persisted = JSON.parse(Buffer.from(putBody.content, "base64").toString("utf8"));
