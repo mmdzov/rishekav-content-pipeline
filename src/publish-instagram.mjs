@@ -5,6 +5,7 @@ import { findExactPublishedPost, reconcileWithPolling } from "./windsor-publish-
 import { extractContentId } from "./metrics-queue-reconcile.mjs";
 import { buildInstagramPublishAction } from "./instagram-publish-plan.mjs";
 import { isPublicationDue } from "./publication-schedule.mjs";
+import { readMetricsStore, writeMetricsStore, checkpointEntries } from "./github-metrics-store.mjs";
 
 const token = process.env.NOTION_API_KEY?.trim();
 const windsorKey = process.env.WINDSOR_API_KEY?.trim();
@@ -304,7 +305,18 @@ try {
   if (permalink) extras["لینک انتشار"] = { url: permalink };
   await updateNotion("منتشرشده", extras);
   notionPublishedStatusSaved = true;
-  await registerMetricsQueue({ postId: metricsContentId, mediaId, permalink, publishedAt });
+  try {
+    const current = await readMetricsStore();
+    const entries = checkpointEntries({ contentId: metricsContentId, mediaId, permalink, publishedAt });
+    const known = new Set(current.store.queue.map(item => item.id));
+    for (const entry of entries) if (!known.has(entry.id)) current.store.queue.push(entry);
+    await writeMetricsStore(current.store, current.sha, "Queue Instagram metrics checkpoints for " + metricsContentId);
+    console.log("GitHub metrics queue registered: 24h, 72h and 7d.");
+  } catch (queueError) {
+    // Instagram publication is already confirmed and Notion is marked published.
+    // Metrics scheduling is a recoverable side task and must never turn a real post into a failed publish run.
+    console.error("WARNING: Instagram post is published, but GitHub metrics queue registration needs recovery: " + String(queueError.message || queueError).slice(0, 500));
+  }
 
   console.log(JSON.stringify({
     status: "published",
