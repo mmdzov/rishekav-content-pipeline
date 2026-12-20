@@ -44,7 +44,7 @@ The raw property snapshots are staged in:
 1. Preserve the original Notion page ID and URL as migration provenance, not as runtime identifiers.
 2. Preserve content IDs such as `RSK-C-39`; never derive new IDs from row order.
 3. Keep editorial status separate from publication status.
-4. Preserve the exact scheduled and actual publication timestamps, media ID, permalink and workflow run ID.
+4. Preserve original record creation timestamps for queue ordering, plus exact scheduled and actual publication timestamps, media ID, permalink and workflow run ID.
 5. Preserve relations between content records and research records using stable repository IDs.
 6. Do not infer or silently repair missing or contradictory publication metadata.
 7. Preserve quarantined, rejected and test records; label them clearly so they cannot enter the publish queue.
