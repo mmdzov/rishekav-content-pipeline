@@ -11,12 +11,14 @@ import {resolveGenerationDisposition} from "./generation-mode.mjs";
 import {createContentRepairAllowance,reserveContentRepairAllowance} from "./content-repair-policy.mjs";
 import {buildLanguageRepairMessages,LANGUAGE_REPAIR_MAX_TOKENS} from "./language-repair.mjs";
 import {summarizeLanguageRepairResponse} from "./language-repair-diagnostics.mjs";
+import {createGitHubContentStore} from "./github-content-store.mjs";
+import {nextGitHubContentId,buildGitHubGeneratedContentRecord} from "./github-generated-content.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
-const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
+const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;\nconst githubStorage=process.argv.includes("--github-storage");\nconst githubStore=githubStorage?createGitHubContentStore():null;
 const inferenceBudget=createInferenceBudget();
 const contentRepairUsed=createContentRepairAllowance();
 const usageDiagnostics=usage=>{const reasoningTokens=usage?.completion_tokens_details?.reasoning_tokens??null;const completionTokens=usage?.completion_tokens??null;return {reasoning_tokens:reasoningTokens,visible_completion_tokens:reasoningTokens!==null&&completionTokens!==null?Math.max(0,completionTokens-reasoningTokens):null};};
-if(!key||!nt)throw Error("Missing OPENROUTER_API_KEY or NOTION_API_KEY secret.");
+if(!key||(!githubStorage&&!nt))throw Error("Missing OPENROUTER_API_KEY or the storage backend credentials.");
 const arg=n=>{let i=process.argv.indexOf(n);return i<0?"":process.argv[i+1]||""};
 const requestedFormat=arg("--format")||"carousel";
 if(!["carousel","single_image"].includes(requestedFormat))throw Error("Unsupported format; use carousel or single_image.");
@@ -55,8 +57,14 @@ async function repairContent(kind,messages,maxTokens,options={}){
  reserveContentRepairAllowance(contentRepairUsed,kind);
  return infer(messages,maxTokens,{...options,stage:kind});
 }
-const q=await notion("POST",`/data_sources/${DB}/query`,{page_size:50,sorts:[{timestamp:"created_time",direction:"descending"}]});
-const recent=(q.results||[]).map(p=>Object.values(p.properties||{}).find(x=>x.type==="title")?.title?.map(t=>t.plain_text||"").join("")||"").filter(Boolean);
+let recent=[];
+if(githubStorage){
+ const {store}=await githubStore.readContent();
+ recent=store.records.slice().sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,50).map(record=>record.title).filter(Boolean);
+}else{
+ const q=await notion("POST",`/data_sources/${DB}/query`,{page_size:50,sorts:[{timestamp:"created_time",direction:"descending"}]});
+ recent=(q.results||[]).map(p=>Object.values(p.properties||{}).find(x=>x.type==="title")?.title?.map(t=>t.plain_text||"").join("")||"").filter(Boolean);
+}
 const system=`You are Rishekav's Persian research editor. Create deep, original, non-generic educational carousel content. Brand identity is a modern analytical academy: serious and deep but accessible to a general audience; analytical and argument-led; decisive without arrogance; bold and challenging without sensationalism; philosophical without obscurity. Every post must deliver concrete value by explaining a concept, revealing a mechanism, correcting a misconception, or providing a usable framework. Separate facts, hypotheses, interpretations and opinions; calibrate certainty to evidence; expose meaningful counter-explanations and limitations. Avoid clickbait, exaggerated certainty, generic motivation, empty provocation, recycled hooks and clichés. Build a coherent argument: the cover states a precise tension or question; every slide adds a distinct reasoning step; the sequence moves from problem to mechanism to evidence/counterpoint to defensible conclusion. One central idea per slide, concise natural Persian, no duplicated explanations or filler. Visuals must clarify a real mechanism, comparison or relationship; never decorate or invent metrics. Never invent statistics, quotations, authors, studies, citations or URLs. Distinguish evidence from interpretation; include competing explanations and limitations. All reader-facing text (title, caption, slide titles, slide bodies, eyebrows, singleImage headline/body/eyebrow/altText, every singleImage visual label/detail, and designBrief text) MUST be fluent natural Persian. English is allowed only for established technical terms; never insert Hindi, Hebrew, Cyrillic, Chinese or other foreign-script words. Do not mix scripts. Avoid medical diagnosis/treatment and political persuasion. Output ONLY JSON: title,category,goal,caption,slides,research; when requested format is single_image, ALSO provide singleImage as a separately authored image object with headline, optional eyebrow, body, altText, visual, and designBrief. designBrief must contain independent:true, concept, takeaway, visualMechanism, layout, essentialText. The singleImage object is a complete standalone composition created from the core idea and evidence, not a summary, extraction, compression, or rearrangement of carousel slides. Do not copy the first/last slide title or body into it. Its visual mechanism and layout must explain how one frame communicates the idea. For singleImage.visual use only: statement {type,kicker?,emphasis?}; quote {type,quote,attribution?}; metric {type,value,label,context?}; comparison {type,left:{label,detail},right:{label,detail},takeaway}; timeline {type,items:[{title,detail}] (2–4),result?}; flow {type,items:[{title,detail}] (2–4),outcome?}; cause_effect {type,cause:{title,detail},effect:{title,detail},mechanism}. Select the structure that makes the concept easiest to understand at a glance; do not invent metrics or force a visual type that does not fit. category one of ${categories.join("|")}; goal one of ${goals.join("|")}. slides 6–12; first {type:"cover",title,body,eyebrow?}, others {type:"content",title,body,eyebrow?,visual?}. Only use optional visual types flow,metric,grid,network,numbered. If uncertain, omit visual entirely. Never invent visual types or fields. flow/metric/grid: items is 1–6 objects with optional value,title,label,detail strings. network: items is 1–6 such objects and result is a string. numbered: items is 1–6 strings. Do not output chart, timeline, quote, image, comparison, or any other type. caption <=2200 chars with CTA. research: claims:[{id,claim,importance,search_terms:["2–5 concise English academic search keywords"]}]. For every claim, provide 2–5 English search_terms that capture its core scholarly concepts; do not put citations or claims in search_terms,sources:[{title,url,claims_supported:["C1"]}],counterpoints:[...],limitations:[...],confidence:"high|medium|low",research_summary. Supply 5–6 genuine, directly relevant HTTPS sources from academic, university, government or professional sources; at least three must be academic, university, government or professional primary sources. Each source title must be the exact published article/report title, never a generic topic label such as “Habits and Behavior”. Prefer stable DOI links, official institution pages, or article records with machine-readable metadata. Do not cite generic landing pages when a specific publication exists. No fabricated URLs or unsupported numbers.`;
 const topic=arg("--topic");
 console.log(JSON.stringify({event:"stage_start",stage:"content_generation"}));
@@ -300,6 +308,18 @@ const payload=requestedFormat==="single_image"?validateSingleImagePayload(buildS
 const out=arg("--out")||"/tmp/rishekav-generated-post.json";await fs.writeFile(out,JSON.stringify(payload,null,2)+"\n");
 const reviewAudit={postId,title:p.title,reviewerContractVersion:REVIEWER_CONTRACT_VERSION,decision:v.decision,passed,summary:v.summary,claimAssessments:v.claim_assessments,issues:v.issues,reviewModel:rv.model,generationModel:g.model,inferenceBudget:inferenceBudgetSnapshot(inferenceBudget),generationUsage:g.usage||{},reviewerUsage:rv.usage||{},verifiedSources:ev.map(source=>({title:source.title,url:source.url,evidenceType:source.evidence_type||"publisher_page",evidenceOrigin:source.evidence_origin||null,claimsSupported:source.claims_supported||[]})),createdAt:new Date().toISOString()};
 await fs.writeFile("/tmp/rishekav-review.json",JSON.stringify(reviewAudit,null,2)+"\n");
+if(githubStorage){
+ const {store}=await githubStore.readContent();
+ const recordId=nextGitHubContentId(store.records);
+ const record=buildGitHubGeneratedContentRecord({
+  id:recordId,post:p,payload,disposition,reviewAudit,
+  evidence:ev.map(source=>({title:source.title,url:source.url,evidence_type:source.evidence_type||"publisher_page",evidence_origin:source.evidence_origin||null,status:source.status,claims_supported:source.claims_supported||[],excerpt:source.excerpt})),
+  generationModel:g.model,reviewerModel:rv.model,createdAt:reviewAudit.createdAt,shadow:shadowMode
+ });
+ const saved=await githubStore.addContent(record,"Create "+recordId+" from reviewed generation "+postId);
+ if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`record_id=${recordId}\\npage_id=\\nready=${disposition.ready}\\nshadow=${disposition.shadow}\\nmodel=${g.model}\\nreview_model=${rv.model}\\ninference_requests=${inferenceBudget.requests}\\ninference_requested_tokens=${inferenceBudget.requestedTokens}\\ninference_total_tokens=${inferenceBudget.totalTokens}\\nreview_decision=${v.decision}\\nreview_issue_count=${v.issues.length}\\n`);
+ console.log(JSON.stringify({recordId,postId,commitSha:saved.commitSha,decision:v.decision,shadow:shadowMode,publicationEligible:disposition.ready,slides:payload.slides?.length||1,sources:ev.length,model:g.model,reviewModel:rv.model,storage:"github"}));
+}else{
 const rich=s=>String(s).match(/[\s\S]{1,1800}/g)?.map(content=>({type:"text",text:{content}}))||[{type:"text",text:{content:""}}];
 const props={
  "عنوان محتوا":{title:[{text:{content:((shadowMode?"[SHADOW] ":"")+"["+postId+"] "+p.title).slice(0,180)}}]},
@@ -327,3 +347,5 @@ const blocks=[
 for(let i=0;i<blocks.length;i+=50)await notion("PATCH",`/blocks/${page.id}/children`,{children:blocks.slice(i,i+50)});
 if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`page_id=${page.id}\nready=${disposition.ready}\nshadow=${disposition.shadow}\nmodel=${g.model}\nreview_model=${rv.model}\ninference_requests=${inferenceBudget.requests}\ninference_requested_tokens=${inferenceBudget.requestedTokens}\ninference_total_tokens=${inferenceBudget.totalTokens}\nreview_decision=${v.decision}\nreview_issue_count=${v.issues.length}\n`);
 console.log(JSON.stringify({pageId:page.id,postId,decision:v.decision,shadow:shadowMode,publicationEligible:disposition.ready,slides:payload.slides.length,sources:ev.length,model:g.model,reviewModel:rv.model}));
+
+}
