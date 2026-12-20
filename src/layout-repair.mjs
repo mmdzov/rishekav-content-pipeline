@@ -1,3 +1,4 @@
+// Deterministic repair ladder: keep the copy intact and re-run layout QA after each step.
 const REPAIR_STEPS = [
   {
     name: "compact-spacing-and-type",
