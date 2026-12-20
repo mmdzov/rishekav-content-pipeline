@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mmdzov/rishekav-content-pipeline/schemas/content-record.schema.json",
+  "title": "Rishekav content record",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "editorialStatus",
+    "publicationStatus",
+    "format",
+    "createdAt",
+    "source"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^RSK-C-[0-9]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "editorialStatus": {
+      "type": "string",
+      "enum": [
+        "idea",
+        "research",
+        "ready_to_write",
+        "in_production",
+        "ready_for_publication",
+        "published",
+        "needs_revision",
+        "quarantined"
+      ]
+    },
+    "publicationStatus": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "publishing",
+        "published",
+        "needs_review",
+        "not_applicable"
+      ]
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "single_image",
+        "carousel",
+        "video",
+        "article",
+        "unknown"
+      ]
+    },
+    "contentPillar": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "goal": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "priority": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "scheduledAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "publishedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "mediaId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "permalink": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "publishRunId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "caption": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "researchIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "system",
+        "pageId"
+      ],
+      "properties": {
+        "system": {
+          "const": "notion"
+        },
+        "pageId": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}
