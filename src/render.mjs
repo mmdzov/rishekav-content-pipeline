@@ -67,7 +67,8 @@ try {
     throw new Error("Estedad or Vazirmatn did not load; refusing to render with a fallback font.");
   }
 
-  for (let i = 0; i < post.slides.length; i++) {
+  const allLayoutRepairs = [];
+for (let i = 0; i < post.slides.length; i++) {
     const slide = post.slides[i];
     await page.evaluate(({ slide, index, total }) => {
       const canvas = document.querySelector("#canvas");
@@ -218,6 +219,7 @@ try {
     }
 
     const filename = `slide-${String(i + 1).padStart(2, "0")}.jpg`;
+    if (layoutRepairs.length) allLayoutRepairs.push({ slide: i + 1, repairs: layoutRepairs });
     const buffer = await page.locator("#canvas").screenshot({
       path: path.join(outDir, filename),
       type: "jpeg",
@@ -239,6 +241,7 @@ try {
     fonts: ["Estedad Variable", "Vazirmatn"],
     renderedAt: new Date().toISOString(),
     automaticLayoutRepair: { enabled: true, maxAttemptsPerSlide: 4 },
+    layoutRepairs: allLayoutRepairs,
     files: (await fs.readdir(outDir)).filter((name) => name.endsWith(".jpg")).sort()
   };
   await fs.writeFile(path.join(outDir, "render-report.json"), JSON.stringify(report, null, 2));
