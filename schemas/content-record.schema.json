@@ -185,6 +185,30 @@
         "string",
         "null"
       ]
+    },
+    "publishAttemptedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "Timestamp when the current publication run acquired its lock."
+    },
+    "publishCheckedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "Timestamp of the last read-only reconciliation check for an ambiguous publish outcome."
+    },
+    "publishCheckNote": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500,
+      "description": "Short reason or reconciliation note for an ambiguous publication outcome."
     }
   },
   "additionalProperties": true
