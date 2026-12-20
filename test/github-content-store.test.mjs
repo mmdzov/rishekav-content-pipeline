@@ -135,3 +135,25 @@ test("requires an existing SHA before writing a canonical collection", async () 
     /previously-read blob SHA is required/
   );
 });
+
+
+test("adds a new stable-ID record without replacing an existing record", async () => {
+  const store = { version: 1, records: [contentRecord()] };
+  let putBody;
+  const client = createGitHubContentStore({
+    token: "test-token",
+    fetchImpl: async (url, init = {}) => {
+      if (init.method === "PUT") {
+        putBody = JSON.parse(init.body);
+        return jsonResponse(200, { content: { sha: "new-blob" }, commit: { sha: "new-commit" } });
+      }
+      return jsonResponse(200, encodedFile(store));
+    }
+  });
+  const created = contentRecord({ id: "RSK-C-2", title: "محتوای دوم", researchIds: [] });
+  const result = await client.addContent(created, "Add RSK-C-2");
+  assert.equal(result.record.id, "RSK-C-2");
+  const persisted = JSON.parse(Buffer.from(putBody.content, "base64").toString("utf8"));
+  assert.deepEqual(persisted.records.map(record => record.id), ["RSK-C-1", "RSK-C-2"]);
+  assert.equal(putBody.sha, "blob-sha");
+});
