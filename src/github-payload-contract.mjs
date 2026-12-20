@@ -1,12 +1,47 @@
 import { validateCarouselPayload } from "./content-guards.mjs";
 import { validateSingleImagePayload } from "./single-image-contract.mjs";
 
+function parseMarkdownJson(source) {
+  let inString = false;
+  let escaped = false;
+  let normalized = "";
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index];
+    if (inString) {
+      if (escaped) {
+        normalized += character;
+        escaped = false;
+      } else if (character === "\\") {
+        normalized += character;
+        escaped = true;
+      } else if (character === '"') {
+        normalized += character;
+        inString = false;
+      } else if (character === "\n") {
+        normalized += "\\n";
+      } else if (character === "\r") {
+        normalized += "\\r";
+      } else if (character === "\t") {
+        normalized += "\\t";
+      } else if (character.charCodeAt(0) < 0x20) {
+        normalized += "\\u" + character.charCodeAt(0).toString(16).padStart(4, "0");
+      } else {
+        normalized += character;
+      }
+    } else {
+      normalized += character;
+      if (character === '"') inString = true;
+    }
+  }
+  return JSON.parse(normalized);
+}
+
 function extractRendererPayloads(markdown) {
   const payloads = [];
   const pattern = /```json\s*([\s\S]*?)```/gi;
   for (const match of String(markdown ?? "").matchAll(pattern)) {
     try {
-      const parsed = JSON.parse(match[1].trim());
+      const parsed = parseMarkdownJson(match[1].trim());
       if (parsed && typeof parsed === "object" && typeof parsed.postId === "string" &&
           (Array.isArray(parsed.slides) || parsed.format === "single_image")) {
         payloads.push(parsed);
