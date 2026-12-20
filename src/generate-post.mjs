@@ -14,7 +14,9 @@ import {summarizeLanguageRepairResponse} from "./language-repair-diagnostics.mjs
 import {createGitHubContentStore} from "./github-content-store.mjs";
 import {nextGitHubContentId,buildGitHubGeneratedContentRecord} from "./github-generated-content.mjs";
 const DB="42d5db9b-2d46-811a-9b6f-000bcab45cd1", NV="2026-12-01", OR="https://openrouter.ai/api/v1";
-const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;\nconst githubStorage=process.argv.includes("--github-storage");\nconst githubStore=githubStorage?createGitHubContentStore():null;
+const key=process.env.OPENROUTER_API_KEY, nt=process.env.NOTION_API_KEY;
+const githubStorage=process.argv.includes("--github-storage");
+const githubStore=githubStorage?createGitHubContentStore():null;
 const inferenceBudget=createInferenceBudget();
 const contentRepairUsed=createContentRepairAllowance();
 const usageDiagnostics=usage=>{const reasoningTokens=usage?.completion_tokens_details?.reasoning_tokens??null;const completionTokens=usage?.completion_tokens??null;return {reasoning_tokens:reasoningTokens,visible_completion_tokens:reasoningTokens!==null&&completionTokens!==null?Math.max(0,completionTokens-reasoningTokens):null};};
