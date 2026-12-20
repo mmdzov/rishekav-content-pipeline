@@ -40,5 +40,6 @@ jobs:
           node --check src/snapshot-metrics.mjs
           node --check src/windsor-snapshot.mjs
           node --check src/metrics-queue-worker.mjs
+          node --check src/github-metrics-store.mjs
       - name: Unit tests
         run: node --test test/*.test.mjs
