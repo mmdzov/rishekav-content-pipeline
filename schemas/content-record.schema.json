@@ -209,6 +209,11 @@
       ],
       "maxLength": 500,
       "description": "Short reason or reconciliation note for an ambiguous publication outcome."
+    },
+    "legacyNotionContentId": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Original numeric Notion content identifier retained to reconcile historical metrics."
     }
   },
   "additionalProperties": true
