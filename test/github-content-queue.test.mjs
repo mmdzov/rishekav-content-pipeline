@@ -12,6 +12,7 @@ import {
 const record = (id, overrides = {}) => ({
   id: "RSK-C-" + id,
   title: "محتوا " + id,
+  createdAt: new Date(Date.UTC(2026, 11, Number(id))).toISOString(),
   editorialStatus: "آماده انتشار",
   publicationStatus: "آماده",
   format: "اسلایدی",
@@ -28,6 +29,8 @@ test("publication queue selects the oldest eligible stable content ID", () => {
     record(2, { mediaId: "already-published" }),
     record(1, { editorialStatus: "منتشرشده" })
   ];
+  const reordered = [record(39, { createdAt: "2026-12-01T00:00:00.000Z" }), record(3, { createdAt: "2026-12-03T00:00:00.000Z" })];
+  assert.equal(selectOldestGitHubPublishCandidate(reordered).id, "RSK-C-39");
   assert.equal(selectOldestGitHubPublishCandidate(records).id, "RSK-C-3");
 });
 
@@ -58,6 +61,8 @@ test("generation queue uses supported formats, stable ordering, and a bounded ba
   ];
   assert.equal(isGitHubGenerationCandidate(records[0]), true);
   assert.deepEqual(selectGitHubGenerationBatch(records, 2), ["RSK-C-2", "RSK-C-5"]);
+  const chronological = [records[0], { ...records[1], createdAt: "2026-12-01T00:00:00.000Z" }];
+  assert.deepEqual(selectGitHubGenerationBatch(chronological, 2), ["RSK-C-2", "RSK-C-8"]);
   assert.throws(() => selectGitHubGenerationBatch(records, 6), /between 1 and 5/);
 });
 
