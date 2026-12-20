@@ -1,0 +1,103 @@
+name: GitHub content recovery and render QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      record_id:
+        description: "Exact in-progress GitHub content ID to recover (for example RSK-C-40)"
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rishekav-github-content-recovery
+  cancel-in-progress: false
+
+jobs:
+  recover-render-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Validate requested stable record ID
+        env:
+          RECORD_ID: ${{ inputs.record_id }}
+        run: |
+          if ! [[ "$RECORD_ID" =~ ^RSK-C-[0-9]+$ ]]; then
+            echo "record_id must be a stable RSK-C-N identifier."
+            exit 1
+          fi
+
+      - name: Install locked dependencies
+        run: npm install
+
+      - name: Syntax checks and unit tests
+        run: |
+          node --check src/check-github-generation-lock.mjs
+          node --check src/fetch-github-content.mjs
+          node --check src/mark-github-ready.mjs
+          node --test
+
+      - name: Verify the requested record is the oldest active GitHub generation lock
+        id: lock
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RISHEKAV_DATA_BRANCH: ${{ github.ref_name }}
+        run: node src/check-github-generation-lock.mjs
+
+      - name: Enforce exact lock ownership
+        env:
+          RECORD_ID: ${{ inputs.record_id }}
+          LOCK_ID: ${{ steps.lock.outputs.record_id }}
+          HAS_LOCK: ${{ steps.lock.outputs.has_in_progress }}
+        run: |
+          if [ "$HAS_LOCK" != "true" ] || [ "$LOCK_ID" != "$RECORD_ID" ]; then
+            echo "Recovery rejected: requested record is not the oldest active GitHub generation lock."
+            exit 1
+          fi
+
+      - name: Fetch canonical GitHub payload
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RISHEKAV_DATA_BRANCH: ${{ github.ref_name }}
+          RECORD_ID: ${{ inputs.record_id }}
+          EXPECTED_CONTENT_STATUS: "در حال تولید"
+        run: node src/fetch-github-content.mjs --out /tmp/rishekav-github-post.json
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Render and validate recovered candidate
+        run: |
+          npm run render:auto -- --input /tmp/rishekav-github-post.json --out dist
+          cp /tmp/rishekav-github-post.json dist/post-payload.json
+          npm run validate:auto -- --dir dist
+
+      - name: Mark GitHub record ready only after passing render and JPEG QA
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RISHEKAV_DATA_BRANCH: ${{ github.ref_name }}
+          RECORD_ID: ${{ inputs.record_id }}
+          DIST_DIR: dist
+        run: node src/mark-github-ready.mjs
+
+      - name: Upload recovery evidence
+        if: always() && hashFiles('dist/render-report.json') != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: rishekav-github-recovery-${{ github.run_id }}
+          path: |
+            dist/render-report.json
+            dist/qa-report.json
+            dist/post-payload.json
+          if-no-files-found: ignore
+          retention-days: 30
