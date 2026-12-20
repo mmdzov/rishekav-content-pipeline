@@ -155,6 +155,36 @@
           ]
         }
       ]
+    },
+    "rendererPayload": {
+      "type": "object",
+      "description": "Validated renderer input used to reproduce the post."
+    },
+    "research": {
+      "type": "object",
+      "description": "Structured generation research outline and claims."
+    },
+    "reviewAudit": {
+      "type": "object",
+      "description": "Independent editorial review decision and claim assessments."
+    },
+    "verifiedEvidence": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "generationModel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reviewerModel": {
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "additionalProperties": true
