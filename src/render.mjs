@@ -78,6 +78,10 @@ for (let i = 0; i < post.slides.length; i++) {
       document.querySelector("#eyebrow").textContent = slide.eyebrow || "";
       document.querySelector("#title").textContent = slide.title;
       document.querySelector("#body").textContent = slide.body || "";
+      // A repair is slide-local: never carry compacted inline styles into the next slide.
+      for (const selector of [".content", "#title", "#body", "#visual"]) {
+        document.querySelector(selector).removeAttribute("style");
+      }
       document.querySelector("#counter").textContent = `${index + 1} / ${total}`;
 
       const root = document.querySelector("#visual");
