@@ -3,7 +3,7 @@ import { validateSingleImagePayload } from "./single-image-contract.mjs";
 
 function extractRendererPayloads(markdown) {
   const payloads = [];
-  const pattern = /```json\s*([\s\S]*?)\`\`\`/gi;
+  const pattern = /```json\s*([\s\S]*?)```/gi;
   for (const match of String(markdown ?? "").matchAll(pattern)) {
     try {
       const parsed = JSON.parse(match[1].trim());
