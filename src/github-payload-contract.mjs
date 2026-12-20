@@ -64,7 +64,9 @@ export function resolveGitHubPayload({ record, expectedStatus = "آماده ان
   if (record.editorialStatus !== expectedStatus) {
     throw new Error('GitHub content editorialStatus must be "' + expectedStatus + '"; current status is ' + (record.editorialStatus || "missing") + ".");
   }
-  const payloads = extractRendererPayloads(record.bodyMarkdown);
+  const payloads = record.rendererPayload && typeof record.rendererPayload === "object"
+    ? [record.rendererPayload]
+    : extractRendererPayloads(record.bodyMarkdown);
   if (payloads.length !== 1) {
     throw new Error("Expected exactly one valid renderer JSON payload in GitHub bodyMarkdown; found " + payloads.length + ".");
   }
