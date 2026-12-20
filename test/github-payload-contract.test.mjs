@@ -23,9 +23,12 @@ test("rejects a status mismatch before returning a payload", () => {
 
 test("rejects duplicate renderer payloads and mismatched format", () => {
   const record = { ...publishedFixture, editorialStatus: "آماده انتشار", format: "اسلایدی" };
-  const duplicateFence = String.fromCharCode(96).repeat(3);
+  const rendererFence = record.bodyMarkdown.match(/```json[\\s\\S]*?```/i)?.[0];
+  assert.ok(rendererFence);
   assert.throws(
-    () => resolveGitHubPayload({ record: { ...record, bodyMarkdown: record.bodyMarkdown + "\n\n" + duplicateFence + "json\n{}\n" + duplicateFence } }),
+    () => resolveGitHubPayload({ record: { ...record, bodyMarkdown: record.bodyMarkdown + "\\n\\n" + rendererFence } }),
+    /exactly one valid renderer JSON payload/
+  );
     /exactly one valid renderer JSON payload/
   );
   assert.throws(
