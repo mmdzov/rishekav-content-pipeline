@@ -1,7 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/mmdzov/rishekav-content-pipeline/schemas/content-record.schema.json",
-  "title": "Rishekav content record",
+  "title": "Rishekav canonical content record",
   "type": "object",
   "required": [
     "id",
@@ -9,7 +8,8 @@
     "editorialStatus",
     "publicationStatus",
     "format",
-    "createdAt",
+    "bodyMarkdown",
+    "researchIds",
     "source"
   ],
   "properties": {
@@ -22,37 +22,13 @@
       "minLength": 1
     },
     "editorialStatus": {
-      "type": "string",
-      "enum": [
-        "idea",
-        "research",
-        "ready_to_write",
-        "in_production",
-        "ready_for_publication",
-        "published",
-        "needs_revision",
-        "quarantined"
-      ]
+      "type": "string"
     },
     "publicationStatus": {
-      "type": "string",
-      "enum": [
-        "ready",
-        "publishing",
-        "published",
-        "needs_review",
-        "not_applicable"
-      ]
+      "type": "string"
     },
     "format": {
-      "type": "string",
-      "enum": [
-        "single_image",
-        "carousel",
-        "video",
-        "article",
-        "unknown"
-      ]
+      "type": "string"
     },
     "contentPillar": {
       "type": [
@@ -96,8 +72,7 @@
       "type": [
         "string",
         "null"
-      ],
-      "format": "uri"
+      ]
     },
     "publishRunId": {
       "type": [
@@ -105,27 +80,21 @@
         "null"
       ]
     },
-    "caption": {
+    "notes": {
       "type": [
         "string",
         "null"
       ]
     },
-    "slides": {
-      "type": "array",
-      "items": {
-        "type": "object"
-      }
-    },
     "researchIds": {
       "type": "array",
       "items": {
-        "type": "string"
+        "type": "string",
+        "pattern": "^RSK-R-[0-9]+$"
       }
     },
-    "createdAt": {
-      "type": "string",
-      "format": "date-time"
+    "bodyMarkdown": {
+      "type": "string"
     },
     "source": {
       "type": "object",
@@ -138,6 +107,9 @@
           "const": "notion"
         },
         "pageId": {
+          "type": "string"
+        },
+        "url": {
           "type": "string"
         }
       }
