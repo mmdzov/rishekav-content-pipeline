@@ -13,7 +13,8 @@ const [payload, qa, render] = await Promise.all([
   fs.readFile(dist + "/render-report.json", "utf8").then(JSON.parse)
 ]);
 const store = createGitHubContentStore();
-const { store: content } = await store.readContent();
+const snapshot = await store.readContent();
+const { store: content } = snapshot;
 const record = content.records.find(item => item.id === recordId);
 if (!record) throw new Error("Unknown GitHub content record: " + recordId);
 const canonicalPayload = resolveGitHubPayload({ record, expectedStatus: "در حال تولید" });
@@ -21,7 +22,12 @@ const transition = validateGitHubRenderTransition({ record, payload, qa, render 
 if (JSON.stringify(canonicalPayload) !== JSON.stringify(payload)) {
   throw new Error("Render input differs from the canonical GitHub renderer payload.");
 }
-const saved = await store.updateContent(recordId, transition, "Mark " + recordId + " ready after verified render and JPEG QA");
+const saved = await store.updateContentFromSnapshot(
+  recordId,
+  transition,
+  { store: content, sha: snapshot.sha },
+  "Mark " + recordId + " ready after verified render and JPEG QA"
+);
 if (process.env.GITHUB_OUTPUT) {
   await fs.appendFile(process.env.GITHUB_OUTPUT, "record_id=" + recordId + "\nready=true\n");
 }
