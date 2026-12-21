@@ -68,6 +68,8 @@ jobs:
           node --check src/legacy-content-id-map.mjs
           node --check src/historical-metrics-migration.mjs
           node --check src/export-historical-metrics.mjs
+          node --check src/historical-metrics-import-plan.mjs
+          node --check src/plan-historical-metrics-import.mjs
           node --check src/mark-github-ready.mjs
           node --check src/source-evidence.mjs
           node --check src/content-guards.mjs
@@ -80,6 +82,8 @@ jobs:
           node --check src/mark-ready.mjs
           node --check src/publish-instagram.mjs
           node --check src/windsor-publish-reconciliation.mjs
+      - name: Build review-only historical metrics import plan
+        run: npm run migration:metrics:plan
       - name: Unit tests
         run: node --test
 
