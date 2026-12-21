@@ -28,8 +28,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: rishekav-single-image-${{ github.ref }}
-  cancel-in-progress: true
+  group: rishekav-single-image-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   render-single-image:

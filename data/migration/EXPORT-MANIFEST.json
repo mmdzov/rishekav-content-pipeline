@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "exportedAt": "2026-12-20",
+  "sourceOfTruthAfterCutover": "GitHub",
+  "sourceWorkspace": "Notion — RISHEKAV",
+  "branch": "migration/notion-to-github",
+  "datasets": {
+    "content": {
+      "metadataRows": 39,
+      "fullPageBodies": 39,
+      "canonicalRecordsPath": "data/content-records.json"
+    },
+    "research": {
+      "metadataRows": 38,
+      "fullPageBodies": 38,
+      "canonicalRecordsPath": "data/research-records.json"
+    },
+    "documents": {
+      "indexRows": 4,
+      "individuallyFetchedPages": 11,
+      "rawPaths": [
+        "data/migration/notion-documents-01.json",
+        "data/migration/notion-documents-02.json",
+        "data/migration/notion-documents-03.json"
+      ]
+    },
+    "metricsQueue": {
+      "rows": 15,
+      "uniqueContentCheckpointPairs": 15,
+      "rawPaths": [
+        "data/migration/notion-metrics-queue-01.json",
+        "data/migration/notion-metrics-queue-02.json",
+        "data/migration/notion-metrics-queue-03.json"
+      ]
+    },
+    "performanceSnapshots": {
+      "rows": 6,
+      "path": "data/migration/notion-performance-snapshots-01.json"
+    }
+  },
+  "validation": {
+    "contentIdsUnique": true,
+    "researchIdsUnique": true,
+    "contentBodiesPresent": 39,
+    "researchBodiesPresent": 38,
+    "unresolvedContentToResearchRelations": 0,
+    "unresolvedResearchToContentRelations": 0,
+    "commonSecretPatternScan": {
+      "filesScanned": 17,
+      "matches": 0,
+      "disclaimer": "Heuristic only; does not guarantee absence of all sensitive information."
+    },
+    "productionWorkflowsChanged": false,
+    "notionSourceModified": false,
+    "createdAtPreserved": {
+      "content": 39,
+      "research": 38
+    }
+  },
+  "next": "Implement GitHub-backed runtime stores and workflow adapters, then parity tests before production cutover."
+}

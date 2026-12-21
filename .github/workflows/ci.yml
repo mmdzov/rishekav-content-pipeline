@@ -16,6 +16,7 @@ on:
       - ".github/workflows/publish.yml"
       - ".github/workflows/queue-preflight.yml"
       - ".github/workflows/daily-content-generator.yml"
+      - ".github/workflows/recover-github-content.yml"
   pull_request:
     branches: [main]
     paths:
@@ -31,13 +32,14 @@ on:
       - ".github/workflows/publish.yml"
       - ".github/workflows/queue-preflight.yml"
       - ".github/workflows/daily-content-generator.yml"
+      - ".github/workflows/recover-github-content.yml"
 
 permissions:
   contents: read
 
 concurrency:
   group: rishekav-ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   unit-tests:
@@ -52,6 +54,23 @@ jobs:
         run: |
           node --check src/generate-post.mjs
           node --check src/check-generation-lock.mjs
+          node --check src/github-content-store.mjs
+          node --check src/github-content-queue.mjs
+          node --check src/pick-github-publish-queue.mjs
+          node --check src/pick-github-generation-queue.mjs
+          node --check src/check-github-generation-lock.mjs
+          node --check src/github-payload-contract.mjs
+          node --check src/fetch-github-content.mjs
+          node --check src/github-generated-content.mjs
+          node --check src/github-render-transition.mjs
+          node --check src/github-publication-state.mjs
+          node --check src/github-publication-store.mjs
+          node --check src/legacy-content-id-map.mjs
+          node --check src/historical-metrics-migration.mjs
+          node --check src/export-historical-metrics.mjs
+          node --check src/historical-metrics-import-plan.mjs
+          node --check src/plan-historical-metrics-import.mjs
+          node --check src/mark-github-ready.mjs
           node --check src/source-evidence.mjs
           node --check src/content-guards.mjs
           node --check src/single-image-contract.mjs
@@ -63,8 +82,17 @@ jobs:
           node --check src/mark-ready.mjs
           node --check src/publish-instagram.mjs
           node --check src/windsor-publish-reconciliation.mjs
+      - name: Build review-only historical metrics import plan
+        run: npm run migration:metrics:plan
       - name: Unit tests
         run: node --test
+      - name: Upload review-only metrics import plan
+        uses: actions/upload-artifact@v6
+        with:
+          name: rishekav-historical-metrics-import-plan-${{ github.run_id }}
+          path: data/migration/historical-metrics-import-plan.json
+          if-no-files-found: error
+          retention-days: 30
 
   queue-preflight:
     if: ${{ github.event_name == 'push' && (contains(github.event.head_commit.added, '.github/workflows/queue-preflight.yml') || contains(github.event.head_commit.modified, '.github/workflows/queue-preflight.yml')) }}
@@ -84,3 +112,95 @@ jobs:
 # Format-aware render and publication paths are covered by pull-request CI.
 
 # Pure publish-action planning is covered by unit tests.
+
+  migration-queue-parity:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Select GitHub publication candidate (read-only)
+        id: github_publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RISHEKAV_DATA_BRANCH: ${{ github.head_ref }}
+        run: node src/pick-github-publish-queue.mjs
+
+      - name: Select Notion publication candidate (read-only)
+        id: notion_publish
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+        run: node src/pick-publish-queue.mjs
+
+      - name: Select GitHub generation batch (read-only)
+        id: github_generation
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RISHEKAV_DATA_BRANCH: ${{ github.head_ref }}
+          GENERATION_BATCH_LIMIT: "5"
+        run: node src/pick-github-generation-queue.mjs
+
+      - name: Select Notion generation batch (read-only)
+        id: notion_generation
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+          GENERATION_BATCH_LIMIT: "5"
+        run: node src/pick-generation-queue.mjs
+
+      - name: Detect GitHub generation lock (read-only)
+        id: github_lock
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RISHEKAV_DATA_BRANCH: ${{ github.head_ref }}
+        run: node src/check-github-generation-lock.mjs
+
+      - name: Detect Notion generation lock (read-only)
+        id: notion_lock
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+        run: node src/check-generation-lock.mjs
+
+      - name: Assert selector parity
+        env:
+          GH_PUBLISH_HAS: ${{ steps.github_publish.outputs.has_candidate }}
+          GH_PUBLISH_ID: ${{ steps.github_publish.outputs.page_id }}
+          NOTION_PUBLISH_HAS: ${{ steps.notion_publish.outputs.has_candidate }}
+          NOTION_PUBLISH_ID: ${{ steps.notion_publish.outputs.page_id }}
+          GH_GENERATION_MATRIX: ${{ steps.github_generation.outputs.matrix }}
+          NOTION_GENERATION_MATRIX: ${{ steps.notion_generation.outputs.matrix }}
+          GH_LOCK_HAS: ${{ steps.github_lock.outputs.has_in_progress }}
+          GH_LOCK_ID: ${{ steps.github_lock.outputs.page_id }}
+          NOTION_LOCK_HAS: ${{ steps.notion_lock.outputs.has_in_progress }}
+          NOTION_LOCK_ID: ${{ steps.notion_lock.outputs.page_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          assert.equal(process.env.GH_PUBLISH_HAS, process.env.NOTION_PUBLISH_HAS,
+            "Publication queue candidate presence differs.");
+          assert.equal(process.env.GH_PUBLISH_ID || "", process.env.NOTION_PUBLISH_ID || "",
+            "Oldest publication candidate differs.");
+          const parseIds = value => {
+            const matrix = JSON.parse(value || "{}");
+            return (matrix.include || []).filter(item => !item.skip).map(item => item.page_id || "");
+          };
+          assert.deepEqual(parseIds(process.env.GH_GENERATION_MATRIX),
+            parseIds(process.env.NOTION_GENERATION_MATRIX),
+            "Generation batch order or membership differs.");
+          assert.equal(process.env.GH_LOCK_HAS, process.env.NOTION_LOCK_HAS,
+            "Generation lock presence differs.");
+          assert.equal(process.env.GH_LOCK_ID || "", process.env.NOTION_LOCK_ID || "",
+            "Oldest generation lock differs.");
+          console.log("Read-only queue parity passed: publication, generation batch and generation lock.");
+          NODE
+
+      - name: Confirm no production side effects
+        run: echo "Read-only selector comparison only; no generation, rendering, state write, Windsor call, or Instagram publication."

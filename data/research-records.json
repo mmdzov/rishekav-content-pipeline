@@ -1,0 +1,950 @@
+{
+  "version": 1,
+  "exportedAt": "2026-12-20T19:53:51.461Z",
+  "recordCount": 38,
+  "records": [
+    {
+      "id": "RSK-R-37",
+      "title": "Cohen & Levinthal — Absorptive Capacity: A New Perspective on Learning and Innovation (1990)",
+      "authors": "Wesley M. Cohen; Daniel A. Levinthal",
+      "publicationYear": 1990,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "توانایی شرکت برای تشخیص ارزش اطلاعات بیرونی، جذب و به‌کارگیری آن، تا حد زیادی به سطح دانش مرتبط پیشین شرکت وابسته است.",
+      "supportingEvidence": "متن کامل مقاله تعریف absorptive capacity را ارائه می‌کند و توضیح می‌دهد prior related knowledge توانایی تشخیص ارزش، assimilate کردن و apply کردن اطلاعات جدید را شکل می‌دهد.",
+      "counterEvidence": "دانش پیشین تنها عامل نیست؛ تنوع تخصص، ساختار سازمانی، ارتباطات درون‌سازمانی و سرمایه‌گذاری R&D نیز در توسعهٔ ظرفیت جذب نقش دارند.",
+      "limitations": "مقاله چارچوب نظری با مرور شواهد R&D و نوآوری است؛ «دانش پیشین» را به معنی دانستن تمام پاسخ‌ها یا تضمین موفقیت در جذب هر دانش جدید نگیریم.",
+      "defensibleConclusion": "منبع مستقیم برای claim وابستگی ظرفیت جذب به دانش مرتبط قبلی.",
+      "sourceUrl": "https://www.jstor.org/stable/2393553",
+      "relatedContentIds": [
+        "RSK-C-35"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “largely a function of the firm's level of prior related knowledge”.\n- Locator: Abstract، Administrative Science Quarterly 35(1), 128–152.\n- PDF متن کامل: [https://www.edegan.com/pdfs/Cohen%20Levinthal%20%281990%29%20-%20Absorptive%20Capacity.pdf](https://www.edegan.com/pdfs/Cohen%20Levinthal%20%281990%29%20-%20Absorptive%20Capacity.pdf)\n- Stable URL: [https://www.jstor.org/stable/2393553](https://www.jstor.org/stable/2393553)\n\n## خلاصهٔ قابل‌دفاع\n\nCohen و Levinthal ظرفیت جذب را توانایی تشخیص ارزش اطلاعات بیرونی، assimilate کردن و به‌کارگیری آن تعریف می‌کنند؛ دانش مرتبط قبلی پایهٔ مهم این ظرفیت است. مقاله همچنین به نقش R&D و تنوع تخصص در سطح سازمان اشاره می‌کند.\n\n## محدودیت\n\nدانش پیشین شرط مهم است، نه تضمین موفقیت؛ عوامل ساختاری و سرمایه‌گذاری نیز اثر دارند.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681678a40f1a1f80a5f0d",
+        "url": "https://app.notion.com/p/4385db9b2d4681678a40f1a1f80a5f0d"
+      },
+      "createdAt": "2026-12-16T18:42:03.856Z"
+    },
+    {
+      "id": "RSK-R-36",
+      "title": "March — Exploration and Exploitation in Organizational Learning (1991)",
+      "authors": "James G. March",
+      "publicationYear": 1991,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "اکتشاف فرصت‌ها و بهره‌برداری از دانش/قابلیت‌های موجود هر دو ضروری‌اند؛ سازوکارهای سازگاری ممکن است بهره‌برداری را سریع‌تر از اکتشاف بهبود دهند و در کوتاه‌مدت کارآمد اما در بلندمدت خودویرانگر شوند.",
+      "supportingEvidence": "متن کامل مقاله نشان می‌دهد بهره‌برداری انحصاری می‌تواند سازمان را در تعادل‌های زیرoptimal محبوس کند؛ فرایندهای سازگارشونده ممکن است با پالایش سریع‌تر exploitation، در کوتاه‌مدت مؤثر و در بلندمدت self-destructive شوند.",
+      "counterEvidence": "مقاله می‌گوید exploration بدون exploitation نیز هزینهٔ آزمایش را بالا می‌برد و قابلیت متمایز ایجاد نمی‌کند؛ هر دو ضروری‌اند و توازن به زمینه و توزیع هزینه/فایده وابسته است.",
+      "limitations": "مقاله نظری/مدل‌محور است؛ نسبت به توازن exploration/exploitation قانون عددی یا نسخهٔ یکسان برای همهٔ سازمان‌ها نمی‌دهد.",
+      "defensibleConclusion": "منبع اصلی برای trade-off exploration/exploitation و خطر overinvestment در بهره‌برداری.",
+      "sourceUrl": "https://doi.org/10.1287/orsc.2.1.71",
+      "relatedContentIds": [
+        "RSK-C-35"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “adaptive processes, by refining exploitation more rapidly than exploration, are likely to become effective in the short run but self-destructive in the long run.”\n- Locator: Abstract و بخش Exploration/Exploitation Trade-Off، صفحات ۷۱–۷۳؛ Organization Science 2(1), 71–87.\n- PDF متن کامل: [https://hiveresearchlab.org/wp-content/uploads/2013/12/march\\_1991\\_exploration\\_and\\_exploitation\\_in\\_organizational\\_learning.pdf](https://hiveresearchlab.org/wp-content/uploads/2013/12/march_1991_exploration_and_exploitation_in_organizational_learning.pdf)\n- صفحهٔ ناشر: [https://pubsonline.informs.org/doi/abs/10.1287/orsc.2.1.71](https://pubsonline.informs.org/doi/abs/10.1287/orsc.2.1.71)\n\n## خلاصهٔ قابل‌دفاع\n\nMarch نشان می‌دهد اکتشاف و بهره‌برداری هر دو ضروری‌اند؛ بهره‌برداری بازده نزدیک و قابل‌پیش‌بینی دارد، در حالی که اکتشاف بازده دور و نامطمئن دارد. سازوکارهای یادگیری می‌توانند exploitation را سریع‌تر پالایش کنند و در بلندمدت به کمبود تنوع/اکتشاف منجر شوند.\n\n## محدودیت\n\nمقاله چارچوب نظری است؛ از آن نتیجه نگیریم exploitation ذاتاً بد یا exploration همیشه بهترین انتخاب است.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d468178b571cb0364bb526c",
+        "url": "https://app.notion.com/p/4385db9b2d468178b571cb0364bb526c"
+      },
+      "createdAt": "2026-12-16T18:42:03.856Z"
+    },
+    {
+      "id": "RSK-R-38",
+      "title": "Huber — Organizational Learning: The Contributing Processes and the Literatures (1991)",
+      "authors": "George P. Huber",
+      "publicationYear": 1991,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "یادگیری سازمانی فرایندی جمعی شامل کسب دانش، توزیع اطلاعات، تفسیر اطلاعات و حافظهٔ سازمانی است؛ فقط آموزش فردی نیست.",
+      "supportingEvidence": "چکیدهٔ ناشر چهار سازهٔ مرتبط با یادگیری سازمانی را صریحاً معرفی می‌کند و برای هرکدام ادبیات پژوهش را مرور می‌کند؛ کسب دانش نیز پنج زیرفرایند دارد.",
+      "counterEvidence": "مقاله می‌گوید ادبیات برخی فرایندها، به‌ویژه تفسیر اطلاعات سازمانی و حافظه، هنوز شکاف‌های پژوهشی دارد؛ این چهار سازه چارچوب تحلیلی‌اند، نه فهرست کامل و قطعی تمام یادگیری‌ها.",
+      "limitations": "مقاله مروری و ترکیبی است؛ باید آن را چارچوب مفهومی دانست، نه آزمون تجربی که اثر چهار فرایند را بر عملکرد کمّی کرده باشد.",
+      "defensibleConclusion": "منبع مستقیم برای تعریف یادگیری سازمانی به‌عنوان مجموعه‌ای از فرایندهای کسب، توزیع، تفسیر و حافظه.",
+      "sourceUrl": "https://doi.org/10.1287/orsc.2.1.88",
+      "relatedContentIds": [
+        "RSK-C-35"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “knowledge acquisition, information distribution, information interpretation, and organizational memory”.\n- Locator: Abstract، Organization Science 2(1), 88–115؛ INFORMS.\n- صفحهٔ ناشر: [https://pubsonline.informs.org/doi/10.1287/orsc.2.1.88](https://pubsonline.informs.org/doi/10.1287/orsc.2.1.88)\n- نسخهٔ متنی: [https://ideas.repec.org/a/inm/ororsc/v2y1991i1p88-115.html](https://ideas.repec.org/a/inm/ororsc/v2y1991i1p88-115.html)\n\n## خلاصهٔ قابل‌دفاع\n\nHuber چهار فرایند اصلی مرتبط با یادگیری سازمانی را صورت‌بندی می‌کند: کسب دانش، توزیع اطلاعات، تفسیر اطلاعات و حافظهٔ سازمانی. کسب دانش خود شامل یادگیری از تجربه، مشاهدهٔ دیگران، جست‌وجوی محیطی و فرایندهای دیگر است.\n\n## محدودیت\n\nاین مقاله مروری است؛ دربارهٔ تفسیر اطلاعات و حافظهٔ سازمانی نیازهای پژوهشی بیشتری را نیز تصریح می‌کند.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681c4af73ed376c7891c2",
+        "url": "https://app.notion.com/p/4385db9b2d4681c4af73ed376c7891c2"
+      },
+      "createdAt": "2026-12-16T18:42:03.856Z"
+    },
+    {
+      "id": "RSK-R-32",
+      "title": "Leonard-Barton — Core Capabilities and Core Rigidities (1992)",
+      "authors": "Dorothy Leonard-Barton",
+      "publicationYear": 1992,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "توانمندی‌های محوری شرکت می‌توانند روی تاریک داشته باشند و به core rigidities تبدیل شوند که نوآوری را مهار می‌کنند.",
+      "supportingEvidence": "چکیدهٔ ناشر صریحاً می‌گوید core capabilities دارای سمت ناکارآمدی هستند که innovation را مهار می‌کند؛ بیست مطالعهٔ موردی پروژه‌های توسعهٔ محصول/فرایند در پنج شرکت به‌عنوان دادهٔ illustrative به کار رفته‌اند.",
+      "counterEvidence": "مقاله پارادوکس دوگانه را بررسی می‌کند: همان قابلیت‌ها هم منبع مزیت‌اند و هم ممکن است در شرایطی مانع نوآوری شوند؛ همهٔ قابلیت‌های جاافتاده ذاتاً rigid نیستند.",
+      "limitations": "۲۰ مطالعهٔ موردی پروژه در پنج شرکت؛ شواهد illustrative و زمینه‌مند، نه قانون قطعی برای هر قابلیت سازمانی.",
+      "defensibleConclusion": "منبع مستقیم برای مفهوم core rigidity و امکان تبدیل قابلیت محوری به مانع نوآوری.",
+      "sourceUrl": "https://doi.org/10.1002/smj.4250131009",
+      "relatedContentIds": [
+        "RSK-C-34"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “traditional core capabilities have a down side that inhibits innovation, here called core rigidities.”\n- Locator: Abstract، Strategic Management Journal 13(S1), 111–125.\n- PDF کامل: [https://josephmahoney.web.illinois.edu/BADM%20545\\_Spring%202008/Paper/Leonard-Barton%20%281992%29.pdf](https://josephmahoney.web.illinois.edu/BADM%20545_Spring%202008/Paper/Leonard-Barton%20%281992%29.pdf)\n- صفحهٔ ناشر: [https://sms.onlinelibrary.wiley.com/doi/10.1002/smj.4250131009](https://sms.onlinelibrary.wiley.com/doi/10.1002/smj.4250131009)\n\n## خلاصهٔ قابل‌دفاع\n\nقابلیت‌های محوری شامل سیستم‌های فنی، مهارت‌ها، سیستم‌های مدیریتی و ارزش‌ها هستند؛ همان قابلیت‌ها در برخی شرایط می‌توانند به rigidities تبدیل شوند و نوآوری را محدود کنند.\n\n## محدودیت\n\nمقاله پارادوکس قابلیت/سختی را مطرح می‌کند؛ از آن نتیجه نگیریم هر قابلیت یا تجربهٔ سازمانی مانع نوآوری است.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681299862f562001cf889",
+        "url": "https://app.notion.com/p/4385db9b2d4681299862f562001cf889"
+      },
+      "createdAt": "2026-12-16T18:41:13.357Z"
+    },
+    {
+      "id": "RSK-R-35",
+      "title": "Tripsas & Gavetti — Capabilities, Cognition, and Inertia: Evidence from Digital Imaging (2000)",
+      "authors": "Mary Tripsas; Giovanni Gavetti",
+      "publicationYear": 2000,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "در مطالعهٔ موردی Polaroid، چارچوب‌های شناختی مدیران و باورهای جاافتاده در مسیر جست‌وجو و انباشت قابلیت‌ها اثر گذاشتند و به اینرسی در گذار از تصویر آنالوگ به دیجیتال کمک کردند.",
+      "supportingEvidence": "مقاله مطالعهٔ عمیق Polaroid را در گذار از آنالوگ به دیجیتال بررسی می‌کند و نشان می‌دهد باورهای مدیریتی و برداشت از مدل کسب‌وکار مسیر جست‌وجو و تکامل قابلیت‌ها را شکل دادند؛ متن می‌گوید باورهای قوی در مدیریت ارشد منبع اینرسی شدند.",
+      "counterEvidence": "مقاله یک case study است و نمی‌تواند به‌تنهایی ثابت کند cognition همیشه عامل غالب شکست در گذار فناورانه است؛ قابلیت‌های فنی و دارایی‌های مکمل نیز مهم‌اند.",
+      "limitations": "مورد واحد Polaroid در صنعت تصویر دیجیتال؛ تعمیم به همهٔ شرکت‌ها و صنایع نیازمند احتیاط است.",
+      "defensibleConclusion": "منبع مستقیم برای نقش شناخت مدیریتی و باورهای پایدار در مسیر سازگاری Polaroid با تحول تصویر دیجیتال.",
+      "sourceUrl": "https://doi.org/10.1002/1097-0266(200010/11)21:10/11<1147::AID-SMJ128>3.0.CO;2-R",
+      "relatedContentIds": [
+        "RSK-C-34"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “strong beliefs were deeply diffused in the top management of the company”.\n- Locator: بخش Refocusing on Digital Imaging—Search Activities، صفحهٔ ۱۱۵۸؛ Strategic Management Journal 21(10–11), 1147–1161.\n- PDF کامل HBS: [https://www.hbs.edu/ris/Publication%20Files/00-067\\_cdcafdf1-d946-44ec-96ad-558ad606477d.pdf](https://www.hbs.edu/ris/Publication%20Files/00-067_cdcafdf1-d946-44ec-96ad-558ad606477d.pdf)\n- نسخهٔ جایگزین PDF: [https://brainmass.com/file/94174/polaroid.pdf](https://brainmass.com/file/94174/polaroid.pdf)\n\n## خلاصهٔ قابل‌دفاع\n\nمطالعهٔ موردی Polaroid نشان می‌دهد برداشت‌های مدیران از فناوری، مشتری و مدل کسب‌وکار می‌تواند مسیر جست‌وجو و انباشت قابلیت‌ها را جهت دهد و در مواجهه با گذار آنالوگ به دیجیتال به اینرسی کمک کند.\n\n## محدودیت\n\nمطالعهٔ موردی یک شرکت است؛ cognition را نباید تنها علت شکست Polaroid یا علت عمومی شکست همهٔ شرکت‌ها دانست.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d468134a631f79b7e4fb010",
+        "url": "https://app.notion.com/p/4385db9b2d468134a631f79b7e4fb010"
+      },
+      "createdAt": "2026-12-16T18:41:13.357Z"
+    },
+    {
+      "id": "RSK-R-34",
+      "title": "Gilbert — Unbundling the Structure of Inertia: Resource Versus Routine Rigidity (2005)",
+      "authors": "Clark G. Gilbert",
+      "publicationYear": 2005,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "در مواجهه با تغییر ناپیوسته، ادراک تهدید می‌تواند انعطاف در تخصیص منابع را افزایش دهد اما هم‌زمان سختی در رویه‌های سازمانی را تشدید کند.",
+      "supportingEvidence": "مطالعهٔ میدانی روزنامه‌ها در برابر ظهور رسانهٔ دیجیتال نشان داد perception of threat بر resource rigidity و routine rigidity اثرهای متفاوت و حتی متضاد دارد.",
+      "counterEvidence": "نتیجه به دو نوع rigidity تفکیک‌شده و یک زمینهٔ صنعتی خاص وابسته است؛ ادراک تهدید همیشه به سازگاری کمک نمی‌کند.",
+      "limitations": "مطالعهٔ میدانی بر سازمان‌های روزنامه‌ای و گذار به رسانهٔ دیجیتال؛ تعمیم به همهٔ صنایع/سازمان‌ها باید با قید انجام شود.",
+      "defensibleConclusion": "منبع مستقیم برای تفکیک resource rigidity از routine rigidity و اثر متفاوت ادراک تهدید.",
+      "sourceUrl": "https://doi.org/10.5465/amj.2005.18803920",
+      "relatedContentIds": [
+        "RSK-C-34"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “a strong perception of threat helps overcome resource rigidity but simultaneously amplifies routine rigidity.”\n- Locator: Abstract؛ Academy of Management Journal 48(5), 741–763.\n- صفحهٔ ناشر: [https://journals.aom.org/doi/10.5465/amj.2005.18803920](https://journals.aom.org/doi/10.5465/amj.2005.18803920)\n\n## خلاصهٔ قابل‌دفاع\n\nGilbert نشان می‌دهد تهدید قوی می‌تواند الگوی سرمایه‌گذاری منابع را تغییر دهد، اما هم‌زمان رویه‌های عملیاتی را سخت‌تر کند؛ بنابراین resource rigidity و routine rigidity باید جداگانه سنجیده شوند.\n\n## محدودیت\n\nمطالعه در صنعت روزنامه و گذار به رسانهٔ دیجیتال انجام شده؛ نتیجه را به هر نوع تغییر/تهدید تعمیم ندهیم.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d468142b9d5c80a5b9ff7a6",
+        "url": "https://app.notion.com/p/4385db9b2d468142b9d5c80a5b9ff7a6"
+      },
+      "createdAt": "2026-12-16T18:41:13.357Z"
+    },
+    {
+      "id": "RSK-R-33",
+      "title": "Levinthal & March — The Myopia of Learning (1993)",
+      "authors": "Daniel A. Levinthal; James G. March",
+      "publicationYear": 1993,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "یادگیری سازمانی ممکن است به‌علت ساده‌سازی و تخصصی‌شدن، سه نوع کوته‌بینی ایجاد کند: نادیده‌گرفتن زمان‌های دور، مکان‌های دور و شکست‌ها؛ همچنین باید میان exploration و exploitation تعادل برقرار شود.",
+      "supportingEvidence": "چکیدهٔ مقاله سه نوع myopia را صریحاً تعریف می‌کند و توضیح می‌دهد گرایش پویا به تأکید بیش از حد بر exploration یا exploitation چگونه ایجاد می‌شود.",
+      "counterEvidence": "نویسندگان تأکید می‌کنند این محدودیت‌ها به معنی کنارگذاشتن یادگیری سازمانی نیست؛ بلکه باید با انتظارات محتاطانه و سازوکارهای حفظ exploration مواجه شد.",
+      "limitations": "مقالهٔ نظری/مروری در مدیریت راهبردی؛ سه نوع myopia چارچوب مفهومی‌اند، نه طبقه‌بندی تشخیصی برای هر سازمان.",
+      "defensibleConclusion": "منبع مستقیم برای مفهوم learning myopia و trade-off میان exploration و exploitation.",
+      "sourceUrl": "https://doi.org/10.1002/smj.4250141009",
+      "relatedContentIds": [
+        "RSK-C-34"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “three forms of learning myopia, the tendency to overlook distant times, distant places, and failures”.\n- Locator: Abstract، Strategic Management Journal 14(S2), 95–112.\n- PDF متن کامل: [https://strategy.sjsu.edu/www.stable/pdf/Levinthal%2C%20D.%20A.%20and%20J.%20G.%20March%20%281993%29.%20Strategic%20Management%20Journal%2014%2095-112.pdf](https://strategy.sjsu.edu/www.stable/pdf/Levinthal%2C%20D.%20A.%20and%20J.%20G.%20March%20%281993%29.%20Strategic%20Management%20Journal%2014%2095-112.pdf)\n- صفحهٔ ناشر: [https://sms.onlinelibrary.wiley.com/doi/10.1002/smj.4250141009](https://sms.onlinelibrary.wiley.com/doi/10.1002/smj.4250141009)\n\n## خلاصهٔ قابل‌دفاع\n\nمقاله سه نوع کوته‌بینی یادگیری را بررسی می‌کند: کوتاه‌نگری زمانی، محدودشدن به محیط/مکان نزدیک، و نادیده‌گرفتن شکست‌ها. همچنین دربارهٔ تمایل به overinvest در exploitation و راه‌های حفظ exploration بحث می‌کند.\n\n## محدودیت\n\nمقاله می‌گوید یادگیری همچنان ارزشمند است؛ از آن نتیجه نگیریم تخصص‌گرایی یا exploitation همیشه زیان‌بار است.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681db8bdffa20190f3ac2",
+        "url": "https://app.notion.com/p/4385db9b2d4681db8bdffa20190f3ac2"
+      },
+      "createdAt": "2026-12-16T18:41:13.357Z"
+    },
+    {
+      "id": "RSK-R-31",
+      "title": "Gino & Pisano — Why Leaders Don’t Learn from Success (2011)",
+      "authors": "Francesca Gino; Gary P. Pisano",
+      "publicationYear": 2011,
+      "sourceType": "منبع آموزشی",
+      "evidenceStrength": "متوسط",
+      "mainClaim": "موفقیت گذشته می‌تواند یادگیری را مختل کند؛ افراد و سازمان‌ها ممکن است موفقیت را بیش از حد به توانایی و راهبرد خود نسبت دهند، اعتمادبه‌نفس افراطی پیدا کنند و علت موفقیت را بررسی نکنند.",
+      "supportingEvidence": "چکیدهٔ HBR و رکورد PubMed سه مانع را نام می‌برند: fundamental attribution error، overconfidence bias، و failure-to-ask-why؛ پیشنهاد می‌کنند موفقیت نیز مانند شکست پس‌نگری و بررسی شود.",
+      "counterEvidence": "مقاله یک تحلیل/مقالهٔ مدیریتی HBR است، نه مطالعهٔ تجربی واحد یا فراتحلیل. توصیهٔ آن باید از شواهد تجربی مستقل جدا نگه داشته شود.",
+      "limitations": "مقالهٔ مدیریتی با اتکا به ادبیات و مثال‌های سازمانی؛ نباید آن را قانون علمی جهان‌شمول معرفی کرد.",
+      "defensibleConclusion": "برای صورت‌بندی ایدهٔ اینکه موفقیت می‌تواند باعث اعتمادبه‌نفس بیش از حد و کم‌بررسی‌شدن علت‌ها شود مناسب است؛ نه برای ادعای قطعی دربارهٔ همهٔ سازمان‌ها.",
+      "sourceUrl": "https://hbr.org/2011/04/why-leaders-dont-learn-from-success",
+      "relatedContentIds": [
+        "RSK-C-33"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “success breeds failure by impeding learning at both the individual and organizational levels”.\n- Locator: Summary/Abstract؛ Harvard Business Review، April 2011؛ همچنین PubMed PMID 21510520.\n- متن HBR: [https://hbr.org/2011/04/why-leaders-dont-learn-from-success](https://hbr.org/2011/04/why-leaders-dont-learn-from-success)\n- PubMed: [https://pubmed.ncbi.nlm.nih.gov/21510520/](https://pubmed.ncbi.nlm.nih.gov/21510520/)\n\n## خلاصهٔ قابل‌دفاع\n\nGino و Pisano سه مانع را مطرح می‌کنند: نسبت دادن موفقیت بیش از حد به توانایی خود، اعتمادبه‌نفس افراطی و نپرسیدن چرایی موفقیت. پیشنهاد می‌کنند موفقیت‌ها نیز مانند شکست‌ها بررسی شوند.\n\n## محدودیت\n\nمقالهٔ HBR مدیریتی است؛ برای ادعای پژوهشی قوی‌تر باید به مطالعات تجربی پشت هر سازوکار ارجاع داد.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d468199af68d145f9ae72dc",
+        "url": "https://app.notion.com/p/4385db9b2d468199af68d145f9ae72dc"
+      },
+      "createdAt": "2026-12-16T18:40:26.841Z"
+    },
+    {
+      "id": "RSK-R-29",
+      "title": "Edmondson — Psychological Safety and Learning Behavior in Work Teams (1999)",
+      "authors": "Amy C. Edmondson",
+      "publicationYear": 1999,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "امنیت روانی تیم، یعنی باور مشترک به ایمنی ریسک بین‌فردی، با رفتارهای یادگیری تیمی مانند درخواست بازخورد، به‌اشتراک‌گذاری اطلاعات، درخواست کمک و صحبت دربارهٔ خطا مرتبط است.",
+      "supportingEvidence": "مطالعهٔ میدانی چندروشی روی ۵۱ تیم تولیدی نشان داد امنیت روانی با رفتار یادگیری مرتبط است و رفتار یادگیری میانجی رابطهٔ امنیت روانی و عملکرد تیم بود.",
+      "counterEvidence": "مطالعه رابطه و میانجی‌گری را در یک شرکت تولیدی بررسی می‌کند؛ این نتیجه به‌تنهایی اثبات علیت در همهٔ تیم‌ها یا محیط‌های کاری نیست.",
+      "limitations": "نمونهٔ ۵۱ تیم در یک شرکت تولیدی؛ روش چندگانه اما زمینهٔ محدود. «امنیت روانی» به معنی نبود استاندارد یا پاسخگویی نیست.",
+      "defensibleConclusion": "منبع مستقیم برای ارتباط امنیت روانی با رفتار یادگیری تیمی در زمینهٔ مورد مطالعه.",
+      "sourceUrl": "https://doi.org/10.2307/2666999",
+      "relatedContentIds": [
+        "RSK-C-33",
+        "RSK-C-35"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “team psychological safety is associated with learning behavior”.\n- Locator: Abstract، صفحهٔ ۳۵۰؛ Administrative Science Quarterly 44(2), 350–383.\n- متن کامل: [https://web.mit.edu/curhan/www/docs/Articles/15341\\_Readings/Group\\_Performance/Edmondson%20Psychological%20safety.pdf](https://web.mit.edu/curhan/www/docs/Articles/15341_Readings/Group_Performance/Edmondson%20Psychological%20safety.pdf)\n- صفحهٔ ناشر: [https://journals.sagepub.com/doi/10.2307/2666999](https://journals.sagepub.com/doi/10.2307/2666999)\n\n## خلاصهٔ قابل‌دفاع\n\nدر مطالعهٔ ۵۱ تیم تولیدی، امنیت روانی با رفتارهای یادگیری تیمی مرتبط بود؛ رفتار یادگیری نیز رابطهٔ امنیت روانی و عملکرد تیم را میانجی‌گری کرد. نمونه‌های رفتار یادگیری شامل پرسیدن سؤال، درخواست بازخورد، صحبت دربارهٔ خطا و آزمایش است.\n\n## محدودیت\n\nزمینهٔ یک شرکت تولیدی؛ ارتباط آماری را به علیت عمومی یا تضمین عملکرد بهتر در همهٔ تیم‌ها تبدیل نکنیم.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681d9adfaddbdae717a6c",
+        "url": "https://app.notion.com/p/4385db9b2d4681d9adfaddbdae717a6c"
+      },
+      "createdAt": "2026-12-16T18:40:26.841Z"
+    },
+    {
+      "id": "RSK-R-30",
+      "title": "Keith & Frese — Effectiveness of Error Management Training: A Meta-Analysis (2008)",
+      "authors": "Nina Keith; Michael Frese",
+      "publicationYear": 2008,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "آموزش مدیریت خطا که اکتشاف فعال و تشویق به یادگیری از خطا را در بر می‌گیرد، در فراتحلیل ۲۴ مطالعه اثر مثبت میانگین داشت؛ اثر به نوع انتقال و ساختار تکلیف وابسته بود.",
+      "supportingEvidence": "فراتحلیل ۲۴ مطالعه با ۲٬۱۸۳ شرکت‌کننده اثر میانگین d=.44 گزارش کرد؛ اثر انتقال پس از آموزش d=.56 و انتقال انطباقی به تکالیف متفاوت d=.80 بود. اکتشاف فعال و تشویق به خطا عناصر مؤثر شناسایی شدند.",
+      "counterEvidence": "اثر در همهٔ مطالعات یکسان نبود؛ مقاله moderators و تفاوت‌های قابل توجه میان شرایط و نوع تکلیف را گزارش می‌کند.",
+      "limitations": "نتیجه مربوط به آموزش مهارت/وظایف در مطالعات آزمایشگاهی و کاربردی است؛ به معنی مفید بودن خطا در همهٔ محیط‌های کاری یا خطاهای پرخطر نیست.",
+      "defensibleConclusion": "شاهد قوی برای اثربخشی مشروط error-management training نسبت به رویکردهای error-avoidant در برخی نتایج آموزشی، به‌ویژه انتقال به تکالیف جدید.",
+      "sourceUrl": "https://doi.org/10.1037/0021-9010.93.1.59",
+      "relatedContentIds": [
+        "RSK-C-33"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “the mean effect of EMT across all 24 identified studies (N = 2,183) was positive and significant”.\n- Locator: Abstract، صفحات ۵۹–۶۰؛ Journal of Applied Psychology 93(1), 59–69.\n- متن کامل PDF: [https://citeseerx.ist.psu.edu/document?doi=c195b7122329166ff735d50d4157bc79a4fad3ff&repid=rep1&type=pdf](https://citeseerx.ist.psu.edu/document?doi=c195b7122329166ff735d50d4157bc79a4fad3ff&repid=rep1&type=pdf)\n- PubMed: [https://pubmed.ncbi.nlm.nih.gov/18211135/](https://pubmed.ncbi.nlm.nih.gov/18211135/)\n\n## خلاصهٔ قابل‌دفاع\n\nError Management Training با اکتشاف فعال و تشویق به یادگیری از خطاها تعریف می‌شود. فراتحلیل ۲۴ مطالعه اثر میانگین مثبت d=.44 گزارش کرد؛ انتقال به تکالیف جدید از عملکرد درون‌آموزش اثر بیشتری داشت.\n\n## محدودیت\n\nاثربخشی به نوع تکلیف و انتقال وابسته است؛ نتیجه را به خطاهای خطرناک/غیرقابل‌قبول در محیط واقعی تعمیم ندهیم.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681ddb402d15fd9810ee7",
+        "url": "https://app.notion.com/p/4385db9b2d4681ddb402d15fd9810ee7"
+      },
+      "createdAt": "2026-12-16T18:40:26.841Z"
+    },
+    {
+      "id": "RSK-R-26",
+      "title": "Bevan & Hood — What’s Measured Is What Matters: Targets and Gaming in the English Public Health Care System (2006)",
+      "authors": "Gwyn Bevan; Christopher Hood",
+      "publicationYear": 2006,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "حکمرانی مبتنی بر هدف در خدمات عمومی انگلستان با موفقیت‌های گزارش‌شده، مسائل سنجش و gaming همراه بوده و باید کیفیت شاخص‌ها و سازوکارهای ممیزی آن بررسی شود.",
+      "supportingEvidence": "چکیدهٔ ناشر می‌گوید مقاله با استفاده از شواهد خدمات سلامت عمومی انگلستان، موفقیت‌های گزارش‌شده، مشکلات سنجش و gaming را بررسی می‌کند و کفایت ترتیبات audit را می‌سنجد.",
+      "counterEvidence": "چکیده به‌تنهایی نشان نمی‌دهد همهٔ اهداف عملکردی موجب gaming می‌شوند یا بهبود واقعی را از بین می‌برند؛ مقاله خود از گزارش موفقیت‌ها و مسائل اندازه‌گیری به‌طور هم‌زمان صحبت می‌کند.",
+      "limitations": "مطالعهٔ موردی دربارهٔ نظام سلامت عمومی انگلستان در دههٔ ۲۰۰۰؛ ادعای مربوط به همهٔ سازمان‌ها/کشورها باید محدود شود. صفحهٔ ناشر چکیده را در دسترس می‌گذارد، متن کامل محدود است.",
+      "defensibleConclusion": "برای ادعای وجود هم‌زمان reported successes، measurement problems و gaming در NHS انگلستان مناسب است؛ نه برای ادعای قطعی اینکه تمام هدف‌گذاری‌ها به تحریف می‌انجامند.",
+      "sourceUrl": "https://doi.org/10.1111/j.1467-9299.2006.00600.x",
+      "relatedContentIds": [
+        "RSK-C-32"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “evidence from the English public health service on reported successes, problems of measurement, and gaming”.\n- Locator: Abstract، Public Administration 84(3), 517–538؛ Wiley Online Library.\n- صفحهٔ ناشر: [https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1467-9299.2006.00600.x](https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1467-9299.2006.00600.x)\n\n## خلاصهٔ قابل‌دفاع\n\nمقاله نظام هدف‌گذاری خدمات عمومی انگلستان را با تمرکز بر شواهد موفقیت‌های گزارش‌شده، مشکلات اندازه‌گیری و gaming بررسی می‌کند و دربارهٔ کفایت سازوکارهای audit بحث می‌کند.\n\n## محدودیت\n\nچکیدهٔ ناشر در دسترس است؛ متن کامل محدود است. عبارت «بهبود واقعی عملکرد» را از reported successes به‌تنهایی نتیجه نگیریم.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d46811db2f3cfab1296c4a0",
+        "url": "https://app.notion.com/p/4385db9b2d46811db2f3cfab1296c4a0"
+      },
+      "createdAt": "2026-12-16T18:40:10.597Z"
+    },
+    {
+      "id": "RSK-R-27",
+      "title": "Hood — Gaming in Targetworld: The Targets Approach to Managing British Public Services (2006)",
+      "authors": "Christopher Hood",
+      "publicationYear": 2006,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "در نظام هدف‌گذاری خدمات عمومی بریتانیا، سه نوع کلاسیک gaming قابل شناسایی بود؛ نظارت ضعیف بر داده‌های عملکرد و نبود راهبرد منسجم ضدبازی‌کاری از مشکلات رژیم هدف‌گذاری بود.",
+      "supportingEvidence": "چکیدهٔ ناشر می‌گوید با استفاده از اسناد و مصاحبه با مقام‌های ارشد Whitehall، سه نوع کلاسیک target gaming شناسایی شده و مدیران مرکزی منابع کافی برای بررسی داده‌ها نگذاشته و gains گزارش‌شده را پذیرفته‌اند.",
+      "counterEvidence": "مقاله دربارهٔ رژیم خدمات عمومی بریتانیا در دورهٔ خاص است؛ از آن نمی‌توان نتیجه گرفت همهٔ سازمان‌ها یا تمام شاخص‌ها الزاماً به gaming منجر می‌شوند.",
+      "limitations": "مقالهٔ کیفی متکی بر اسناد و مصاحبه با مقام‌های ارشد در بریتانیا، Public Administration Review 66(4), 515–521.",
+      "defensibleConclusion": "منبع مستقیم برای وجود انواع gaming در نظام هدف‌گذاری خدمات عمومی بریتانیا و ضعف کنترل داده‌ها.",
+      "sourceUrl": "https://doi.org/10.1111/j.1540-6210.2006.00612.x",
+      "relatedContentIds": [
+        "RSK-C-32"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “the three classic types of target gaming can be identified in this public management regime.”\n- Locator: Abstract، Public Administration Review 66(4), 515–521؛ Wiley Online Library.\n- صفحهٔ ناشر: [https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1540-6210.2006.00612.x](https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1540-6210.2006.00612.x)\n\n## خلاصهٔ قابل‌دفاع\n\nHood با اتکا به اسناد و مصاحبه با مقام‌های ارشد، سه نوع کلاسیک بازی‌کاری هدف را در نظام مدیریت خدمات عمومی بریتانیا شناسایی می‌کند؛ همچنین ضعف نظارت بر داده‌ها و نبود راهبرد منسجم ضدبازی‌کاری را گزارش می‌کند.\n\n## محدودیت\n\nنتیجه مربوط به نظام خدمات عمومی بریتانیا در دورهٔ مورد مطالعه است؛ تعمیم فراگیر نیازمند شاهد مستقل است.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681938468fdb23bb4aad4",
+        "url": "https://app.notion.com/p/4385db9b2d4681938468fdb23bb4aad4"
+      },
+      "createdAt": "2026-12-16T18:40:10.597Z"
+    },
+    {
+      "id": "RSK-R-28",
+      "title": "Muller — The Tyranny of Metrics (2018)",
+      "authors": "Jerry Z. Muller",
+      "publicationYear": 2018,
+      "sourceType": "کتاب تخصصی",
+      "evidenceStrength": "قوی",
+      "mainClaim": "جایگزین کردن سنجه‌های استانداردشده به‌جای قضاوت حرفه‌ای مبتنی بر تجربه می‌تواند توجه و تلاش را از هدف واقعی منحرف کند؛ مسئله خودِ اندازه‌گیری نیست، بلکه metric fixation و اندازه‌گیری افراطی/نامتناسب است.",
+      "supportingEvidence": "مقدمهٔ رسمی ناشر می‌گوید سنجه‌ها می‌توانند تلاش را از کارهای مهم منحرف کنند، دانش گمراه‌کننده تولید کنند و جایگزین قضاوت شخصی مبتنی بر تجربه شوند؛ کتاب همزمان تصریح می‌کند اندازه‌گیریِ درست می‌تواند مفید باشد.",
+      "counterEvidence": "Muller صریحاً با اندازه‌گیری به‌طور کلی مخالف نیست؛ می‌گوید metrics در کنار قضاوت و تجربه می‌توانند مفید باشند.",
+      "limitations": "کتاب تحلیلی با مثال‌های تاریخی و نهادی در حوزه‌های مختلف است؛ همهٔ نتایج آن برآورد کمّی اثر برای هر سازمان نیست.",
+      "defensibleConclusion": "منبع مناسب برای نقد metric fixation و جایگزینی قضاوت حرفه‌ای با معیارهای استاندارد؛ نه برای رد کلی KPI یا داده.",
+      "sourceUrl": "https://doi.org/10.2307/j.ctvc7743t",
+      "relatedContentIds": [
+        "RSK-C-32"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “trying to substitute standardized measures of performance for personal judgment based on experience.”\n- Locator: Introduction، صفحات ۳–۴ نسخهٔ رسمی PDF ناشر.\n- PDF ناشر: [https://assets.press.princeton.edu/chapters/i11218.pdf](https://assets.press.princeton.edu/chapters/i11218.pdf)\n- صفحهٔ کتاب: [https://press.princeton.edu/books/hardcover/9780691174952/the-tyranny-of-metrics](https://press.princeton.edu/books/hardcover/9780691174952/the-tyranny-of-metrics)\n\n## خلاصهٔ قابل‌دفاع\n\nMuller استدلال می‌کند مشکل measurement نیست، بلکه metric fixation و استفادهٔ افراطی/نامتناسب از سنجه‌هاست؛ معیارها می‌توانند تلاش را از هدف واقعی منحرف و قضاوت حرفه‌ای مبتنی بر تجربه را جایگزین کنند.\n\n## محدودیت و counterpoint\n\nمؤلف تصریح می‌کند سنجه و شفافیت در استفادهٔ درست مفیدند. از این کتاب ادعای «شاخص‌های کمی همیشه بد هستند» نسازیم.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681cc87abcf16b920760e",
+        "url": "https://app.notion.com/p/4385db9b2d4681cc87abcf16b920760e"
+      },
+      "createdAt": "2026-12-16T18:40:10.597Z"
+    },
+    {
+      "id": "RSK-R-24",
+      "title": "Argyris — Double Loop Learning in Organizations (1977)",
+      "authors": "Chris Argyris",
+      "publicationYear": 1977,
+      "sourceType": "سایر",
+      "evidenceStrength": "متوسط",
+      "mainClaim": "یادگیری تک‌حلقه‌ای خطا را در چارچوب سیاست‌ها و اهداف موجود اصلاح می‌کند؛ یادگیری دوحلقه‌ای خودِ سیاست‌ها، اهداف و فرض‌های زیربنایی را نیز مورد پرسش قرار می‌دهد.",
+      "supportingEvidence": "متن مقاله در بخش How Organizations Learn، خطوط ۳۷–۴۲، این تمایز را با مثال ترموستات و تصمیم درباره ادامه تولید محصول X توضیح می‌دهد.",
+      "counterEvidence": "مقاله یک چارچوب مفهومی/تحلیلی در HBR است؛ اثبات نمی‌کند که double-loop learning در همهٔ سازمان‌ها به‌سادگی قابل اجراست یا همیشه نتیجهٔ بهتری می‌دهد.",
+      "limitations": "مقالهٔ مفهومی/ترویجی در Harvard Business Review، نه آزمایش کنترل‌شده؛ باید تعریف دو نوع یادگیری دقیق و بدون ساده‌سازی حفظ شود.",
+      "defensibleConclusion": "منبع مستقیم برای تعریف double-loop learning و تمایز اصلاح اقدام با بازبینی سیاست/هدف؛ پنج گام اجرایی مطرح‌شده در اسلاید را به‌تنهایی پشتیبانی نمی‌کند.",
+      "sourceUrl": "https://hbr.org/1977/09/double-loop-learning-in-organizations",
+      "relatedContentIds": [
+        "RSK-C-35"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “questioning the underlying policies and goals”.\n- Locator: Argyris (1977), “How Organizations Learn”، صفحهٔ ۱۱۵؛ Harvard Business Review، September–October 1977.\n- PDF متن کامل: [https://www.avannistelrooij.nl/en/wp-content/uploads/2024/05/Argyris-1977-Double-Loop-Learning-in-Organisations-HBR.pdf](https://www.avannistelrooij.nl/en/wp-content/uploads/2024/05/Argyris-1977-Double-Loop-Learning-in-Organisations-HBR.pdf)\n- صفحهٔ ناشر: [https://hbr.org/1977/09/double-loop-learning-in-organizations](https://hbr.org/1977/09/double-loop-learning-in-organizations)\n\n## خلاصهٔ قابل‌دفاع\n\nArgyris یادگیری تک‌حلقه‌ای را اصلاح خطا برای ادامهٔ سیاست‌ها و اهداف فعلی می‌داند؛ یادگیری دوحلقه‌ای زمانی رخ می‌دهد که سازمان خودِ سیاست‌ها و اهداف زیربنایی را زیر سؤال ببرد.\n\n## محدودیت\n\nاین مقاله تعریف مفهومی را پشتیبانی می‌کند؛ نه یک دستورالعمل پنج‌مرحله‌ای عمومی و نه ادعای اثربخشی همیشگی.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d46810bb0aef9cffc7ec3d0",
+        "url": "https://app.notion.com/p/4385db9b2d46810bb0aef9cffc7ec3d0"
+      },
+      "createdAt": "2026-12-16T18:39:20.062Z"
+    },
+    {
+      "id": "RSK-R-23",
+      "title": "Levitt & March — Organizational Learning (1988)",
+      "authors": "Barbara Levitt; James G. March",
+      "publicationYear": 1988,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "یادگیری سازمانی از تجربه به شکل روتین‌ها و حافظهٔ جمعی ثبت می‌شود؛ این روتین‌ها می‌توانند یادگیری را حفظ کنند، اما competency traps و تداوم رویه‌های نامناسب ممکن است سازمان را در الگوهای ناکارآمد قفل کنند.",
+      "supportingEvidence": "متن کامل مقاله در بخش Competency Traps توضیح می‌دهد موفقیت با رویهٔ ضعیف می‌تواند تجربهٔ بیشتری با همان رویه تولید کند و یادگیری از جایگزین بهتر را عقب بیندازد؛ همچنین روتین‌ها و چارچوب‌های تفسیری می‌توانند در برابر شواهد مخالف پایدار بمانند.",
+      "counterEvidence": "روتین‌ها صرفاً مانع نیستند؛ آن‌ها حافظه و انتقال تجربه را ممکن می‌کنند و می‌توانند هماهنگی و کارایی را افزایش دهند. مقاله محدودیت‌ها و امکان‌های یادگیری سازمانی را با هم بررسی می‌کند.",
+      "limitations": "مقاله مروری نظری بر ادبیات سازمانی است؛ اثر روتین‌ها وابسته به نوع رویه، بازخورد، محیط و نحوهٔ جست‌وجو است.",
+      "defensibleConclusion": "منبع اصلی برای مفهوم competency trap و وابستگی یادگیری به تجربه/روتین؛ از آن ادعای مطلق «روتین همیشه یادگیری را محدود می‌کند» نسازیم.",
+      "sourceUrl": "https://doi.org/10.1146/annurev.so.14.080188.001535",
+      "relatedContentIds": [
+        "RSK-C-35"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “a competency trap can occur when favorable performance with an inferior procedure leads an organization to accumulate more experience with it”.\n- Locator: Levitt & March (1988), “Competency Traps”، صفحهٔ ۵۲۰ نسخهٔ مقاله؛ PDF متن کامل در MIT.\n- شاهد مکمل: صفحهٔ ۵۲۷ می‌گوید بازیابی خودکار روتین‌ها می‌تواند آزمایش اتفاقی را کاهش دهد و یادگیری را دشوارتر کند.\n- متن کامل: [https://web.mit.edu/curhan/www/docs/Articles/15341\\_Readings/Organizational\\_Learning\\_and\\_Change/Levitt\\_March\\_Org\\_Learning.pdf](https://web.mit.edu/curhan/www/docs/Articles/15341_Readings/Organizational_Learning_and_Change/Levitt_March_Org_Learning.pdf)\n\n## خلاصهٔ قابل‌دفاع\n\nسازمان‌ها از تجربه می‌آموزند و آن را در روتین‌ها ذخیره می‌کنند؛ اما competency trap رخ می‌دهد وقتی عملکرد مطلوب یک رویهٔ ضعیف باعث تجربه و تکرار بیشتر همان رویه شود و فرصت یادگیری از جایگزین بهتر محدود بماند.\n\n## محدودیت و counterpoint\n\nروتین‌ها هم حافظه و هماهنگی می‌سازند و هم در برخی شرایط اینرسی ایجاد می‌کنند. مقاله آن‌ها را ذاتاً بد نمی‌داند؛ اثر به کیفیت بازخورد، جست‌وجو و شرایط محیط بستگی دارد.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d46814f8bead534659af525",
+        "url": "https://app.notion.com/p/4385db9b2d46814f8bead534659af525"
+      },
+      "createdAt": "2026-12-16T18:39:20.062Z"
+    },
+    {
+      "id": "RSK-R-25",
+      "title": "Espedal — Do Organizational Routines Change as Experience Changes? (2006)",
+      "authors": "Bjarne Espedal",
+      "publicationYear": 2006,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "روتین‌های سازمانی بسته به کیفیت تعامل و نحوهٔ یادگیری می‌توانند هم منبع اکتشاف و سازگاری باشند و هم منبع بهره‌برداری، اینرسی و بی‌دقتی.",
+      "supportingEvidence": "چکیدهٔ مقاله می‌گوید تعامل heedful می‌تواند روتین‌ها را به منبع exploration/adaptiveness تبدیل کند، در حالی که تعامل heedless آن‌ها را به منبع exploitation/inertia/carelessness بدل می‌کند.",
+      "counterEvidence": "مقاله اثر یکسانی برای همهٔ روتین‌ها یا سازمان‌ها ادعا نمی‌کند؛ تغییر روتین‌ها به تعامل بازیگران و زمینهٔ سازمانی وابسته است.",
+      "limitations": "مطالعهٔ طولی/کیفی دربارهٔ تعامل چند بازیگر در یک زمینهٔ سازمانی؛ نباید آن را اندازه‌اثر عمومی یا قانون فراگیر دانست.",
+      "defensibleConclusion": "منبع counter-evidence مهم برای جلوگیری از روایت یک‌طرفهٔ «روتین = مانع»؛ روتین می‌تواند سازگارشونده نیز باشد.",
+      "sourceUrl": "https://doi.org/10.1177/0021886306291601",
+      "relatedContentIds": [
+        "RSK-C-35"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt 1: “routines become a source of exploration and adaptiveness”.\n- Excerpt 2: “routines become a source of exploitation, inertia, and carelessness”.\n- Locator: Abstract، The Journal of Applied Behavioral Science 42(4), 468–490؛ صفحهٔ ناشر SAGE.\n- صفحهٔ ناشر: [https://journals.sagepub.com/doi/10.1177/0021886306291601](https://journals.sagepub.com/doi/10.1177/0021886306291601)\n\n## خلاصهٔ قابل‌دفاع\n\nمقاله نشان می‌دهد رابطهٔ تجربه و روتین یک‌سویه نیست: در تعامل heedful روتین می‌تواند به اکتشاف و سازگاری کمک کند؛ در تعامل heedless ممکن است بهره‌برداری و اینرسی را تقویت کند.\n\n## محدودیت\n\nچکیدهٔ ناشر در دسترس است؛ متن کامل محدود است. نتیجه باید به سازوکارهای تعامل و زمینه محدود بماند.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d46815cac6de80e3da93e20",
+        "url": "https://app.notion.com/p/4385db9b2d46815cac6de80e3da93e20"
+      },
+      "createdAt": "2026-12-16T18:39:20.062Z"
+    },
+    {
+      "id": "RSK-R-22",
+      "title": "Henderson & Clark — Architectural Innovation: The Reconfiguration of Existing Product Technologies and the Failure of Established Firms (1990)",
+      "authors": "Rebecca M. Henderson; Kim B. Clark",
+      "publicationYear": 1990,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "نوآوری معماری، پیوند میان اجزای موجود محصول را تغییر می‌دهد بی‌آنکه لزوماً خود اجزا یا مفاهیم فنی پایه عوض شوند؛ دانش معماری تثبیت‌شدهٔ شرکت‌های جاافتاده ممکن است در این وضعیت کم‌فایده یا مانع‌ساز شود.",
+      "supportingEvidence": "چکیده و چارچوب مفهومی مقاله تصریح می‌کنند که architectural innovations usefulness of architectural knowledge of established firms را از بین می‌برند و این دانش در ساختار و رویه‌های پردازش اطلاعات سازمان جا گرفته است. مطالعهٔ تجربی بر صنعت تجهیزات photolithographic alignment نیمه‌رساناها انجام شده است.",
+      "counterEvidence": "مقاله نشان نمی‌دهد هر تغییر بازار یا هر تغییر معماری الزاماً شرکت تثبیت‌شده را شکست می‌دهد؛ اثر به نوع تغییر، معماری محصول و توانایی بازآرایی دانش بستگی دارد.",
+      "limitations": "مطالعهٔ تجربی در یک صنعت مشخص و بر توسعهٔ محصول متمرکز است؛ ادعای صفحهٔ RSK-C-34 نباید به هر تغییر بازار یا همهٔ شرکت‌های موفق تعمیم یابد.",
+      "defensibleConclusion": "منبع مستقیم برای تعریف architectural innovation و توضیح اینکه دانش معماری تثبیت‌شده می‌تواند هنگام تغییر پیوند اجزا مانع سازگاری شود.",
+      "sourceUrl": "https://www.jstor.org/stable/2393549",
+      "relatedContentIds": [
+        "RSK-C-34"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “architectural innovations destroy the usefulness of the architectural knowledge of established firms”.\n- Locator: Abstract، صفحهٔ ۹؛ و Conceptual Framework، صفحات ۱۰–۱۳.\n- متن کامل قابل‌خواندن: [https://josephmahoney.web.illinois.edu/BA549\\_Fall%202018/Session%206/6\\_Henderson\\_Clark%20%281990%29.pdf](https://josephmahoney.web.illinois.edu/BA549_Fall%202018/Session%206/6_Henderson_Clark%20%281990%29.pdf)\n- نسخهٔ جایگزین PDF: [https://www.edegan.com/pdfs/Henderson%20Clark%20%281990%29%20-%20Architectural%20Innovation.pdf](https://www.edegan.com/pdfs/Henderson%20Clark%20%281990%29%20-%20Architectural%20Innovation.pdf)\n\n## خلاصهٔ قابل‌دفاع\n\nمقاله نوآوری معماری را تغییری در نحوهٔ پیوند اجزای موجود محصول تعریف می‌کند، در حالی که اجزا و مفاهیم فنی پایه می‌توانند ثابت بمانند. این تغییر می‌تواند دانش معماری شرکت‌های جاافتاده را کم‌فایده یا مانع‌ساز کند؛ تشخیص و اصلاح آن دشوار است.\n\n## محدودیت\n\nمطالعه بر صنعت تجهیزات photolithographic alignment نیمه‌رساناها و نمونه‌های مشخصی چون Xerox/RCA تکیه دارد. از آن نمی‌توان نتیجه گرفت هر تغییر بازار یا هر شرکت موفقی به همین شکل شکست می‌خورد.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d468106aa52c907904094c6",
+        "url": "https://app.notion.com/p/4385db9b2d468106aa52c907904094c6"
+      },
+      "createdAt": "2026-12-16T18:38:32.300Z"
+    },
+    {
+      "id": "RSK-R-20",
+      "title": "Campbell — Assessing the Impact of Planned Social Change (1976; reprinted 2011)",
+      "authors": "Donald T. Campbell",
+      "publicationYear": 1976,
+      "sourceType": "سایر",
+      "evidenceStrength": "قوی",
+      "mainClaim": "هرچه یک شاخص اجتماعی کمی بیشتر برای تصمیم‌گیری اجتماعی به کار رود، فشارهای فساد و دستکاری آن بیشتر می‌شود و احتمال تحریف فرایندهایی که قرار است پایش کند افزایش می‌یابد.",
+      "supportingEvidence": "متن کامل Campbell در بخش Corrupting Effect of Quantitative Indicators این گزاره را صریحاً به‌عنوان یکی از قوانین بدبینانهٔ خود بیان می‌کند و مثال‌هایی از فشار بر آمار و فرایندهای عمومی می‌آورد.",
+      "counterEvidence": "خود نویسنده تصریح می‌کند که مثال‌های ارائه‌شده عمدتاً anecdotal هستند و قانون را در متن مربوط به زمینهٔ ایالات متحده صورت‌بندی می‌کند.",
+      "limitations": "مقاله در اصل ۱۹۷۶ نوشته شده و در Journal of MultiDisciplinary Evaluation در ۲۰۱۱ بازنشر شده است؛ گزاره قانون تجربی جهان‌شمول با اندازه‌اثر مشخص نیست.",
+      "defensibleConclusion": "منبع مستقیم و اولیه برای مفهوم قانون کمپبل؛ باید در پست به‌عنوان هشدار نظری درباره شاخص‌های اجتماعی و تصمیم‌گیری استفاده شود، نه قانون قطعی برای هر KPI سازمانی.",
+      "sourceUrl": "https://jmde.journals.publicknowledgeproject.org/index.php/jmde_1/article/download/297/292/988",
+      "relatedContentIds": [
+        "RSK-C-32"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “The more any quantitative social indicator is used for social decision-making, the more subject it will be to corruption pressures”.\n- Locator: بخش “Corrupting Effect of Quantitative Indicators”، صفحهٔ ۳۴ نسخهٔ PDF بازنشر ۲۰۱۱ (متن اصلی ۱۹۷۶).\n- منبع کامل: [https://jmde.journals.publicknowledgeproject.org/index.php/jmde\\_1/article/download/297/292/988](https://jmde.journals.publicknowledgeproject.org/index.php/jmde_1/article/download/297/292/988)\n\n## خلاصهٔ قابل‌دفاع\n\nCampbell استدلال می‌کند استفادهٔ تصمیم‌ساز از شاخص‌های کمی می‌تواند فشار برای دستکاری شاخص و تحریف فرایندهای تحت سنجش را افزایش دهد. متن مثال‌هایی از آمار رأی‌گیری/سرشماری و شاخص‌های عملکرد پلیس را بررسی می‌کند.\n\n## محدودیت\n\nنویسنده خود شواهد مثال‌ها را عمدتاً anecdotal می‌خواند و صورت‌بندی را به زمینهٔ اجتماعی/سیاسی آمریکا محدود می‌کند؛ از آن قانون قطعی برای هر شاخص یا سازمان نسازیم.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d46813a9460ede36c5855c5",
+        "url": "https://app.notion.com/p/4385db9b2d46813a9460ede36c5855c5"
+      },
+      "createdAt": "2026-12-16T18:37:48.273Z"
+    },
+    {
+      "id": "RSK-R-21",
+      "title": "Strathern — ‘Improving ratings’: audit in the British University system (1997)",
+      "authors": "Marilyn Strathern",
+      "publicationYear": 1997,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "نظام‌های ارزیابی و حسابرسی عملکرد در دانشگاه‌های بریتانیا می‌توانند به‌جای صرفاً پایش عملکرد، به سازوکارهایی تبدیل شوند که خودِ معیارها و رفتارهای مرتبط با سنجش را تغییر می‌دهند.",
+      "supportingEvidence": "متن کامل مقاله در نسخهٔ PDF نشان می‌دهد سنجش پیشرفت می‌تواند به بهبود خودِ معیارها منجر شود و معیارِ تبدیل‌شده به هدف، توان تمایزگذاری خود را از دست بدهد؛ چکیده می‌گوید audit می‌تواند زندگی نهادی را که می‌سنجد به خطر اندازد.",
+      "counterEvidence": "مقاله تحلیل انسان‌شناختی و تاریخی نظام دانشگاهی بریتانیاست؛ اثبات تجربی کمّی برای تمام دانشگاه‌ها یا سازمان‌ها ارائه نمی‌کند.",
+      "limitations": "مطالعهٔ موردی/تحلیل نظری دربارهٔ audit culture در آموزش عالی بریتانیا؛ از آن نمی‌توان نتیجه گرفت همهٔ سازمان‌ها در هر شرایطی شاخص‌ها را دستکاری می‌کنند.",
+      "defensibleConclusion": "برای claim محدود دربارهٔ اثر بازگشتی و شکل‌دهندهٔ نظام audit در دانشگاه‌های بریتانیا مناسب است؛ صورت‌بندی گسترده‌تر دربارهٔ همهٔ دانشگاه‌ها یا هر KPI نیازمند قید است.",
+      "sourceUrl": "https://www.cambridge.org/core/journals/european-review/article/abs/improving-ratings-audit-in-the-british-university-system/FC2EE640C0C44E3DB87C29FB666E9AAB",
+      "relatedContentIds": [
+        "RSK-C-32"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt 1: “measuring the improvement leads to improving the measures.”\n- Excerpt 2: “When a measure becomes a target, it ceases to be a good measure.”\n- Locator: Strathern (1997), European Review 5(3), 305–321؛ متن کامل PDF، صفحهٔ ۳۰۷، خطوط ۳۹–۵۰.\n- PDF متن کامل: [https://gwern.net/doc/statistics/decision/1997-strathern.pdf](https://gwern.net/doc/statistics/decision/1997-strathern.pdf)\n- صفحهٔ ناشر: [https://www.cambridge.org/core/journals/european-review/article/abs/improving-ratings-audit-in-the-british-university-system/FC2EE640C0C44E3DB87C29FB666E9AAB](https://www.cambridge.org/core/journals/european-review/article/abs/improving-ratings-audit-in-the-british-university-system/FC2EE640C0C44E3DB87C29FB666E9AAB)\n\n## خلاصهٔ قابل‌دفاع\n\nStrathern تحلیل می‌کند که audit و ارزیابی در دانشگاه‌های بریتانیا صرفاً ابزار خنثی پایش نیستند؛ خودِ سنجش می‌تواند رفتار و تعریف «بهبود» را تغییر دهد. مقاله از مثال‌های تاریخی و نهادی استفاده می‌کند.\n\n## محدودیت\n\nمقاله تحلیل انسان‌شناختی/تاریخی است، نه آزمایش علّی. دامنهٔ ادعا را به audit culture و نظام دانشگاهی مورد بحث محدود نگه دار.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d46815fbdc4eea72f64863f",
+        "url": "https://app.notion.com/p/4385db9b2d46815fbdc4eea72f64863f"
+      },
+      "createdAt": "2026-12-16T18:37:48.273Z"
+    },
+    {
+      "id": "RSK-R-18",
+      "title": "Talluri et al. — Confirmation Bias through Selective Overweighting of Choice-Consistent Evidence (2018)",
+      "authors": "Bharath Chandra Talluri; Anne E. Urai; Konstantinos Tsetsos; Marius Usher; Tobias H. Donner",
+      "publicationYear": 2018,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "در تکالیف ادراکی و عددی آزمایشگاهی، انتخاب اولیه وزن‌دهی به شواهد بعدی همسو با انتخاب را افزایش داد.",
+      "supportingEvidence": "چکیدهٔ مقاله گزارش می‌کند حساسیت به محرک دوم زمانی افزایش یافت که با انتخاب اولیه سازگار بود؛ مدل gain modulation وابسته به انتخاب این الگو را بهتر از چند سازوکار رقیب توضیح داد.",
+      "counterEvidence": "این مطالعه سازوکار پردازش شواهد در تکالیف ادراکی/عددی را می‌سنجد؛ به‌تنهایی نشان نمی‌دهد افراد در زندگی روزمره آگاهانه اطلاعات مخالف را حذف می‌کنند.",
+      "limitations": "آزمایش‌های روان‌فیزیکی با محرک‌های حرکت نقطه‌ای و میانگین‌گیری عددی؛ تفسیر باید محدود به وزن‌دهی پردازشی شواهد بعد از انتخاب باشد.",
+      "defensibleConclusion": "شاهد تجربی برای تغییر وزن پردازش شواهد همسو با انتخاب اولیه، نه اثبات حذف آگاهانهٔ اطلاعات مخالف.",
+      "sourceUrl": "https://doi.org/10.1016/j.cub.2018.07.052",
+      "relatedContentIds": [
+        "RSK-C-15"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “Evidence consistent with an observer’s initial choice is processed more efficiently.”\n- Locator: Highlights و Summary؛ Current Biology 28(19), 3128–3135.e8.\n- کاربرد: claim مرکزی RSK-C-15.\n\n## خلاصه\n\nدر تکالیف آزمایشگاهی، شواهد بعدیِ همسو با انتخاب اولیه وزن پردازشی بیشتری می‌گیرند؛ نویسندگان این را choice-dependent gain modulation توصیف می‌کنند.\n\n## محدودیت\n\nنتایج مربوط به تکالیف ادراکی/عددی آزمایشگاهی است و نباید مستقیماً به همهٔ تصمیم‌های پیچیدهٔ اجتماعی یا اقتصادی تعمیم داده شود.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d46810891a0eb4245d66111",
+        "url": "https://app.notion.com/p/4385db9b2d46810891a0eb4245d66111"
+      },
+      "createdAt": "2026-12-16T18:35:37.964Z"
+    },
+    {
+      "id": "RSK-R-16",
+      "title": "Jonas et al. — Confirmation Bias in Sequential Information Search After Preliminary Decisions (2001)",
+      "authors": "Eva Jonas; Stefan Schulz-Hardt; Dieter Frey; Norman Thelen",
+      "publicationYear": 2001,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "پس از تصمیم مقدماتی، افراد در تکالیف آزمایشگاهی اطلاعات پشتیبان انتخاب خود را بیش از اطلاعات متعارض ترجیح دادند؛ این گرایش در ارائهٔ ترتیبی اطلاعات قوی‌تر بود.",
+      "supportingEvidence": "چکیدهٔ PubMed گزارش می‌کند آزمایش‌ها نشان دادند پس از تصمیم، ترجیح اطلاعات پشتیبان نسبت به اطلاعات متعارض وجود دارد و ارائهٔ ترتیبی آن را تقویت می‌کند؛ اثر به تعهد بیشتر نسبت به تصمیم نسبت داده شده است.",
+      "counterEvidence": "نتایج دربارهٔ تکالیف انتخاب اطلاعات در محیط آزمایشگاهی است و لزوماً رفتار همهٔ افراد در تصمیم‌های واقعی یا همهٔ حوزه‌ها را پیش‌بینی نمی‌کند.",
+      "limitations": "چهار آزمایش دربارهٔ انتخاب اطلاعات پس از تصمیم مقدماتی؛ مقاله تمایز می‌گذارد میان انتخاب هم‌زمان و ترتیبی اطلاعات. نباید آن را معادل نادیده‌گرفتن همیشگی شواهد مخالف دانست.",
+      "defensibleConclusion": "پشتوانهٔ تجربی مستقیم برای ترجیح اطلاعات همسو پس از تصمیم در شرایط آزمایشگاهی.",
+      "sourceUrl": "https://doi.org/10.1037/0022-3514.80.4.557",
+      "relatedContentIds": [
+        "RSK-C-15"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “people prefer supporting over conflicting information.”\n- Locator: Abstract، PubMed PMID 11316221؛ Journal of Personality and Social Psychology, 80(4), 557–571.\n- کاربرد: claim مرکزی RSK-C-15.\n\n## خلاصه\n\nچهار آزمایش نشان می‌دهند پس از تصمیم مقدماتی، افراد اطلاعات پشتیبان را بیشتر از اطلاعات متعارض ترجیح می‌دهند؛ ارائهٔ ترتیبی اطلاعات می‌تواند این گرایش را تشدید کند.\n\n## محدودیت\n\nشرایط آزمایشگاهی و تکالیف انتخاب اطلاعات؛ تعمیم به همهٔ تصمیم‌های واقعی نیازمند احتیاط.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d468145bd6fdadc236547d9",
+        "url": "https://app.notion.com/p/4385db9b2d468145bd6fdadc236547d9"
+      },
+      "createdAt": "2026-12-16T18:35:37.964Z"
+    },
+    {
+      "id": "RSK-R-17",
+      "title": "D’Alessio & Allen — Selective Exposure and Dissonance after Decisions (2002)",
+      "authors": "Dave D’Alessio; Mike Allen",
+      "publicationYear": 2002,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "فراتحلیل ۱۶ مطالعه با ۱٬۹۲۲ شرکت‌کننده، ارتباطی مثبت اما نه بزرگ میان ناهماهنگی شناختی و مواجههٔ انتخابی با اطلاعات همسو گزارش کرد.",
+      "supportingEvidence": "چکیدهٔ مقاله در PubMed و صفحهٔ ناشر گزارش می‌کند r=.22 و p\\<.001 برای ارتباط ناهماهنگی شناختی با مواجههٔ انتخابی.",
+      "counterEvidence": "اندازهٔ ارتباط r=.22 کوچک تا متوسط است؛ این نتیجه به معنی حذف قطعی اطلاعات مخالف یا رفتار یکسان همهٔ افراد نیست.",
+      "limitations": "فراتحلیل ۱۶ مطالعهٔ منتشرشده بین ۱۹۵۶ تا ۱۹۹۶؛ اندازه اثر و زمینهٔ مطالعات باید هنگام بیان ادعا حفظ شود.",
+      "defensibleConclusion": "شاهد تجمیعی برای رابطهٔ ناهماهنگی شناختی و مواجههٔ انتخابی؛ نباید به‌صورت علیت قطعی یا اثر بسیار بزرگ بازنویسی شود.",
+      "sourceUrl": "https://doi.org/10.2466/pr0.2002.91.2.527",
+      "relatedContentIds": [
+        "RSK-C-15"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “dissonance is associated with selective exposure (r = .22, p \\< .001).”\n- Locator: Abstract؛ Psychological Reports, 91(2), 527–532؛ PubMed PMID 12416847.\n- کاربرد: claim مرکزی RSK-C-15.\n\n## خلاصه\n\nفراتحلیل ۱۶ مطالعه با مجموع ۱٬۹۲۲ شرکت‌کننده رابطه‌ای مثبت و معنادار میان ناهماهنگی شناختی و مواجههٔ انتخابی گزارش می‌کند.\n\n## محدودیت\n\nاندازهٔ رابطه r=.22 است؛ از آن ادعای اثر بسیار بزرگ یا اجتناب همگانی از اطلاعات مخالف استخراج نشود.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681648e57d31296d97630",
+        "url": "https://app.notion.com/p/4385db9b2d4681648e57d31296d97630"
+      },
+      "createdAt": "2026-12-16T18:35:37.964Z"
+    },
+    {
+      "id": "RSK-R-19",
+      "title": "Bronfman et al. — Decisions Reduce Sensitivity to Subsequent Information (2015)",
+      "authors": "Zohar Z. Bronfman; Noam Brezis; Rani Moran; Konstantinos Tsetsos; Tobias H. Donner; Marius Usher",
+      "publicationYear": 2015,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "در تکلیف ادراکی آزمایشگاهی، تصمیم مقدماتی حساسیت به اطلاعات متناقض بعدی را کاهش داد و احتمال تغییر تصمیم را کمتر کرد.",
+      "supportingEvidence": "در آزمایش دوم، وزن شواهد پس از تصمیم نسبت به وضعیت کنترل بدون تصمیم کاهش یافت؛ شرکت‌کنندگان کمتر بر اساس اطلاعات ناسازگار بعدی نظرشان را تغییر دادند.",
+      "counterEvidence": "این یافته در یک پارادایم ادراکی با محرک‌های روشنایی و نمونه‌های کوچک آزمایشگاهی به‌دست آمده؛ نباید به همهٔ انواع تصمیم‌گیری تعمیم یابد.",
+      "limitations": "مطالعهٔ تجربی روان‌فیزیکی؛ آزمایش دوم N=10 و آزمایش کنترل سوم N=10 بود. اثر در چارچوب تکلیف و مدل‌های مشخص بررسی شده است.",
+      "defensibleConclusion": "شاهدی محدود و آزمایشگاهی برای کاهش وزن اطلاعات جدید پس از تصمیم اولیه.",
+      "sourceUrl": "https://doi.org/10.1098/rspb.2015.0228",
+      "relatedContentIds": [
+        "RSK-C-15"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “preliminary decisions affect the processing of subsequent evidence.”\n- Locator: Results، Experiment 2؛ Proceedings of the Royal Society B 282:20150228؛ PMCID PMC4590468.\n- کاربرد: claim مرکزی RSK-C-15.\n\n## خلاصه\n\nپس از تصمیم مقدماتی، وزن شواهد بعدی در مقایسه با شرایط بدون تصمیم کاهش یافت و اطلاعات متناقض کمتر باعث تغییر انتخاب شد.\n\n## محدودیت\n\nپارادایم ادراکی آزمایشگاهی با نمونه‌های کوچک؛ از آن ادعای رفتار همگانی در همهٔ تصمیم‌های واقعی نسازیم.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681f486bed0e1dd295499",
+        "url": "https://app.notion.com/p/4385db9b2d4681f486bed0e1dd295499"
+      },
+      "createdAt": "2026-12-16T18:35:37.964Z"
+    },
+    {
+      "id": "RSK-R-10",
+      "title": "AHRQ — System-Focused Event Investigation and Analysis Guide",
+      "authors": "Agency for Healthcare Research and Quality (AHRQ)",
+      "publicationYear": 2024,
+      "sourceType": "منبع آموزشی",
+      "evidenceStrength": "قوی",
+      "mainClaim": "در بررسی رخدادهای پیچیده، باید عوامل مشارکت‌کننده و زمینهٔ سیستم را بررسی کرد؛ تکنیک پنج چرا ابزار کمکی است و تعداد پرسش‌ها الزاماً پنج نیست.",
+      "supportingEvidence": "در متن راهنما، خطوط ۲۲–۳۰ رویکرد سیستمی و عوامل مشارکت‌کنندهٔ متعدد را شرح می‌دهد؛ خطوط مربوط به Five Whys تصریح می‌کند ممکن است پرسش‌ها کمتر یا بیشتر از پنج باشند و پاسخ اولیه نباید پذیرفته شود.",
+      "counterEvidence": "راهنما برای بررسی رخدادهای ایمنی بیمار و بیمارستان نوشته شده است؛ تعمیم مستقیم آن به همهٔ مسائل شخصی، اقتصادی یا سازمانی نیازمند احتیاط است.",
+      "limitations": "راهنمای عملی رسمی در حوزهٔ ایمنی بیمار است؛ منبع تجربی مستقل برای اثبات اینکه هر مسئله‌ای چندعلتی است نیست.",
+      "defensibleConclusion": "برای claimهای مربوط به نگاه سیستمی، عوامل متعدد و غیرالزامی بودن عدد پنج، منبع مستقیم و متناسب است.",
+      "sourceUrl": "https://www.ahrq.gov/patient-safety/settings/hospital/candor/modules/guide4.html",
+      "relatedContentIds": [
+        "RSK-C-2"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt کوتاه: “there may be multiple root causes”؛ و “fewer or greater than five times”.\n- Locator: بخش A Systems Approach و بخش Five Whys در صفحهٔ رسمی AHRQ.\n- کاربرد: C2-03 و C2-04؛ همچنین زمینهٔ C2-01.\n\n## خلاصهٔ قابل‌دفاع\n\nراهنما تأکید می‌کند بررسی باید از عملکرد فرد فراتر رود و عوامل فرایندی/سیستمی را ببیند؛ عوامل مشارکت‌کننده می‌توانند متعدد باشند. در Five Whys تعداد پرسش‌ها ثابت نیست و پاسخ‌های اولیه باید پیگیری شوند.\n\n## محدودیت\n\nحوزهٔ منبع ایمنی بیمار است؛ تعمیم به تمام مسائل عمومی باید با احتیاط انجام شود.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d46812890bdffbbf1fd4c72",
+        "url": "https://app.notion.com/p/4385db9b2d46812890bdffbbf1fd4c72"
+      },
+      "createdAt": "2026-12-16T18:35:06.656Z"
+    },
+    {
+      "id": "RSK-R-11",
+      "title": "IHI — 5 Whys: Finding the Root Cause",
+      "authors": "Institute for Healthcare Improvement (IHI)",
+      "publicationYear": 2024,
+      "sourceType": "منبع آموزشی",
+      "evidenceStrength": "متوسط",
+      "mainClaim": "روش پنج چرا برای کندن از اولین توضیح و تشخیص اینکه علت ظاهری ممکن است خود یک نشانه باشد به کار می‌رود؛ ممکن است چند علت ریشه‌ای وجود داشته باشد.",
+      "supportingEvidence": "صفحهٔ رسمی IHI می‌گوید تمرکز زودهنگام بر راه‌حل می‌تواند پیش از فهم مسئله رخ دهد؛ آنچه علت تصور می‌شود گاهی نشانه‌ای دیگر است؛ همچنین چند علت ریشه‌ای ممکن است وجود داشته باشد.",
+      "counterEvidence": "صفحهٔ ابزار آموزشی، شواهد تجربی دربارهٔ دقت یا برتری روش پنج چرا در همهٔ موقعیت‌ها ارائه نمی‌کند.",
+      "limitations": "ابزار آموزشی است و نباید آن را الگوریتم قطعی کشف علت دانست.",
+      "defensibleConclusion": "برای توضیح ماهیت اکتشافی 5 Whys و امکان چند علت، مناسب است؛ ادعای اثربخشی عمومی از آن استخراج نشود.",
+      "sourceUrl": "https://www.ihi.org/library/tools/5-whys-finding-root-cause",
+      "relatedContentIds": [
+        "RSK-C-2"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “What we think is the cause, however, is sometimes just another symptom.”\n- Locator: پاراگراف توضیحی صفحهٔ ابزار IHI، پس از Highlights.\n- کاربرد: C2-01 و C2-04.\n\n## خلاصهٔ قابل‌دفاع\n\nIHI هشدار می‌دهد که تمرکز زودهنگام بر راه‌حل ممکن است پیش از فهم مسئله رخ دهد؛ علت فرض‌شده ممکن است خود نشانه باشد. صفحه همچنین می‌گوید ممکن است چند علت ریشه‌ای وجود داشته باشد.\n\n## محدودیت\n\nابزار آموزشی است و به‌تنهایی دقت یا اثربخشی همگانی روش را اثبات نمی‌کند.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d46812eb0a7d416877197c2",
+        "url": "https://app.notion.com/p/4385db9b2d46812eb0a7d416877197c2"
+      },
+      "createdAt": "2026-12-16T18:35:06.656Z"
+    },
+    {
+      "id": "RSK-R-15",
+      "title": "Ananth, Baer & Deichmann — Developing Problem Representations in Organizations (2024)",
+      "authors": "Poornika Ananth; Markus Baer; Dirk Deichmann",
+      "publicationYear": 2024,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "در مسائل پیچیده و بدتعریف، ساختن بازنمایی/صورت‌بندی مناسب از مسئله برای فهم آن و اقدام مؤثر اهمیت دارد؛ نشانه‌های اولیه ممکن است علت زیربنایی را آشکار نکنند.",
+      "supportingEvidence": "مرور تلفیقی ادبیات هفت حوزه را ترکیب می‌کند و می‌گوید مسائل پیچیده اغلب از طریق نشانه‌هایی ظاهر می‌شوند که اطلاعات کمی دربارهٔ علت زیربنایی می‌دهند؛ پرداختن به نشانهٔ اولیه ممکن است مسئلهٔ واقعی را حل نکند.",
+      "counterEvidence": "مقاله می‌پذیرد که زمان‌بندی صورت‌بندی مسئله و راه‌حل در ادبیات یکدست نیست؛ گاهی فهم مسئله پیش از راه‌حل و گاهی هم‌زمان یا پس از طرح راه‌حل شکل می‌گیرد.",
+      "limitations": "مقاله مروری/چارچوب مفهومی دربارهٔ مسائل سازمانی پیچیده است؛ همهٔ مسائل ساده یا خوب‌تعریف‌شده را شامل نمی‌شود.",
+      "defensibleConclusion": "منبع اصلی برای claim دربارهٔ تعریف مسئله، تفاوت نشانه و علت، و ضرورت فهم مسئله پیش از راه‌حل است.",
+      "sourceUrl": "https://doi.org/10.1177/01492063241291532",
+      "relatedContentIds": [
+        "RSK-C-2"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “symptoms ... provide little to no insight as to the underlying cause.”\n- Locator: Introduction، پاراگراف‌های مربوط به complex, ill-defined problems؛ نسخهٔ HTML، خطوط ۳۶–۴۲.\n- کاربرد: C2-01 و C2-02.\n\n## خلاصهٔ قابل‌دفاع\n\nمقالهٔ مروری هفت حوزهٔ ادبیات را تلفیق می‌کند و توضیح می‌دهد که مسائل پیچیده ممکن است از طریق نشانه‌هایی ظاهر شوند که علت زیربنایی را آشکار نمی‌کنند؛ فهم و بازنمایی مسئله برای اقدام مؤثر اهمیت دارد.\n\n## محدودیت\n\nچارچوب برای مسائل پیچیده و بدتعریف سازمانی است؛ مقاله تصریح می‌کند زمان‌بندی فهم مسئله نسبت به شکل‌گیری راه‌حل در ادبیات یکسان نیست.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d468175aae3f17505b02bc0",
+        "url": "https://app.notion.com/p/4385db9b2d468175aae3f17505b02bc0"
+      },
+      "createdAt": "2026-12-16T18:35:06.656Z"
+    },
+    {
+      "id": "RSK-R-13",
+      "title": "AHRQ PSNet — Root Cause Analysis",
+      "authors": "Agency for Healthcare Research and Quality (AHRQ), UC Davis PSNet Editorial Team",
+      "publicationYear": 2024,
+      "sourceType": "منبع آموزشی",
+      "evidenceStrength": "قوی",
+      "mainClaim": "در رخدادهای پیچیده، چند خطا و نقص سیستمی ممکن است در تعامل باشند؛ تحلیل نباید رابطهٔ میان لایه‌های سیستم را به یک علت منفرد تقلیل دهد.",
+      "supportingEvidence": "PSNet در بخش Background می‌گوید چند خطا و نقص سیستم ممکن است با هم تلاقی کنند و تمرکز بر یک یا چند علت منفرد می‌تواند روابط میان لایه‌های مختلف سیستم را پنهان کند. بخش Effectiveness نیز بر سنجش اجرا و اثر اقدامات تأکید دارد.",
+      "counterEvidence": "RCA در این حوزه ابزاری رایج برای تحلیل رخدادهای جدی است؛ نقد محدودیت‌ها به معنی بی‌فایده بودن همهٔ انواع تحلیل علت نیست.",
+      "limitations": "منبع مروری رسمی در حوزهٔ ایمنی بیمار است؛ تعمیم به مسائل غیرپزشکی نیازمند قید حوزه است.",
+      "defensibleConclusion": "منبع مستقیم برای ادعای چندعاملی بودن رخدادهای پیچیده و خطر تقلیل‌گرایی است.",
+      "sourceUrl": "https://psnet.ahrq.gov/primer/root-cause-analysis",
+      "relatedContentIds": [
+        "RSK-C-2"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “multiple errors and system flaws often must intersect”.\n- Locator: PSNet primer، بخش Background، بحث Swiss cheese model؛ صفحهٔ HTML، حدود خطوط ۱۳۵–۱۴۴.\n- کاربرد: C2-03.\n\n## خلاصهٔ قابل‌دفاع\n\nPSNet توضیح می‌دهد که چند خطا و نقص سیستم ممکن است در کنار هم برای وقوع یک رخداد لازم باشند و تمرکز بر یک علت منفرد می‌تواند رابطهٔ میان لایه‌های سیستم را پنهان کند.\n\n## محدودیت\n\nحوزهٔ کاربرد، تحلیل رخدادهای ایمنی بیمار است.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d46817d83aae8c8316d118b",
+        "url": "https://app.notion.com/p/4385db9b2d46817d83aae8c8316d118b"
+      },
+      "createdAt": "2026-12-16T18:35:06.656Z"
+    },
+    {
+      "id": "RSK-R-14",
+      "title": "Peerally et al. — The problem with root cause analysis (2017)",
+      "authors": "Mohammad Farhad Peerally; Susan Carr; Justin Waring; Mary Dixon-Woods",
+      "publicationYear": 2017,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "تصور یک علت ریشه‌ای منفرد می‌تواند نگاه تقلیل‌گرایانه ایجاد کند و عوامل متعدد و درهم‌تنیده را در روایت خطی پنهان سازد.",
+      "supportingEvidence": "مقالهٔ BMJ Quality & Safety به‌صراحت نقد می‌کند که نام RCA می‌تواند جست‌وجوی یک علت واحد را القا کند؛ روایت خطی ممکن است مشارکت چند عامل و تعامل آن‌ها را جابه‌جا یا پنهان کند.",
+      "counterEvidence": "مقاله ارزش بالقوهٔ RCA را نفی نمی‌کند؛ استدلال آن دربارهٔ کاربرد ساده‌انگارانه و ضعف پیاده‌سازی در زمینهٔ سلامت است.",
+      "limitations": "مقاله commentary/review انتقادی در حوزهٔ سلامت است، نه آزمون تجربی همهٔ روش‌های علت‌یابی در همهٔ صنایع.",
+      "defensibleConclusion": "برای محدودیت‌های روش پنج چرا/روایت خطی و هشدار نسبت به علت واحد، پشتوانهٔ انتقادی مهم است.",
+      "sourceUrl": "https://doi.org/10.1136/bmjqs-2016-005511",
+      "relatedContentIds": [
+        "RSK-C-2"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “promotes a flawed reductionist view”.\n- Locator: BMJ Quality & Safety، جلد ۲۶، شمارهٔ ۵، صفحات ۴۱۷–۴۲۲؛ بخش The unhealthy quest for ‘the’ root cause.\n\n## خلاصهٔ قابل‌دفاع\n\nنویسندگان می‌گویند عنوان RCA ممکن است جست‌وجوی یک علت واحد را القا کند؛ روایت خطی می‌تواند سهم عوامل متعدد و تعامل آن‌ها را پنهان کند. این نقد به معنی رد کامل RCA نیست.\n\n## محدودیت\n\nمقاله بر کاربرد RCA در مراقبت سلامت متمرکز است و commentary انتقادی است.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681a4bef4efe796eefbf9",
+        "url": "https://app.notion.com/p/4385db9b2d4681a4bef4efe796eefbf9"
+      },
+      "createdAt": "2026-12-16T18:35:06.656Z"
+    },
+    {
+      "id": "RSK-R-12",
+      "title": "IHI — RCA2: Improving Root Cause Analyses and Actions to Prevent Harm",
+      "authors": "Institute for Healthcare Improvement / National Patient Safety Foundation",
+      "publicationYear": 2015,
+      "sourceType": "منبع آموزشی",
+      "evidenceStrength": "قوی",
+      "mainClaim": "تحلیل رخداد زمانی ارزش عملی پیدا می‌کند که به اقدام اصلاحی مشخص، اجرای مسئولانه و سنجش اثربخشی منتهی شود.",
+      "supportingEvidence": "RCA2 بر اقدامات پایدار مبتنی بر سیستم تأکید دارد؛ ابزارهای Action Hierarchy برای انتخاب اقدامات قوی‌تر و سنجه‌های فرایندی/پیامدی برای سنجش اجرا و اثربخشی معرفی شده‌اند.",
+      "counterEvidence": "راهنما در بستر ایمنی بیمار طراحی شده و هر مسئله‌ای نیازمند فرایند رسمی RCA2 نیست؛ اقدام اصلاحی نیز باید متناسب با ریسک و منابع باشد.",
+      "limitations": "راهنمای تخصصی/ابزار اجرایی است؛ شواهد آن برای حوزهٔ ایمنی بیمار و نه همهٔ مسائل عمومی است.",
+      "defensibleConclusion": "برای پشتیبانی از ضرورت تبدیل تحلیل به اقدام و اندازه‌گیری پیامد مناسب است.",
+      "sourceUrl": "https://www.ihi.org/library/tools/rca2-improving-root-cause-analyses-and-actions-prevent-harm",
+      "relatedContentIds": [
+        "RSK-C-2"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## Excerpt و locator\n\n- Excerpt: “corrective actions must be implemented and their effectiveness measured.”\n- Locator: RCA2 PDF، بخش Measuring Action Implementation and Effectiveness، صفحهٔ ۱۸.\n- کاربرد: C2-05.\n\n## خلاصهٔ قابل‌دفاع\n\nRCA2 بر شناسایی و اجرای اقدامات اصلاحی پایدار و اندازه‌گیری اثر آن‌ها تأکید می‌کند؛ سنجهٔ فرایندی اجرای اقدام را می‌سنجد و سنجهٔ پیامدی اثربخشی آن را.\n\n## محدودیت\n\nچارچوب برای ایمنی بیمار تدوین شده است؛ تعمیم به حل مسئلهٔ عمومی باید به‌عنوان اصل روش‌شناختی، نه دستورالعمل تخصصی، بیان شود.",
+      "source": {
+        "system": "notion",
+        "pageId": "4385db9b2d4681d0b56dfe6565fa4c57",
+        "url": "https://app.notion.com/p/4385db9b2d4681d0b56dfe6565fa4c57"
+      },
+      "createdAt": "2026-12-16T18:35:06.656Z"
+    },
+    {
+      "id": "RSK-R-8",
+      "title": "SBA — تفاوت روش تعهدی و نقدی در ثبت فروش",
+      "authors": "U.S. Small Business Administration",
+      "publicationYear": null,
+      "sourceType": "گزارش معتبر",
+      "evidenceStrength": "قوی",
+      "mainClaim": "در روش تعهدی، فروش هنگام تحقق معامله ثبت می‌شود؛ در روش نقدی، فروش هنگام دریافت وجه ثبت می‌شود؛ بنابراین زمان شناسایی درآمد و زمان ورود پول می‌تواند متفاوت باشد.",
+      "supportingEvidence": "متن کامل بخش Manage your finances، خطوط 173–213 بررسی شد. در خطوط 186–190 تفاوت دو روش و مثال فروش ژانویه با دریافت وجه در فوریه آمده است.",
+      "counterEvidence": "روش نقدی و تعهدی دو مبنای ثبت‌اند و انتخاب روش به الزامات گزارشگری و مالیاتی بستگی دارد؛ روش تعهدی ذاتاً نادرست یا گمراه‌کننده نیست.",
+      "limitations": "راهنمای عمومی SBA در بستر کسب‌وکارهای ایالات متحده است؛ مقررات و الزامات ایران ممکن است متفاوت باشد. برای اصل تفاوت زمانی مفید است، نه مشاوره مالیاتی محلی.",
+      "defensibleConclusion": "ثبت فروش می‌تواند پیش از دریافت پول انجام شود؛ بنابراین گزارش سود/فروش به‌تنهایی موجودی نقد قابل خرج را نشان نمی‌دهد.",
+      "sourceUrl": "https://www.sba.gov/counseling/manage-your-business/",
+      "relatedContentIds": [
+        "RSK-C-25"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## منشأ و سطح دسترسی\n\nمتن کامل صفحه راهنمای SBA در بخش Manage your finances بررسی شد؛ به‌ویژه خطوط 173 تا 213.\n\n## شواهد قابل استفاده\n\n- خطوط 186 تا 190: تعریف روش تعهدی و نقدی و مثال فروش ۲۰۰ دلاری در ژانویه با دریافت وجه در فوریه.\n- خطوط 208 تا 213: اهمیت پایش مطالبات، بدهی‌ها، وجه نقد در دسترس و تطبیق بانکی.\n\n## محدودیت\n\nاین راهنما برای فضای کسب‌وکار ایالات متحده نوشته شده است؛ از آن فقط برای توضیح مفهوم حسابداری استفاده می‌کنیم، نه قواعد مالیاتی ایران.",
+      "source": {
+        "system": "notion",
+        "pageId": "4375db9b2d468102a930ee04280ff991",
+        "url": "https://app.notion.com/p/4375db9b2d468102a930ee04280ff991"
+      },
+      "createdAt": "2026-12-15T16:10:52.276Z"
+    },
+    {
+      "id": "RSK-R-7",
+      "title": "IAS 7 — تعریف و طبقه‌بندی جریان‌های نقدی",
+      "authors": "IFRS Foundation / IASB",
+      "publicationYear": 2024,
+      "sourceType": "داده رسمی",
+      "evidenceStrength": "قوی",
+      "mainClaim": "صورت جریان‌های نقدی تغییرات وجه نقد و معادل‌های نقد را در دوره گزارش می‌کند و جریان‌ها را به عملیاتی، سرمایه‌گذاری و تأمین مالی تقسیم می‌کند؛ روش غیرمستقیم سود یا زیان را بابت اقلام غیرنقدی و تعویق/تعلق دریافت‌ها و پرداخت‌ها تعدیل می‌کند.",
+      "supportingEvidence": "متن کامل صفحه رسمی IFRS در بخش About، خطوط 82–90 بررسی شد. صفحه می‌گوید IAS 7 تغییرات cash and cash equivalents را گزارش می‌کند؛ فعالیت‌های عملیاتی، سرمایه‌گذاری و تأمین مالی را تعریف می‌کند؛ روش غیرمستقیم سود/زیان را بابت معاملات غیرنقدی و اقلام تعهدی/تعویقی تعدیل می‌کند.",
+      "counterEvidence": "این استاندارد نمی‌گوید هر بنگاه با جریان نقد عملیاتی منفی ورشکسته است؛ طبقه‌بندی سرمایه‌گذاری و تأمین مالی نیز بر تغییر نقد اثر می‌گذارد.",
+      "limitations": "فقط صفحه توضیحی رسمی IFRS بررسی شد، نه متن کامل استاندارد و نه تفسیر تخصصی همه بندها. استاندارد برای گزارشگری مالی است و به‌تنهایی ابزار پیش‌بینی بحران نقدینگی نیست.",
+      "defensibleConclusion": "سود حسابداری و تغییر وجه نقد یک سنجه واحد نیستند؛ صورت جریان وجوه نقد به‌طور مستقل نشان می‌دهد نقد از عملیات، سرمایه‌گذاری و تأمین مالی چگونه تغییر کرده است.",
+      "sourceUrl": "https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/",
+      "relatedContentIds": [
+        "RSK-C-25"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## منشأ و سطح دسترسی\n\nمتن کامل صفحه توضیحی رسمی IFRS Foundation درباره IAS 7 بررسی شد؛ متن کامل خود استاندارد دریافت/بازبینی نشد.\n\n## شواهد قابل استفاده\n\n- خطوط 82 تا 90 صفحه: تعریف وجه نقد و معادل‌های نقد، سه دسته جریان نقدی و تعدیل سود/زیان در روش غیرمستقیم.\n- خطوط 96 تا 99: تاریخچه اصلاحات استاندارد؛ برای محتوای عمومی نیازی به ادعای جزئیات اصلاحات نداریم.\n\n## کاربرد در محتوا\n\nپشتیبانی از این ادعا که سود حسابداری با جریان نقد یکی نیست و جریان نقد باید از سه مسیر عملیاتی، سرمایه‌گذاری و تأمین مالی تحلیل شود.\n\n## احتیاط\n\nاز این منبع برای ادعای «جریان نقد منفی مساوی ورشکستگی» استفاده نشود.",
+      "source": {
+        "system": "notion",
+        "pageId": "4375db9b2d468152bd18e536cc3a2457",
+        "url": "https://app.notion.com/p/4375db9b2d468152bd18e536cc3a2457"
+      },
+      "createdAt": "2026-12-15T16:10:52.276Z"
+    },
+    {
+      "id": "RSK-R-9",
+      "title": "OpenStax — چرخه تبدیل وجه نقد و مطالبات",
+      "authors": "OpenStax, Principles of Finance 2e",
+      "publicationYear": 2023,
+      "sourceType": "کتاب تخصصی",
+      "evidenceStrength": "قوی",
+      "mainClaim": "چرخه تبدیل وجه نقد، فاصله زمانی میان پرداخت برای موجودی/تولید، فروش و وصول وجه از مشتری است؛ طولانی‌شدن وصول مطالبات می‌تواند نقد را در مطالبات حبس کند و توان سرمایه‌گذاری مجدد را محدود سازد.",
+      "supportingEvidence": "متن کامل فصل 6.2، خطوط 21–69 بررسی شد. خطوط 40–48 تعریف چرخه تبدیل وجه نقد، نقش مطالبات و پیامد وصول کند برای نقد درگیرشده را توضیح می‌دهد.",
+      "counterEvidence": "وصول سریع‌تر همیشه بهینه نیست؛ شرایط اعتباری سخت‌تر ممکن است مشتریان واجد شرایط را به رقبا سوق دهد. خطوط 45–48 این موازنه را صریحاً ذکر می‌کند.",
+      "limitations": "این فصل آموزشی و مثال‌هایش ساده‌سازی‌شده‌اند؛ عدد ۷۵ روز در مثال، داده واقعی بازار نیست و نباید به‌عنوان میانگین صنعت نقل شود.",
+      "defensibleConclusion": "رشد فروش اعتباری و افزایش موجودی می‌تواند فاصله زمانی خروج و ورود پول را طولانی کند؛ مدیریت مطالبات باید با حفظ تعادل میان نقدینگی و جذب مشتری انجام شود.",
+      "sourceUrl": "https://openstax.org/books/principles-finance-2e/pages/6-2-operating-efficiency-ratios",
+      "relatedContentIds": [],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## منشأ و سطح دسترسی\n\nمتن کامل فصل آموزشی 6.2 از کتاب Principles of Finance 2e در OpenStax بررسی شد؛ خطوط 21 تا 69.\n\n## شواهد قابل استفاده\n\n- خطوط 40 تا 42: تعریف چرخه تبدیل وجه نقد و مثال آموزشی که در آن وصول از مشتری پس از فروش رخ می‌دهد.\n- خطوط 45 تا 48: وصول کند، نقد را برای مدت بیشتری در مطالبات نگه می‌دارد؛ اما سخت‌گیری بیش از حد در اعتباردهی نیز می‌تواند مشتری را به رقیب بفرستد.\n\n## احتیاط\n\nمثال ۷۵ روزه صرفاً مثال آموزشی کتاب است، نه benchmark بازار.",
+      "source": {
+        "system": "notion",
+        "pageId": "4375db9b2d4681919cf4fe10f1d4f18b",
+        "url": "https://app.notion.com/p/4375db9b2d4681919cf4fe10f1d4f18b"
+      },
+      "createdAt": "2026-12-15T16:10:52.276Z"
+    },
+    {
+      "id": "RSK-R-6",
+      "title": "Why Some New Products are More Successful than Others — Henard & Szymanski (2001)",
+      "authors": "David H. Henard; David M. Szymanski",
+      "publicationYear": 2001,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "متوسط",
+      "mainClaim": "فراتحلیل ادبیات عملکرد محصول جدید، مزیت محصول، ظرفیت بازار، پاسخ به نیاز مشتری، مهارت‌های پیشاتوسعه و منابع اختصاصی را از مهم‌ترین پیش‌بین‌های متوسط عملکرد معرفی می‌کند.",
+      "supportingEvidence": "چکیده مقاله در صفحه رسمی Journal of Marketing Research قابل مشاهده است. نویسندگان فراتحلیلی از ادبیات عملکرد محصول جدید انجام داده‌اند و از میان ۲۴ پیش‌بین، product advantage، market potential، meeting customer needs، predevelopment task proficiencies و dedicated resources را به‌طور متوسط دارای اثرات مهم‌تر گزارش می‌کنند. رابطه‌ها با نوع سنجه و زمینه (کالا/خدمت، بازار آسیایی/آمریکای شمالی و شدت فناوری/رقابت) تغییر می‌کنند.",
+      "counterEvidence": "چکیده به‌تنهایی جزئیات تعداد مطالعات واردشده، وزن‌دهی، اندازه اثرها و کیفیت هر مطالعه را نشان نمی‌دهد. فراتحلیل «میانگین عوامل موفقیت» است، نه اثبات اینکه یک عامل واحد در همه بازارها برنده را تعیین می‌کند.",
+      "limitations": "<b>فقط چکیده بررسی شده؛ متن کامل پشت دسترسی محدود است.</b> بنابراین نباید جزئیات روش، اندازه اثر یا رتبه‌بندی دقیق‌تر از متن چکیده ادعا شود.",
+      "defensibleConclusion": "موفقیت محصول چندعاملی است: مزیت واقعی، تناسب با نیاز، ظرفیت بازار، کار پیش از توسعه و منابع اهمیت دارند؛ اهمیت نسبی این عوامل به زمینه و شیوه اندازه‌گیری بستگی دارد.",
+      "sourceUrl": "https://doi.org/10.1509/jmkr.38.3.362.18861",
+      "relatedContentIds": [],
+      "reviewStatus": "در حال بررسی",
+      "bodyMarkdown": "## نوع دسترسی و provenance\n\n- <b>نوع متن بررسی‌شده:</b> فقط چکیده رسمی؛ متن کامل در دسترس عمومی این بررسی نبود.\n- <b>روش:</b> فراتحلیل ادبیات پژوهش عملکرد محصولات جدید؛ چکیده از ۲۴ پیش‌بین نام می‌برد.\n- <b>استناد:</b> Henard, D. H. & Szymanski, D. M. (2001), <i>Journal of Marketing Research</i>, 38(3), 362–375.\n- <b>محدودیت:</b> از این منبع فقط یافته‌های صریح چکیده استفاده شود؛ از بیان عددهای اندازه اثر یا جزئیات روش‌شناختی خودداری شود.",
+      "source": {
+        "system": "notion",
+        "pageId": "4375db9b2d46817693f6f31531120136",
+        "url": "https://app.notion.com/p/4375db9b2d46817693f6f31531120136"
+      },
+      "createdAt": "2026-12-15T13:03:53.421Z"
+    },
+    {
+      "id": "RSK-R-5",
+      "title": "Market Orientation, Product Advantage and Launch Proficiency — Langerak et al. (2004)",
+      "authors": "Fred Langerak; Erik Jan Hultink; Henry S. J. Robben",
+      "publicationYear": 2004,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "قوی",
+      "mainClaim": "در نمونه ۱۲۶ شرکت هلندی، جهت‌گیری بازار به‌تنهایی رابطه مستقیم با عملکرد محصول جدید نداشت؛ اثر آن از مزیت محصول و مهارت‌های اجرای عرضه عبور می‌کرد.",
+      "supportingEvidence": "متن کامل PDF بررسی شد. چکیده/نتایج مقاله گزارش می‌کند: market orientation با product advantage و proficiency در market testing, launch budgeting, launch strategy و launch tactics رابطه مثبت دارد؛ product advantage و proficiency در launch tactics با عملکرد محصول جدید رابطه مثبت دارند؛ market orientation رابطه مستقیم با عملکرد محصول جدید و عملکرد سازمانی نداشت. نمونه: ۱۲۶ شرکت در هلند.",
+      "counterEvidence": "مقاله می‌گوید این یافته در چارچوب نمونه و مدل خود است؛ نباید آن را به معنای بی‌اثر بودن مطلق market orientation یا برتری همیشگی عوامل عرضه تعبیر کرد. نتیجه‌های مدل ساختاری هم وابسته به سنجه‌ها و زمینه هستند.",
+      "limitations": "مطالعه مربوط به سال ۲۰۰۴ و نمونه شرکت‌های هلندی است. اندازه نمونه ۱۲۶ شرکت است و ممکن است شرایط صنایع/پلتفرم‌های امروزی را کامل پوشش ندهد.",
+      "defensibleConclusion": "اطلاعات از بازار باید به مزیت قابل‌درک برای مشتری و اجرای خوب ورود به بازار تبدیل شود؛ صرف شنیدن صدای مشتری یا داشتن محصول فنی بهتر، تضمین عملکرد نیست.",
+      "sourceUrl": "https://hultinknewproductmarketing.nl/artikelen/Langerak%2C_Hultink_%26_Robben.pdf",
+      "relatedContentIds": [],
+      "reviewStatus": "در حال بررسی",
+      "bodyMarkdown": "## نوع دسترسی و provenance\n\n- <b>نوع متن بررسی‌شده:</b> متن کامل PDF، ۶۱۶ خط استخراج‌شده؛ بخش‌های چکیده، مقدمه، مدل و نتایج قابل بررسی بود.\n- <b>روش/نمونه:</b> مدل‌سازی روابط ساختاری بر پایه داده‌های ۱۲۶ شرکت در هلند.\n- <b>استناد:</b> Langerak, F., Hultink, E. J., & Robben, H. S. J. (2004), <i>Journal of Product Innovation Management</i>, 21, 79–94.\n- <b>یافته کلیدی:</b> جهت‌گیری بازار رابطه مستقیم با عملکرد محصول جدید نداشت؛ مسیر اثر از مزیت محصول و مهارت اجرای تاکتیک‌های عرضه می‌گذشت.",
+      "source": {
+        "system": "notion",
+        "pageId": "4375db9b2d46817bb973d72acab3b844",
+        "url": "https://app.notion.com/p/4375db9b2d46817bb973d72acab3b844"
+      },
+      "createdAt": "2026-12-15T13:03:53.421Z"
+    },
+    {
+      "id": "RSK-R-4",
+      "title": "Market Orientation and New Product Performance through Launch Quality — Fakhreddin & Foroudi (2022)",
+      "authors": "Farbod Fakhreddin; Pantea Foroudi",
+      "publicationYear": 2022,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "متوسط",
+      "mainClaim": "در مطالعه میدانی صنایع تولیدی ایران، جهت‌گیری بازار از مسیر کیفیت اجرای عرضه/معرفی محصول با عملکرد محصول جدید مرتبط بود؛ کیفیت عرضه نقش میانجی کامل را در مدل گزارش‌شده داشت.",
+      "supportingEvidence": "منبع در دسترس وب: صفحه مقاله و متن تفصیلی HTML (متن کامل صفحه در نتیجه جست‌وجو قابل مشاهده بود). روش: پیمایش میدانی صنایع تولیدی ایران و مدل‌سازی معادلات ساختاری مبتنی بر کوواریانس. نویسندگان گزارش می‌کنند جهت‌گیری بازار کیفیت عرضه محصول جدید را افزایش می‌دهد و تصمیم‌های مناسب عرضه، عملکرد محصول جدید را ارتقا می‌دهد. متن همچنین بر دریافت اطلاعات نیازهای مشتری، رقبا و محیط و تبدیل آن به تصمیم‌های قیمت‌گذاری، ترویج و تحویل تأکید دارد.",
+      "counterEvidence": "این مطالعه اثبات نمی‌کند که کیفیت فنی محصول بی‌اهمیت است یا هر محصول ضعیف با بازاریابی موفق می‌شود. طرح پیمایشی و مدل آماری به‌تنهایی علیت قطعی را ثابت نمی‌کنند. دامنه نمونه صنایع تولیدی ایران است؛ تعمیم به همه بازارها/محصولات نیازمند احتیاط است.",
+      "limitations": "متن HTML در صفحه ناشر قابل بازیابی جزئی بود و open مستقیم ابزار خطا داد؛ بخش‌های قابل استناد شامل چکیده و بخش‌های بحث/نتیجه‌گیری است. پیش از تأیید نهایی، متن کامل PDF و جزئیات نمونه/اندازه اثر باید کنترل شود.",
+      "defensibleConclusion": "صرفِ داشتن اطلاعات بازار کافی نیست؛ باید آن اطلاعات در کیفیت طراحی عرضه، قیمت‌گذاری، ترویج و تحویل به کار گرفته شود. نتیجه را به‌عنوان ارتباط/میانجی‌گری گزارش‌شده در نمونه مطالعه بیان کنیم، نه قانون قطعی بازار.",
+      "sourceUrl": "https://doi.org/10.1080/23311975.2022.2108220",
+      "relatedContentIds": [],
+      "reviewStatus": "در حال بررسی",
+      "bodyMarkdown": "## نوع دسترسی و provenance\n\n- <b>نوع متن بررسی‌شده:</b> صفحه HTML ناشر با چکیده و بخش‌های تفصیلی قابل مشاهده؛ دسترسی کامل PDF در این مرحله تأیید نشده است.\n- <b>روش:</b> پیمایش میدانی صنایع تولیدی ایران؛ مدل‌سازی معادلات ساختاری مبتنی بر کوواریانس.\n- <b>استناد:</b> Fakhreddin, F. & Foroudi, P. (2022), <i>Cogent Business & Management</i>, 9, 2108220.\n- <b>نکته تحریریه:</b> ادعا را به دامنه مطالعه محدود نگه داریم و از آن گزاره «بهترین محصول نمی‌برد» را مستقیماً نتیجه نگیریم.",
+      "source": {
+        "system": "notion",
+        "pageId": "4375db9b2d4681b08fcbdbe025b8bd90",
+        "url": "https://app.notion.com/p/4375db9b2d4681b08fcbdbe025b8bd90"
+      },
+      "createdAt": "2026-12-15T13:03:53.421Z"
+    },
+    {
+      "id": "RSK-R-3",
+      "title": "طبقه‌بندی عوامل شکست کارآفرینانه — مرور پژوهشی (2022)",
+      "authors": "Quality Management Journal / Taylor & Francis",
+      "publicationYear": 2022,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "متوسط",
+      "mainClaim": "این پژوهش با ترکیب ادبیات پیشین و تحلیل روایت‌های بنیان‌گذاران، عوامل شکست را در چهار قلمرو مالی، مدیریتی، محصول-بازار و حقوقی دسته‌بندی می‌کند.",
+      "supportingEvidence": "مرور پژوهش‌ها نشان می‌دهد عوامل مدیریتی/سازمانی در 35 مورد از 41 مقاله بررسی‌شده تکرار شده‌اند و پس از آن عوامل مالی در 22 مقاله آمده‌اند. چارچوب چهارگانه برای مرتب‌سازی عوامل متنوع ارائه شده است.",
+      "counterEvidence": "فراوانی اشاره در مقالات، معادل احتمال شکست یا سهم علّی هر عامل نیست. نتایج به دامنه و روش انتخاب مقالات و روایت‌های مورد بررسی وابسته‌اند.",
+      "limitations": "مرور ادبیات و طبقه‌بندی مفهومی است؛ اعداد شمارش مقاله‌اند، نه درصد شرکت‌های شکست‌خورده. چهار قلمرو ممکن است در عمل هم‌پوشانی داشته باشند.",
+      "defensibleConclusion": "برای تحلیل شکست، بهتر است عوامل را در چند قلمرو مرتبط بررسی کنیم، نه اینکه یک علت منفرد مانند سرمایه را مقصر بدانیم.",
+      "sourceUrl": "https://doi.org/10.1080/14783363.2022.2043739",
+      "relatedContentIds": [
+        "RSK-C-1"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## پرسش پژوهش\n\nآیا می‌توان دلایل متنوع شکست کارآفرینانه را در چند دسته تحلیلی منسجم قرار داد؟\n\n## چارچوب پیشنهادی پژوهش\n\nپژوهش عوامل شکست را در چهار قلمرو دسته‌بندی می‌کند:\n\n1. مالی\n2. مدیریتی و سازمانی\n3. محصول و بازار\n4. حقوقی و قانونی\n\nدر مرور 41 مقاله، عوامل مدیریتی/سازمانی در 35 مقاله و عوامل مالی در 22 مقاله دیده شده‌اند.\n\n## تفسیر\n\nاین دسته‌بندی برای جلوگیری از تقلیل شکست به یک علت واحد مفید است. برای مثال، مشکل نقدینگی ممکن است با ضعف مدل کسب‌وکار، قیمت‌گذاری، مدیریت هزینه یا تقاضای ناکافی پیوند داشته باشد.\n\n## محدودیت‌ها\n\nتعداد مقالاتی که به یک عامل اشاره کرده‌اند، نشان‌دهنده احتمال وقوع یا اندازه اثر آن عامل در همه کسب‌وکارها نیست. دسته‌ها نیز می‌توانند هم‌پوشانی داشته باشند.\n\n## نتیجه قابل‌دفاع\n\nشکست کارآفرینانه پدیده‌ای چندبعدی است. تحلیل بهتر، عوامل مالی، مدیریتی، محصول-بازار و حقوقی را در کنار هم می‌بیند.\n\nمنبع: [Entrepreneurial failure analysis using quality management approaches](https://doi.org/10.1080/14783363.2022.2043739)\n\n## Excerpt verbatim و locator تکمیل‌شده\n\n- Excerpt 1: “managerial or organizational factors are the most frequently cited causes (35 out of 41 articles).”\n- Excerpt 2: “Almost all (98%) of the founders in our sample reported a combination of two or more factors.”\n- Locator: Section 2.1.1 “Domains of failure factors”؛ و Section 5 “Results and discussion”، paragraph discussing co-occurrence; Taylor & Francis full text, DOI 10.1080/14783363.2022.2043739.\n- کاربرد: RSK-C-1، ادعای چندعاملی بودن و طبقه‌بندی مالی/مدیریتی/محصول-بازار/حقوقی.\n- Caveat: 35/41 شمارش مقاله‌هاست، نه درصد شرکت‌ها. 98% مربوط به نمونهٔ founder narratives تحلیل‌شده در همین مقاله است؛ نباید به کل شرکت‌ها تعمیم یابد. مقاله ابتدا 134 ورودی را گردآوری و پس از حذف موارد ناکافی/خبرنگاری، 114 روایت را در تحلیل نهایی گزارش می‌کند.",
+      "source": {
+        "system": "notion",
+        "pageId": "42d5db9b2d46817a9f2bd1f86b2a9ff5",
+        "url": "https://app.notion.com/p/42d5db9b2d46817a9f2bd1f86b2a9ff5"
+      },
+      "createdAt": "2026-12-05T20:20:49.689Z"
+    },
+    {
+      "id": "RSK-R-1",
+      "title": "دلایل تعطیلی استارتاپ‌ها — تحلیل CB Insights",
+      "authors": "CB Insights",
+      "publicationYear": null,
+      "sourceType": "گزارش معتبر",
+      "evidenceStrength": "متوسط",
+      "mainClaim": "در نمونه 431 شرکت سرمایه‌پذیر که از سال 2023 تعطیل شده‌اند، تمام‌شدن سرمایه در 70٪ موارد قابل‌شناسایی گزارش شده؛ اما عدم تناسب محصول و بازار، زمان‌بندی نامناسب و اقتصاد واحد ناپایدار از علل بنیادی مهم‌تر برای توضیح خشک‌شدن سرمایه‌اند.",
+      "supportingEvidence": "گزارش مبتنی بر بررسی گزارش‌های پس از شکست، مصاحبه بنیان‌گذاران و اعلام تعطیلی شرکت‌هاست. در 385 شرکت علت قابل‌شناسایی بود؛ عدم تناسب محصول و بازار 43٪، زمان‌بندی 29٪ و اقتصاد واحد ناپایدار 19٪ گزارش شده است. شرکت‌ها می‌توانستند چند علت داشته باشند.",
+      "counterEvidence": "داده‌ها از شرکت‌های سرمایه‌پذیر و گزارش‌های عمومی گردآوری شده‌اند؛ این نمونه نماینده تمام کسب‌وکارهای کوچک، محلی یا خوداشتغال نیست. گزارش پس از شکست ممکن است در معرض سوگیری یادآوری و نحوه روایت بنیان‌گذاران باشد.",
+      "limitations": "نمونه انتخاب‌شده از شرکت‌های VC-backed تعطیل‌شده از 2023 است. درصدها علت یگانه یا رابطه علّی اثبات‌شده نیستند و مجموع آن‌ها به 100٪ محدود نمی‌شود. اعداد را نباید به همه کسب‌وکارها تعمیم داد.",
+      "defensibleConclusion": "در نمونه مورد بررسی، کمبود نقدینگی اغلب نشانه پایانی بحران است. برای تحلیل ریشه‌ای باید تناسب محصول و بازار، زمان‌بندی و اقتصاد واحد را نیز بررسی کرد.",
+      "sourceUrl": "https://www.cbinsights.com/research/report/startup-failure-reasons-top/",
+      "relatedContentIds": [
+        "RSK-C-1"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## پرسش پژوهش\n\nآیا تمام‌شدن سرمایه علت اصلی شکست استارتاپ‌هاست یا می‌تواند پیامد مشکلات بنیادی‌تر باشد؟\n\n## مشخصات و روش\n\nگزارش CB Insights با بررسی 431 شرکت سرمایه‌پذیر که از 2023 تعطیل شده‌اند، از گزارش‌های پس از شکست، مصاحبه بنیان‌گذاران و اطلاعیه‌های تعطیلی استفاده کرده است. برای 385 شرکت دلایل قابل‌شناسایی دسته‌بندی شده‌اند.\n\n## یافته‌ها\n\n- تمام‌شدن سرمایه: 70٪\n- عدم تناسب محصول و بازار: 43٪\n- زمان‌بندی نامناسب: 29٪\n- اقتصاد واحد ناپایدار: 19٪\n\nشرکت‌ها می‌توانستند بیش از یک دلیل داشته باشند؛ بنابراین درصدها با هم جمع‌پذیر به 100 نیستند.\n\n## تفسیر\n\nپول تمام‌شده، لزوماً توضیح ریشه‌ای شکست نیست. ممکن است بازار به اندازه کافی به محصول نیاز نداشته باشد، زمان عرضه نامناسب باشد یا هر فروش ارزش اقتصادی کافی ایجاد نکند. این عوامل می‌توانند در نهایت جریان نقدی را از بین ببرند.\n\n## محدودیت و احتیاط\n\n- فقط شرکت‌های سرمایه‌پذیر بررسی شده‌اند.\n- داده‌ها بر گزارش‌های عمومی و روایت‌های پس از شکست متکی‌اند.\n- هم‌وقوعی یک عامل با شکست، به‌تنهایی علیت را اثبات نمی‌کند.\n- در محتوای عمومی باید صریحاً گفته شود این ارقام درباره نمونه مشخصی از استارتاپ‌هاست.\n\n## نتیجه قابل‌دفاع\n\n«تمام‌شدن پول» در بسیاری از روایت‌های تعطیلی دیده می‌شود، اما برای فهم علت باید پیش از آن را بررسی کرد: آیا محصول واقعاً نیاز بازار را پاسخ می‌داد؟ آیا زمان عرضه مناسب بود؟ آیا اقتصاد هر فروش پایدار بود؟\n\nمنبع: [CB Insights — The top 9 reasons startups fail](https://www.cbinsights.com/research/report/startup-failure-reasons-top/)\n\n## Excerpt verbatim و locator تکمیل‌شده\n\n- Excerpt: “Ran out of capital tops the list at 70%, but it’s almost always the final cause of death, not the root problem.”\n- Locator: CB Insights، بخش آغازین “Why do startups fail?”؛ صفحهٔ گزارش جاری، معرفی نمونهٔ 431 شرکت و 385 مورد با علت قابل‌شناسایی.\n- کاربرد: RSK-C-1؛ claim دربارهٔ تمایز علت نزدیکِ تمام‌شدن سرمایه با توضیح ریشه‌ای.\n- Scope: 431 شرکت VC-backed تعطیل‌شده از 2023؛ ارقام 70%، 43%، 29% و 19% در نمونهٔ 385 شرکت با علت قابل‌شناسایی. چند علت می‌توانسته برای یک شرکت ثبت شود.\n- Caveat: گزارش پس از شکست و نمونهٔ سرمایه‌پذیر است؛ تعمیم به همهٔ کسب‌وکارها یا استنباط علیت قطعی مجاز نیست.",
+      "source": {
+        "system": "notion",
+        "pageId": "42d5db9b2d468181b880f407c45171c6",
+        "url": "https://app.notion.com/p/42d5db9b2d468181b880f407c45171c6"
+      },
+      "createdAt": "2026-12-05T20:20:49.689Z"
+    },
+    {
+      "id": "RSK-R-2",
+      "title": "شایستگی‌های تیم و دلایل شکست استارتاپ — Szathmári و همکاران (2024)",
+      "authors": "Edit Szathmári و همکاران — Frontiers in Psychology",
+      "publicationYear": 2024,
+      "sourceType": "پژوهش داوری‌شده",
+      "evidenceStrength": "متوسط",
+      "mainClaim": "تحلیل 50 روایت آنلاین از شکست استارتاپ‌ها، ضعف در جست‌وجوی اطلاعات و جهت‌گیری نسبت به مشتری را به‌عنوان دو کمبود شایستگی برجسته شناسایی می‌کند.",
+      "supportingEvidence": "سه کدگذار روایت‌های 50 شکست را با روش تحلیل رخداد بحرانیِ اصلاح‌شده تحلیل کردند. کمبود جست‌وجوی اطلاعات در 35 روایت و ضعف جهت‌گیری خدمت به مشتری در 33 روایت کدگذاری شد؛ تخصص فنی، تفکر تحلیلی و انعطاف‌پذیری نیز مطرح بودند.",
+      "counterEvidence": "این پژوهش نمونه تصادفی یا نماینده همه استارتاپ‌ها نیست؛ روایت‌های آنلاین در دسترس و برداشت مدیران عامل مبنای تحلیل بوده‌اند. فراوانی کدها به‌تنهایی اندازه اثر یا رابطه علّی را نشان نمی‌دهد.",
+      "limitations": "حجم نمونه 50 روایت است؛ داده‌ها گذشته‌نگر و مبتنی بر روایت‌اند. نتایج برای ساخت فرضیه و چارچوب آموزشی مفیدند، اما نباید به‌عنوان قانون قطعی یا رتبه‌بندی جهانی علت شکست معرفی شوند.",
+      "defensibleConclusion": "نشنیدن صدای بازار و جست‌وجوی ناکافی اطلاعات می‌تواند تصمیم‌های کارآفرینانه را از واقعیت مشتری دور کند. این یافته پشتیبان اهمیت یادگیری از مشتری است، نه اثبات اینکه این دو عامل همیشه علت شکست‌اند.",
+      "sourceUrl": "https://doi.org/10.3389/fpsyg.2024.1299135",
+      "relatedContentIds": [
+        "RSK-C-1"
+      ],
+      "reviewStatus": "تأییدشده",
+      "bodyMarkdown": "## پرسش پژوهش\n\nچه کمبودهای شایستگی در تیم‌های استارتاپی، بنا بر روایت مدیران آن‌ها، با شکست کسب‌وکار همراه بوده‌اند؟\n\n## روش\n\nپژوهشگران 50 روایت آنلاین از شکست استارتاپ‌ها را با نسخه اصلاح‌شده روش Critical Incident Technique و کدگذاری چندنفره بررسی کردند.\n\n## یافته‌های اصلی\n\n- کمبود در جست‌وجوی اطلاعات: 35 روایت\n- ضعف در جهت‌گیری خدمت به مشتری: 33 روایت\n- کمبود تخصص فنی: 19 روایت\n- ضعف تفکر تحلیلی: 18 روایت\n- ضعف انعطاف‌پذیری: 18 روایت\n\n## تفسیر\n\nاین یافته‌ها با این ایده سازگارند که بنیان‌گذار ممکن است بیش از حد بر تصور خودش از مسئله تکیه کند و به‌اندازه کافی درباره رفتار واقعی مشتری اطلاعات جمع نکند. در نتیجه، تصمیم‌ها از شواهد بازار فاصله می‌گیرند.\n\n## محدودیت‌ها\n\n- فقط 50 روایت آنلاین بررسی شده است.\n- روایت‌های پس از شکست ممکن است سوگیری یادآوری یا توجیه داشته باشند.\n- فراوانی یک کد، به‌معنای اثبات علیت یا تعمیم به همه کسب‌وکارها نیست.\n\n## نتیجه قابل‌دفاع\n\nجست‌وجوی نظام‌مند اطلاعات و توجه واقعی به مشتری، شایستگی‌های مهمی برای تیم‌های نوپا هستند؛ اما این مطالعه به‌تنهایی ثابت نمی‌کند که فقدان آن‌ها در همه موارد علت شکست است.\n\nمنبع: [Frontiers in Psychology (2024)](https://doi.org/10.3389/fpsyg.2024.1299135)\n\n## Excerpt verbatim و locator تکمیل‌شده\n\n- Excerpt: “a lack of adequate Information-seeking, evident in 35 stories, and unsatisfactory Customer service orientation, appearing in 33 stories.”\n- Locator: Results §3.1 “Identified competency deficits”، Table 2؛ Frontiers in Psychology 15 (2024), Article 1299135.\n- کاربرد: RSK-C-1، ادعای اسلاید ۶ دربارهٔ جست‌وجوی ناکافی اطلاعات و توجه ضعیف به مشتری.\n- روش: سه کدگذار، 50 روایت آنلاین شکست استارتاپ را با نسخهٔ اصلاح‌شدهٔ Critical Incident Technique تحلیل کردند.\n- Caveat: روایت‌های پس از شکست و نمونهٔ غیرتصادفی‌اند؛ فراوانی کدها اندازهٔ اثر یا علیت را اثبات نمی‌کند. نویسندگان نیز احتمال سوگیری یادآوری و self-presentation را مطرح می‌کنند.",
+      "source": {
+        "system": "notion",
+        "pageId": "42d5db9b2d4681e8a013d718f1a2f83e",
+        "url": "https://app.notion.com/p/42d5db9b2d4681e8a013d718f1a2f83e"
+      },
+      "createdAt": "2026-12-05T20:20:49.689Z"
+    }
+  ]
+}

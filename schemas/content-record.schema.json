@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rishekav canonical content record",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "createdAt",
+    "editorialStatus",
+    "publicationStatus",
+    "format",
+    "bodyMarkdown",
+    "researchIds",
+    "source"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^RSK-C-[0-9]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "editorialStatus": {
+      "type": "string"
+    },
+    "publicationStatus": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string"
+    },
+    "contentPillar": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "goal": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "priority": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "scheduledAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "publishedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "mediaId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "permalink": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "publishRunId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "researchIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^RSK-R-[0-9]+$"
+      }
+    },
+    "bodyMarkdown": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "system"
+      ],
+      "properties": {
+        "system": {
+          "enum": [
+            "notion",
+            "github"
+          ]
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "system": {
+              "const": "notion"
+            },
+            "pageId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "system",
+            "pageId"
+          ]
+        },
+        {
+          "properties": {
+            "system": {
+              "const": "github"
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "system",
+            "path"
+          ]
+        }
+      ]
+    },
+    "rendererPayload": {
+      "type": "object",
+      "description": "Validated renderer input used to reproduce the post."
+    },
+    "research": {
+      "type": "object",
+      "description": "Structured generation research outline and claims."
+    },
+    "reviewAudit": {
+      "type": "object",
+      "description": "Independent editorial review decision and claim assessments."
+    },
+    "verifiedEvidence": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "generationModel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reviewerModel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "publishAttemptedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "Timestamp when the current publication run acquired its lock."
+    },
+    "publishCheckedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "Timestamp of the last read-only reconciliation check for an ambiguous publish outcome."
+    },
+    "publishCheckNote": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500,
+      "description": "Short reason or reconciliation note for an ambiguous publication outcome."
+    },
+    "legacyNotionContentId": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Original numeric Notion content identifier retained to reconcile historical metrics."
+    }
+  },
+  "additionalProperties": true
+}

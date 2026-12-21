@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rishekav canonical research record",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "createdAt",
+    "reviewStatus",
+    "bodyMarkdown",
+    "relatedContentIds",
+    "source"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^RSK-R-[0-9]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "authors": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "publicationYear": {
+      "type": [
+        "integer",
+        "null",
+        "number"
+      ]
+    },
+    "sourceType": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidenceStrength": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mainClaim": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "supportingEvidence": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "counterEvidence": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "limitations": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "defensibleConclusion": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sourceUrl": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "relatedContentIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^RSK-C-[0-9]+$"
+      }
+    },
+    "reviewStatus": {
+      "type": "string"
+    },
+    "bodyMarkdown": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "system"
+      ],
+      "properties": {
+        "system": {
+          "enum": [
+            "notion",
+            "github"
+          ]
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "system": {
+              "const": "notion"
+            },
+            "pageId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "system",
+            "pageId"
+          ]
+        },
+        {
+          "properties": {
+            "system": {
+              "const": "github"
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "system",
+            "path"
+          ]
+        }
+      ]
+    }
+  },
+  "additionalProperties": true
+}

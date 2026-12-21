@@ -69,3 +69,66 @@ test("returns null when no matching Instagram record appears within the bounded 
   assert.equal(reads, 3);
   assert.equal(result, null);
 });
+
+
+import { buildGitHubPublicationReconciliationReport } from "../src/windsor-publish-reconciliation.mjs";
+
+const githubAttempt = {
+  id: "RSK-C-40",
+  format: "اسلایدی",
+  publicationStatus: "نیازمند بررسی",
+  publishRunId: "run-40",
+  publishAttemptedAt: attemptedAt,
+  mediaId: null,
+  permalink: null,
+  publishedAt: null,
+  rendererPayload: { caption }
+};
+
+test("builds a read-only exact-match report for a GitHub-native ambiguous attempt", () => {
+  const report = buildGitHubPublicationReconciliationReport({
+    record: githubAttempt,
+    rows: [matching],
+    checkedAt: "2026-12-15T14:07:00.000Z"
+  });
+  assert.equal(report.outcome, "exact_match_found");
+  assert.equal(report.matchCount, 1);
+  assert.equal(report.matches[0].mediaId, matching.media_id);
+  assert.equal(report.writesPerformed, false);
+  assert.equal(report.publishActionsPerformed, false);
+  assert.match(report.nextAction, /separately confirm/);
+});
+
+test("never treats no exact match as proof that Instagram did not publish", () => {
+  const report = buildGitHubPublicationReconciliationReport({
+    record: githubAttempt,
+    rows: [],
+    checkedAt: "2026-12-15T14:07:00.000Z"
+  });
+  assert.equal(report.outcome, "no_exact_match_found");
+  assert.match(report.nextAction, /not proof of non-publication/);
+  assert.equal(report.writesPerformed, false);
+});
+
+test("requires manual investigation when multiple exact Instagram matches exist", () => {
+  const report = buildGitHubPublicationReconciliationReport({
+    record: githubAttempt,
+    rows: [matching, { ...matching, media_id: "18106150481183765" }],
+    checkedAt: "2026-12-15T14:07:00.000Z"
+  });
+  assert.equal(report.outcome, "multiple_exact_matches");
+  assert.equal(report.matchCount, 2);
+  assert.match(report.nextAction, /Manual investigation/);
+});
+
+test("rejects reconciliation for records without a valid owned attempt", () => {
+  assert.throws(() => buildGitHubPublicationReconciliationReport({
+    record: { ...githubAttempt, publicationStatus: "آماده" }, rows: []
+  }), /active or ambiguous/);
+  assert.throws(() => buildGitHubPublicationReconciliationReport({
+    record: { ...githubAttempt, publishRunId: "" }, rows: []
+  }), /owning run ID/);
+  assert.throws(() => buildGitHubPublicationReconciliationReport({
+    record: { ...githubAttempt, publishAttemptedAt: "bad" }, rows: []
+  }), /timestamp/);
+});
