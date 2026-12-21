@@ -128,6 +128,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          RISHEKAV_DATA_BRANCH: ${{ github.head_ref }}
         run: node src/pick-github-publish-queue.mjs
 
       - name: Select Notion publication candidate (read-only)
@@ -142,6 +143,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          RISHEKAV_DATA_BRANCH: ${{ github.head_ref }}
           GENERATION_BATCH_LIMIT: "5"
         run: node src/pick-github-generation-queue.mjs
 
@@ -158,6 +160,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          RISHEKAV_DATA_BRANCH: ${{ github.head_ref }}
         run: node src/check-github-generation-lock.mjs
 
       - name: Detect Notion generation lock (read-only)
