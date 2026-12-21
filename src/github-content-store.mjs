@@ -165,6 +165,23 @@ export function createGitHubContentStore({
     return { ...result, record: records[index] };
   }
 
+  async function updateFromSnapshot(kind, id, patch, snapshot, message) {
+    if (!patch || typeof patch !== "object" || Array.isArray(patch)) throw new TypeError("Record patch must be an object.");
+    if (["id", "createdAt", "source"].some(key => Object.hasOwn(patch, key))) throw new Error("Stable IDs, original creation timestamps, and source provenance cannot be changed.");
+    if (!snapshot || typeof snapshot.sha !== "string" || !snapshot.sha || !snapshot.store) {
+      throw new Error("A previously-read GitHub snapshot and blob SHA are required.");
+    }
+    const currentStore = assertDataset(kind, snapshot.store);
+    const index = currentStore.records.findIndex(record => record.id === id);
+    if (index < 0) throw new Error("Unknown " + kind + " record: " + id);
+    const records = currentStore.records.slice();
+    records[index] = { ...records[index], ...patch, id };
+    const next = { ...currentStore, records };
+    assertDataset(kind, next);
+    const result = await write(kind, next, snapshot.sha, message || "Update " + id);
+    return { ...result, record: records[index] };
+  }
+
   async function insert(kind, record, message) {
     const current = await read(kind);
     if (!record || typeof record !== "object" || Array.isArray(record)) throw new TypeError("New record must be an object.");
@@ -183,6 +200,7 @@ export function createGitHubContentStore({
     writeContent: (store, sha, message) => write("content", store, sha, message),
     writeResearch: (store, sha, message) => write("research", store, sha, message),
     updateContent: (id, patch, message) => update("content", id, patch, message),
+    updateContentFromSnapshot: (id, patch, snapshot, message) => updateFromSnapshot("content", id, patch, snapshot, message),
     updateResearch: (id, patch, message) => update("research", id, patch, message),
     addContent: (record, message) => insert("content", record, message),
     addResearch: (record, message) => insert("research", record, message)
