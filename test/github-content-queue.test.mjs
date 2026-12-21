@@ -74,3 +74,79 @@ test("generation lock is independent of publication eligibility", () => {
   assert.equal(hasGitHubGenerationLock([first, older]), true);
   assert.equal(selectOldestGitHubGenerationLock([first, older]).id, "RSK-C-2");
 });
+
+
+test("Notion/GitHub queue parity holds with non-empty approved, generation, lock and quarantined fixtures", async () => {
+  const { selectOldestPublishCandidate } = await import("../src/publish-queue.mjs");
+  const { selectGenerationBatch } = await import("../src/generation-queue.mjs");
+  const now = new Date("2026-12-21T12:00:00.000Z");
+  const pairs = [
+    { id: 1, createdAt: "2026-12-01T10:00:00.000Z", editorial: "آماده انتشار" },
+    { id: 2, createdAt: "2026-12-02T10:00:00.000Z", editorial: "در حال تولید" },
+    { id: 3, createdAt: "2026-12-03T10:00:00.000Z", editorial: "در حال تولید", format: "تک‌تصویری" },
+    { id: 4, createdAt: "2026-12-04T10:00:00.000Z", editorial: "در حال تولید", publication: "نیازمند بررسی" },
+    { id: 5, createdAt: "2026-12-05T10:00:00.000Z", editorial: "آماده انتشار", scheduled: "2026-12-22T10:00:00.000Z" },
+    { id: 6, createdAt: "2026-12-06T10:00:00.000Z", editorial: "آماده انتشار", media: "already-published" },
+    { id: 7, createdAt: "2026-12-07T10:00:00.000Z", editorial: "در حال تولید", format: "استوری" },
+    { id: 8, createdAt: "2026-12-08T10:00:00.000Z", editorial: "رد شده" }
+  ];
+  const records = pairs.map(x => record(x.id, {
+    createdAt: x.createdAt,
+    editorialStatus: x.editorial,
+    publicationStatus: x.publication || "آماده",
+    format: x.format || "اسلایدی",
+    scheduledAt: x.scheduled || null,
+    mediaId: x.media || null,
+    source: { system: "notion", pageId: "page-" + x.id }
+  }));
+  const pages = pairs.map(x => ({
+    id: "page-" + x.id,
+    created_time: x.createdAt,
+    properties: {
+      "وضعیت": { status: { name: x.editorial } },
+      "وضعیت انتشار": { select: { name: x.publication || "آماده" } },
+      "قالب": { select: { name: x.format || "اسلایدی" } },
+      "شناسه رسانه": { rich_text: x.media ? [{ plain_text: x.media }] : [] },
+      "لینک انتشار": { url: null },
+      "تاریخ انتشار": { date: x.scheduled ? { start: x.scheduled } : null }
+    }
+  })).sort((a,b) => Date.parse(a.created_time)-Date.parse(b.created_time));
+
+  const githubPublish = selectOldestGitHubPublishCandidate(records, now)?.source?.pageId ?? "";
+  const notionPublish = selectOldestPublishCandidate(pages, now)?.id ?? "";
+  assert.equal(githubPublish, notionPublish);
+  assert.equal(githubPublish, "page-1");
+
+  const githubGeneration = selectGitHubGenerationBatch(records, 5)
+    .map(id => records.find(x => x.id === id).source.pageId);
+  assert.deepEqual(githubGeneration, selectGenerationBatch(pages, 5));
+  assert.deepEqual(githubGeneration, ["page-2", "page-3"]);
+
+  const githubLock = selectOldestGitHubGenerationLock(records)?.source?.pageId ?? "";
+  const notionLock = pages.find(page => page.properties["وضعیت"].status.name === "در حال تولید")?.id ?? "";
+  assert.equal(githubLock, notionLock);
+  assert.equal(githubLock, "page-2");
+});
+
+test("Notion/GitHub queue parity excludes quarantined and ambiguous publication records", async () => {
+  const { selectOldestPublishCandidate } = await import("../src/publish-queue.mjs");
+  const now = new Date("2026-12-21T12:00:00.000Z");
+  const records = [
+    record(1, { editorialStatus: "رد شده", source: { system: "notion", pageId: "p1" } }),
+    record(2, { editorialStatus: "آماده انتشار", publicationStatus: "نیازمند بررسی", source: { system: "notion", pageId: "p2" } }),
+    record(3, { editorialStatus: "آماده انتشار", permalink: "https://instagram.com/p/example", source: { system: "notion", pageId: "p3" } }),
+    record(4, { editorialStatus: "آماده انتشار", scheduledAt: "2026-12-21", source: { system: "notion", pageId: "p4" } })
+  ];
+  const pages = records.map((r, i) => ({
+    id: "p" + (i + 1),
+    properties: {
+      "وضعیت": { status: { name: r.editorialStatus } },
+      "وضعیت انتشار": { select: { name: r.publicationStatus } },
+      "شناسه رسانه": { rich_text: [] },
+      "لینک انتشار": { url: r.permalink },
+      "تاریخ انتشار": { date: r.scheduledAt ? { start: r.scheduledAt } : null }
+    }
+  }));
+  assert.equal(selectOldestGitHubPublishCandidate(records, now), null);
+  assert.equal(selectOldestPublishCandidate(pages, now), null);
+});
