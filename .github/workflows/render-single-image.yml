@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rishekav-single-image-${{ github.ref }}
+  group: rishekav-single-image-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
