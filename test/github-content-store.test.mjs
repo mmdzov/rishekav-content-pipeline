@@ -163,3 +163,47 @@ test("adds a new stable-ID record without replacing an existing record", async (
   assert.deepEqual(persisted.records.map(record => record.id), ["RSK-C-1", "RSK-C-2"]);
   assert.equal(putBody.sha, "blob-sha");
 });
+
+
+test("snapshot-bound updates write the exact validated snapshot and fail closed on concurrent changes", async () => {
+  const snapshotStore = { version: 1, records: [contentRecord()] };
+  let putBody;
+  let calls = 0;
+  const client = createGitHubContentStore({
+    token: "test-token",
+    fetchImpl: async (url, init = {}) => {
+      calls += 1;
+      if (init.method === "PUT") {
+        putBody = JSON.parse(init.body);
+        return jsonResponse(200, { content: { sha: "new-blob" }, commit: { sha: "new-commit" } });
+      }
+      return jsonResponse(200, encodedFile(snapshotStore, "snapshot-sha"));
+    }
+  });
+  const result = await client.updateContentFromSnapshot(
+    "RSK-C-1",
+    { editorialStatus: "آماده انتشار" },
+    { store: snapshotStore, sha: "snapshot-sha" },
+    "Mark ready from validated snapshot"
+  );
+  assert.equal(calls, 1, "snapshot update must not re-read a newer version");
+  assert.equal(putBody.sha, "snapshot-sha");
+  assert.equal(result.record.editorialStatus, "آماده انتشار");
+});
+
+test("snapshot-bound update does not retry after stale SHA conflict", async () => {
+  const snapshotStore = { version: 1, records: [contentRecord()] };
+  let calls = 0;
+  const client = createGitHubContentStore({
+    token: "test-token",
+    fetchImpl: async (url, init = {}) => {
+      calls += 1;
+      return jsonResponse(409, { message: "sha does not match" });
+    }
+  });
+  await assert.rejects(
+    client.updateContentFromSnapshot("RSK-C-1", { editorialStatus: "آماده انتشار" }, { store: snapshotStore, sha: "stale-sha" }, "Stale transition"),
+    /GITHUB_CONTENT_STORE_CONFLICT/
+  );
+  assert.equal(calls, 1);
+});
