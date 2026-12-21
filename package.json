@@ -16,7 +16,8 @@
     "benchmark:reviewer:live": "node src/run-reviewer-benchmark.mjs",
     "generate:shadow": "node src/generate-post.mjs --shadow",
     "generate:github": "node src/generate-post.mjs --github-storage",
-    "migration:metrics:archive": "node src/export-historical-metrics.mjs"
+    "migration:metrics:archive": "node src/export-historical-metrics.mjs",
+    "migration:metrics:plan": "node src/plan-historical-metrics-import.mjs"
   },
   "dependencies": {
     "@fontsource-variable/estedad": "5.3.0",
