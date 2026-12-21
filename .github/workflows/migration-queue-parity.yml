@@ -1,0 +1,117 @@
+name: Rishekav migration queue parity (read-only)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/content-records.json"
+      - "src/github-content-queue.mjs"
+      - "src/github-content-store.mjs"
+      - "src/pick-github-publish-queue.mjs"
+      - "src/pick-github-generation-queue.mjs"
+      - "src/check-github-generation-lock.mjs"
+      - "src/pick-publish-queue.mjs"
+      - "src/pick-generation-queue.mjs"
+      - "src/check-generation-lock.mjs"
+      - ".github/workflows/migration-queue-parity.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rishekav-migration-queue-parity-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  compare-read-only-queues:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Select GitHub publication candidate (read-only)
+        id: github_publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node src/pick-github-publish-queue.mjs
+
+      - name: Select Notion publication candidate (read-only)
+        id: notion_publish
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+        run: node src/pick-publish-queue.mjs
+
+      - name: Select GitHub generation batch (read-only)
+        id: github_generation
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GENERATION_BATCH_LIMIT: "5"
+        run: node src/pick-github-generation-queue.mjs
+
+      - name: Select Notion generation batch (read-only)
+        id: notion_generation
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CONTENT_DATA_SOURCE_ID: "42d5db9b-2d46-811a-9b6f-000bcab45cd1"
+          GENERATION_BATCH_LIMIT: "5"
+        run: node src/pick-generation-queue.mjs
+
+      - name: Detect GitHub generation lock (read-only)
+        id: github_lock
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node src/check-github-generation-lock.mjs
+
+      - name: Detect Notion generation lock (read-only)
+        id: notion_lock
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+        run: node src/check-generation-lock.mjs
+
+      - name: Assert selector parity
+        env:
+          GH_PUBLISH_HAS: ${{ steps.github_publish.outputs.has_candidate }}
+          GH_PUBLISH_ID: ${{ steps.github_publish.outputs.page_id }}
+          NOTION_PUBLISH_HAS: ${{ steps.notion_publish.outputs.has_candidate }}
+          NOTION_PUBLISH_ID: ${{ steps.notion_publish.outputs.page_id }}
+          GH_GENERATION_MATRIX: ${{ steps.github_generation.outputs.matrix }}
+          NOTION_GENERATION_MATRIX: ${{ steps.notion_generation.outputs.matrix }}
+          GH_LOCK_HAS: ${{ steps.github_lock.outputs.has_in_progress }}
+          GH_LOCK_ID: ${{ steps.github_lock.outputs.page_id }}
+          NOTION_LOCK_HAS: ${{ steps.notion_lock.outputs.has_in_progress }}
+          NOTION_LOCK_ID: ${{ steps.notion_lock.outputs.page_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+
+          assert.equal(process.env.GH_PUBLISH_HAS, process.env.NOTION_PUBLISH_HAS,
+            "Publication queue candidate presence differs.");
+          assert.equal(process.env.GH_PUBLISH_ID || "", process.env.NOTION_PUBLISH_ID || "",
+            "Oldest publication candidate differs.");
+
+          const parseIds = value => {
+            const matrix = JSON.parse(value || "{}");
+            return (matrix.include || []).filter(item => !item.skip).map(item => item.page_id || "");
+          };
+          assert.deepEqual(parseIds(process.env.GH_GENERATION_MATRIX),
+            parseIds(process.env.NOTION_GENERATION_MATRIX),
+            "Generation batch order or membership differs.");
+
+          assert.equal(process.env.GH_LOCK_HAS, process.env.NOTION_LOCK_HAS,
+            "Generation lock presence differs.");
+          assert.equal(process.env.GH_LOCK_ID || "", process.env.NOTION_LOCK_ID || "",
+            "Oldest generation lock differs.");
+
+          console.log("Read-only queue parity passed: publication, generation batch and generation lock.");
+          NODE
+
+      - name: Record migration safety boundary
+        run: |
+          echo "No generation, rendering, state write, Windsor call, or Instagram publication was executed."
