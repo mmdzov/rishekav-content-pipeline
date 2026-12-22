@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: rishekav-metrics-store
+  group: rishekav-daily-instagram-publication
   cancel-in-progress: false
 
 jobs:
