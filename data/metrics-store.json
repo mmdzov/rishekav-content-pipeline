@@ -9,10 +9,10 @@
       "publishedAt": "2026-12-20T19:31:00.000Z",
       "checkpoint": "24h",
       "dueAt": "2026-12-21T19:31:00.000Z",
-      "status": "Pending",
-      "attempts": 0,
-      "lastAttemptAt": null,
-      "lastResult": null
+      "status": "Complete",
+      "attempts": 1,
+      "lastAttemptAt": "2026-12-22T01:25:34.365Z",
+      "lastResult": "Saved Valid metrics snapshot in GitHub; age=29.91h."
     },
     {
       "id": "RSK-C-39|72h",
@@ -41,5 +41,44 @@
       "lastResult": null
     }
   ],
-  "snapshots": []
+  "snapshots": [
+    {
+      "id": "RSK-C-39|24h",
+      "checked_at": "2026-12-22T01:25:36.302Z",
+      "snapshot_title": "RSK-C-39 | 24h | 2026-12-20",
+      "content_id": "RSK-C-39",
+      "account_id": "17841410560926534",
+      "media_id": "17917131345577171",
+      "expected_permalink": "https://www.instagram.com/p/DhLqLynDuQ_",
+      "returned_rows": 1,
+      "media_id_matches": 1,
+      "exact_identity_matches": 1,
+      "media_id_key": "media_id",
+      "returned_permalink": "https://www.instagram.com/p/DhLqLynDuQ_",
+      "media_type": "CAROUSEL_ALBUM",
+      "cache_age": {},
+      "freshness_proven": true,
+      "checkpoint_age_valid": true,
+      "status": "Valid",
+      "published_at": "2026-12-20T19:31:06+0000",
+      "age_hours": 29.91,
+      "metrics": {
+        "Views": 4,
+        "Reach": 1,
+        "Likes": 0,
+        "Comments": 0,
+        "Saves": 0,
+        "Shares": 0,
+        "Engagement": 0,
+        "Profile Visits": 0,
+        "Follows": 0
+      },
+      "notes": [
+        "Plan rejected the hourly refresh request; freshness is judged from the fallback response metadata.",
+        "Fresh exact media and all metrics validated."
+      ],
+      "notion_write_requested": false,
+      "notion_write_completed": false
+    }
+  ]
 }
