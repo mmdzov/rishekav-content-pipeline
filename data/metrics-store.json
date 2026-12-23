@@ -22,10 +22,10 @@
       "publishedAt": "2026-12-20T19:31:00.000Z",
       "checkpoint": "72h",
       "dueAt": "2026-12-23T19:31:00.000Z",
-      "status": "Pending",
-      "attempts": 0,
-      "lastAttemptAt": null,
-      "lastResult": null
+      "status": "Complete",
+      "attempts": 1,
+      "lastAttemptAt": "2026-12-23T21:58:58.090Z",
+      "lastResult": "Saved Valid metrics snapshot in GitHub; age=74.47h."
     },
     {
       "id": "RSK-C-39|7d",
@@ -71,6 +71,44 @@
         "Shares": 0,
         "Engagement": 0,
         "Profile Visits": 0,
+        "Follows": 0
+      },
+      "notes": [
+        "Plan rejected the hourly refresh request; freshness is judged from the fallback response metadata.",
+        "Fresh exact media and all metrics validated."
+      ],
+      "notion_write_requested": false,
+      "notion_write_completed": false
+    },
+    {
+      "id": "RSK-C-39|72h",
+      "checked_at": "2026-12-23T21:59:00.471Z",
+      "snapshot_title": "RSK-C-39 | 72h | 2026-12-20",
+      "content_id": "RSK-C-39",
+      "account_id": "17841410560926534",
+      "media_id": "17917131345577171",
+      "expected_permalink": "https://www.instagram.com/p/DhLqLynDuQ_",
+      "returned_rows": 1,
+      "media_id_matches": 1,
+      "exact_identity_matches": 1,
+      "media_id_key": "media_id",
+      "returned_permalink": "https://www.instagram.com/p/DhLqLynDuQ_",
+      "media_type": "CAROUSEL_ALBUM",
+      "cache_age": {},
+      "freshness_proven": true,
+      "checkpoint_age_valid": true,
+      "status": "Valid",
+      "published_at": "2026-12-20T19:31:06+0000",
+      "age_hours": 74.47,
+      "metrics": {
+        "Views": 10,
+        "Reach": 1,
+        "Likes": 0,
+        "Comments": 0,
+        "Saves": 0,
+        "Shares": 0,
+        "Engagement": 0,
+        "Profile Visits": 2,
         "Follows": 0
       },
       "notes": [
